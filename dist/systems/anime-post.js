@@ -30,7 +30,7 @@ global.KarukeraPost=function(renderer,scene,camera){
   'float w(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;float l=2.*near*far/(far+near-z*(far-near));return 1./l;}',
   'float shoulder(float x){return x<.8?x:.8+.2*(1.-exp(-(x-.8)/.2));}',
   'void main(){',
-  ' vec3 col=texture2D(tColor,vUv).rgb;vec2 o=texel*lineScale;',
+  ' vec4 src=texture2D(tColor,vUv);vec3 col=src.rgb;vec2 o=texel*lineScale;',
   // speed and impact blur: streaks away from the point of action, the centre stays sharp
   ' if(radial>.002){vec2 q=vUv-center;float a=smoothstep(.12,.62,length(q));vec2 st=q*radial*a*.16;vec3 sum=col;for(int i=1;i<8;i++)sum+=texture2D(tColor,vUv-st*float(i)/2.).rgb;col=sum/8.;}',
   ' float c=w(vUv),l=w(vUv-vec2(o.x,0.)),r=w(vUv+vec2(o.x,0.)),d=w(vUv-vec2(0.,o.y)),u=w(vUv+vec2(0.,o.y));',
@@ -39,6 +39,8 @@ global.KarukeraPost=function(renderer,scene,camera){
   ' float dist=1./max(c,1e-5);',
   // ink belongs to what is close: it thins and takes the colour of the thing it draws as the world recedes
   ' float back=smoothstep(11.,46.,dist),edge=smoothstep(.035+.04*back,.11+.09*back,e)*mix(1.,.34,back)*(1.-smoothstep(70.,150.,dist));',
+  // the new fighters carry their own ink: they write how much of this line they still want (none on a face)
+  ' edge*=clamp(src.a,0.,1.);',
   ' float open=step(far*.62,dist);if(open>.5)edge=0.;',
   ' float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,1.03+boost*.25);',
   ' col=mix(col,col*col*(3.-2.*clamp(col,0.,1.)),.22);',

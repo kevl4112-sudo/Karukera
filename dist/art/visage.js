@@ -1,0 +1,69 @@
+// The small life of a fighter: what the face says, where the eyes go, what every finger does, and how cords and skirts fall.
+// Only models of the third generation carry these bones and shapes; nothing here changes the timing or reach of a clip.
+(function(root){
+const A=root.KarukeraArt,T=root.THREE;if(!A||!T||!T.Quaternion||!A.motionClips)return;
+const C=A.motionClips.C,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t);},lerp=(a,b,t)=>a+(b-a)*t;
+// ---- expressions, as weights of the sculpted shapes
+const NAMES=['blink','squint','wide','brow_down','brow_up','jaw','grit','smile','sad'];
+const face=o=>NAMES.map(n=>o[n]||0);
+const FACE={neutral:face({}),focused:face({brow_down:.5,squint:.3}),effort:face({brow_down:.85,squint:.25,grit:.85}),shout:face({jaw:1,brow_down:1,wide:.3}),hurt:face({blink:.72,brow_up:.9,grit:1,sad:.3}),
+ ultimate:face({brow_down:1,grit:1,wide:.4}),victory:face({smile:.85,squint:.4}),ko:face({blink:1,jaw:.32,sad:.3}),blink:face({blink:1}),tired:face({brow_up:.35,jaw:.24,sad:.25,squint:.2})};
+function mood(f){
+ if(f.expression)return f.expression;if(f.hp<=0)return 'ko';if(f.victory)return 'victory';if(f.hurt>0||f.guardBroken>0||f.kbTime>.2)return 'hurt';
+ const u=f.ultimatePose;if(u)return u.age>.86&&u.age<1.7||u.burst&&u.age<1.6?'shout':'ultimate';
+ const a=f.attack;if(a)return a.heavy?(a.age>.16&&a.age<.62?'shout':'effort'):a.age<.24?'effort':'focused';
+ const c=f.castPose;if(c)return c.age<.15?'focused':c.age<.5?'shout':'focused';
+ if(f.block)return 'effort';if(f.calm)return 'neutral';if(f.hp<(f.maxHp||100)*.25)return 'tired';return f.dash>0||f.chase>0||f.moveSpeed>9?'focused':'neutral';}
+// ---- hands: [thumb across, thumb bend, thumb tip, index root, index mid, fingers root, fingers mid]
+const HAND={open:[-.30,-.12,.02,-.06,.05,-.02,.08],relax:[.10,.12,.22,.22,.34,.42,.56],fist:[1.02,.50,.85,1.42,1.62,1.46,1.70],grip:[1.05,.30,.55,1.12,1.18,1.22,1.25],point:[.95,.52,.80,.02,.04,1.46,1.72],
+ seal:[.62,.35,.55,.00,.03,1.46,1.72],wings:[.55,-.10,.0,-.10,.02,.06,.10]};
+function handOf(f,i,curl){
+ const c=f.castPose,u=f.ultimatePose;
+ if(u&&u.age<.80)return u.age<.42?HAND.seal:HAND.wings;
+ if(c&&c.age<.155)return c.age<.085?HAND.seal:HAND.wings;
+ if(c&&c.pose===0&&i===1&&c.age>.16&&c.age<.5)return HAND.open;
+ if(f.grips&&f.grips[i]&&curl>.45)return HAND.grip;return null;}
+const mixed=new Float32Array(7);
+function pose(curl){const k=clamp(curl/1.35,0,1),a=k<.42?HAND.open:HAND.relax,b=k<.42?HAND.relax:HAND.fist,t=k<.42?k/.42:sm((k-.42)/.5);for(let j=0;j<7;j++)mixed[j]=lerp(a[j],b[j],t);return mixed;}
+// ---- hanging things: one weighted point each, held at a fixed length, kept out of the thighs and the ground
+const v=new T.Vector3(),w=new T.Vector3(),anchor=new T.Vector3(),goal=new T.Vector3(),p0=new T.Vector3(),p1=new T.Vector3(),q=new T.Quaternion(),q2=new T.Quaternion(),DOWN=new T.Vector3(0,-1,0),I=new T.Quaternion(),E=new T.Euler();
+const HANG=[['earA',.05,.10,.90,1.1,0],['earB',.05,.10,.90,1.1,0],['hair3',.22,.30,.86,.42,0],['cordA',.26,.05,.93,1.5,1],['cordB',.20,.08,.93,1.3,1],['tailA',.40,.05,.93,1.4,1],['tailB',.40,.05,.93,1.4,1]];
+function pendulums(f){const L=[];for(const [n,len,stiff,keep,max,hit] of HANG){const b=f.tails[n];if(b&&f.used[n])L.push({b,len,stiff,keep,max,hit,tip:new T.Vector3(),old:new T.Vector3(),set:false});}return L;}
+function hang(f,n,h,steps,wind){const M=n.b.parent.matrixWorld,sc=f.root.scale.y||1,len=n.len*sc;anchor.copy(n.b.position).applyMatrix4(M);goal.copy(DOWN).transformDirection(M);
+ if(!n.set||n.tip.distanceToSquared(anchor)>4){n.tip.copy(goal).multiplyScalar(len).add(anchor);n.old.copy(n.tip);n.set=true;}
+ for(let s=0;s<steps;s++){v.copy(n.tip).sub(n.old).multiplyScalar(n.keep);const l=v.length();if(l>.35)v.multiplyScalar(.35/l);n.old.copy(n.tip);n.tip.add(v);n.tip.y-=11*h*h;n.tip.x+=wind*h*h;w.copy(goal).multiplyScalar(len).add(anchor);n.tip.lerp(w,n.stiff);
+  if(n.hit){for(let i=0;i<2;i++){p0.setFromMatrixPosition(f.legs[i].matrixWorld);p1.setFromMatrixPosition(f.knees[i].matrixWorld).sub(p0);const t=clamp(w.copy(n.tip).sub(p0).dot(p1)/Math.max(1e-6,p1.lengthSq()),0,1);p0.addScaledVector(p1,t);w.copy(n.tip).sub(p0);const d=w.length(),r=.165*sc;if(d<r&&d>1e-5)n.tip.addScaledVector(w,(r-d)/d);}}
+  n.tip.y=Math.max(n.tip.y,(f.root.position.y||0)+.03);v.copy(n.tip).sub(anchor);const d=v.length()||1;n.tip.copy(anchor).addScaledVector(v,len/d);}
+ v.copy(n.tip).sub(anchor).normalize();q.setFromRotationMatrix(p0Mat.extractRotation(M)).invert();v.applyQuaternion(q);const a=Math.acos(clamp(-v.y,-1,1));q2.setFromUnitVectors(DOWN,v);if(a>n.max)q2.slerp(I,1-n.max/a);n.b.quaternion.copy(q2);}
+const p0Mat=new T.Matrix4();
+A.enliven=function(f,s,time,dt,x){
+ const L=s.life||(s.life={w:new Float32Array(9),hand:[new Float32Array(7),new Float32Array(7)],next:1+Math.random()*3,shut:0,gx:0,gy:0,dart:0,dx:0,dy:0,hy:0,hp:0,glow:0,flap:[new T.Quaternion(),new T.Quaternion()],pend:null}),B=f.bones,step=Math.min(dt,.05),near=f.detail<2;
+ // forearm and wrist turn along their whole length; the palm looks where the clip asks
+ for(let i=0;i<2;i++){const o=i?C.R:C.L,side=i?1:-1,phi=side*(PI/2-x[o+4]),el=f.elbows[i],h=f.hands[i],F=f.fine;
+  el.rotation.set(el.rotation.x,phi*.35,0);F.tw[i].rotation.set(0,phi*.35,0);h.rotation.set(0,phi*.65,side*x[o+6]*.9);
+  if(near){const want=handOf(f,i,x[o+3])||pose(x[o+3]),H=L.hand[i],k=1-Math.exp(-step*30);for(let j=0;j<7;j++)H[j]+=(want[j]-H[j])*(j>4?k*.8:k);
+   const idle=f.attack||f.castPose?0:.035;F.tha[i].rotation.set(0,side*H[0],-side*H[1]);F.thb[i].rotation.set(0,0,-side*H[2]);F.ixa[i].rotation.set(0,0,-side*(H[3]+Math.sin(time*1.3+i)*idle));F.ixb[i].rotation.set(0,0,-side*H[4]);f.fingers[i].rotation.set(0,0,-side*(H[5]+Math.sin(time*1.1+i*2)*idle));F.fgb[i].rotation.set(0,0,-side*H[6]);}}
+ // breath lifts the shoulders
+ const tired=f.hp<(f.maxHp||100)*.3?1.8:1,br=Math.sin(time*1.9*tired)*.018*tired*(f.hp>0?1:0);f.clavs[0].rotation.z-=br;f.clavs[1].rotation.z+=br;
+ // skirts lie on the thighs, the tabard rides over whichever knee is in front
+ const ft=1-Math.exp(-step*34),breeze=Math.sin(time*2.3)*.022+Math.sin(time*3.7+1)*.014;for(let i=0;i<2;i++){const side=i?1:-1;q.copy(I).slerp(f.legs[i].quaternion,.90);q2.setFromEuler(E.set(breeze+s.cl*.3,0,side*(.02+Math.abs(s.cl)*.12)));q.multiply(q2);L.flap[i].slerp(q,ft);f.flaps[i].quaternion.copy(L.flap[i]);}
+ let front=-.04;for(let i=0;i<2;i++){const side=i?1:-1;v.set(0,-1,0).applyQuaternion(f.legs[i].quaternion);const gap=.092+v.x*side*.34-.20,near_=1-clamp(gap/.10,0,1);front=Math.max(front,(Math.atan2(-v.z,Math.max(.02,-v.y))-.05)*near_);}
+ L.tab=L.tab===undefined?front:front>L.tab?lerp(L.tab,front,1-Math.exp(-step*45)):lerp(L.tab,front,1-Math.exp(-step*9));f.sash.rotation.set(Math.min(1.9,L.tab)+breeze,0,s.hz*.14);if(f.tails.sash1)f.tails.sash1.rotation.set(-Math.max(0,L.tab)*.12+breeze*1.4+s.cl*.25,0,s.hz*.2);
+ // cords, locks and earrings
+ if(near){if(!L.pend){f.root.updateMatrixWorld(true);L.pend=pendulums(f);}const n=clamp(Math.ceil(step/.0168),1,3),wind=Math.sin(time*1.7)*.7+Math.sin(time*4.1)*.35;for(const k of L.pend)hang(f,k,step/n,n,wind);}
+ // eyes and head look at the opponent
+ let ex=0,ey=0;const see=f.gazeAt&&f.hp>0;if(see&&near){v.copy(f.gazeAt).applyMatrix4(p0Mat.copy(B.head.matrixWorld).invert());const flat=Math.hypot(v.x,v.z)||1e-4;ex=Math.atan2(v.x,-v.z);ey=Math.atan2(v.y-.08,flat);if(Math.abs(ex)>1.9)ex=ey=0;}
+ const free=f.attack||f.castPose||f.ultimatePose||f.flip||f.hp<=0||f.hurt>0?0:1;if(see&&free){L.hy=clamp(L.hy+clamp(ex,-1,1)*step*5,-.62,.62);L.hp=clamp(L.hp+clamp(ey,-1,1)*step*5,-.40,.45);}else{const k=Math.exp(-step*7);L.hy*=k;L.hp*=k;}
+ if(Math.abs(L.hy)+Math.abs(L.hp)>.004){q.setFromEuler(E.set(L.hp*.4,-L.hy*.4,0,'YXZ'));B.neck.quaternion.multiply(q);q.setFromEuler(E.set(L.hp*.6,-L.hy*.6,0,'YXZ'));B.head.quaternion.multiply(q);}
+ if(!f.morphs||!near)return;
+ if((L.dart-=step)<0){L.dart=.35+Math.random()*1.3;L.dx=(Math.random()-.5)*.10;L.dy=(Math.random()-.5)*.05;}
+ const gk=1-Math.exp(-step*26);L.gx+=(clamp(ex*.62+L.dx,-.36,.36)-L.gx)*gk;L.gy+=(clamp(ey*.40+L.dy,-.13,.15)-L.gy)*gk;
+ const m=mood(f),W=FACE[m]||FACE.neutral,fast=m==='hurt'||m==='shout'?30:15,k=1-Math.exp(-step*fast);for(let j=0;j<9;j++)L.w[j]+=(W[j]-L.w[j])*k;
+ let lid=0;if(m!=='ko'&&m!=='shout'&&m!=='ultimate'&&m!=='hurt'&&!f.expression){if((L.next-=step)<0){L.shut=.19;L.next=Math.random()<.16?.24:1.6+Math.random()*3.6;}}if(L.shut>0){L.shut-=step;const t=1-L.shut/.19;lid=t<.36?t/.36:1-sm((t-.42)/.58);}
+ const inf=f.face.morphTargetInfluences;for(let j=0;j<9;j++){const n=f.morphs.indexOf(NAMES[j]);if(n>=0)inf[n]=L.w[j];}
+ const bi=f.morphs.indexOf('blink');if(bi>=0)inf[bi]=clamp(Math.max(inf[bi],lid)+Math.max(0,-L.gy-.06)*.8,0,1);
+ if(m==='tired'){const j=f.morphs.indexOf('jaw');inf[j]*=.6+.4*Math.sin(time*3.4);}
+ L.glow+=((f.ultimatePose?1:0)-L.glow)*(1-Math.exp(-step*6));const U=f.skinMat.userData.u;U.kGaze.value.set(L.gx,L.gy,L.glow,0);
+};
+A.expressions=Object.keys(FACE);A.handPoses=HAND;
+})(window);

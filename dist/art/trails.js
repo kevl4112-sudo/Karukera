@@ -27,7 +27,7 @@ A.makeScarf=function(scene,f,gradient){
   const mesh=new T.Mesh(g,new T.MeshToonMaterial({gradientMap:gradient,side:T.DoubleSide}));mesh.frustumCulled=false;mesh.castShadow=true;scene.add(mesh);tails.push({mesh,k,pts:null});}
  const root=new T.Vector3(),right=new T.Vector3(),back=new T.Vector3(),up=new T.Vector3(),wind=new T.Vector3(),fwd=new T.Vector3(),d=new T.Vector3();init();
  return {bind(x){owner=x;init();},reset(){for(const t of tails)t.pts=null;},
-  update(dt,time){const f=owner;if(!f.sculpted||dt<=0)return;f.root.updateMatrixWorld(true);const m=(f.chest||f.spine).matrixWorld,neck=(f.neck||f.headPivot).position;const e=m.elements;right.set(e[0],e[1],e[2]).normalize();up.set(e[4],e[5],e[6]).normalize();back.set(e[8],e[9],e[10]).normalize();
+  update(dt,time){const f=owner;for(const t of tails)t.mesh.visible=!f.levels;if(!f.sculpted||f.levels||dt<=0)return;f.root.updateMatrixWorld(true);const m=(f.chest||f.spine).matrixWorld,neck=(f.neck||f.headPivot).position;const e=m.elements;right.set(e[0],e[1],e[2]).normalize();up.set(e[4],e[5],e[6]).normalize();back.set(e[8],e[9],e[10]).normalize();
    fwd.set(-Math.sin(f.angle),0,-Math.cos(f.angle));const steps=Math.max(1,Math.min(3,Math.ceil(dt/.012))),h=Math.min(.02,dt/steps);
    for(const t of tails){const s=t.k?1:-1;root.set(neck.x+s*.05,neck.y+.0,neck.z+.12).applyMatrix4(m);if(!t.pts||t.pts[0].p.distanceTo(root)>4)t.pts=Array.from({length:S},(_,i)=>{const p=root.clone().addScaledVector(back,.06*i).addScaledVector(up,-LEN*.8*i);return {p,o:p.clone()};});
     for(let q=0;q<steps;q++){wind.set(Math.sin(time*1.7+t.k)*1.6,.5+Math.sin(time*2.9+t.k*2)*1.2,Math.cos(time*1.3)*1.4);

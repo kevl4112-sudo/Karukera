@@ -1,6 +1,7 @@
 /* KARUKERA sculpted heroes: skinned meshes made from the project's own concept sheets.
-   tools/sculpt bakes the four founders, tools/forge3d sculpts the twenty of Island Shinobi (v:2, final joints and weights);
-   this file rigs them all on the joints the combat code animates. */
+   Three formats live side by side. tools/sculpt bakes the four founders (no v), tools/forge3d sculpts the twenty of Island Shinobi
+   (v:2, final joints and weights) and models the new generation (v:3: grids with thickness, mask atlas, living face, real fingers).
+   This file rigs them all on the joints the combat code animates. */
 (function(global){
 'use strict';
 const T=global.THREE,A=global.KarukeraArt=global.KarukeraArt||{},cache={};
@@ -31,10 +32,34 @@ function refit(m,pos,si,sw){
  return {J,bones,si:nsi,sw:nsw};}
 // Distant fighters share the same vertices through a thinned index: neighbours in a 2.6 cm cell collapse into one.
 function thin(pos,index,cell=.026){const map=new Map(),rep=i=>{const k=Math.round(pos[i*3]/cell)+','+Math.round(pos[i*3+1]/cell)+','+Math.round(pos[i*3+2]/cell);if(!map.has(k))map.set(k,i);return map.get(k);},out=[];for(let t=0;t<index.length;t+=3){const a=rep(index[t]),b=rep(index[t+1]),c=rep(index[t+2]);if(a!==b&&b!==c&&a!==c)out.push(a,b,c);}return new Uint16Array(out);}
+// ---- format 3: every piece is a grid, so the three detail levels are the same vertices with every, every other or every fourth row
+const LITE=!!(global.matchMedia&&global.matchMedia('(pointer:coarse)').matches);
+function picture(src,opt,half){const img=new global.Image(),t=new T.Texture(img);t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;Object.assign(t,opt);t.userData.ready=new Promise(done=>{img.onload=()=>{
+  if(half&&img.width>1024&&global.document){const c=global.document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');if(g&&g.drawImage){g.imageSmoothingQuality='high';g.drawImage(img,0,0,1024,1024);t.image=c;}}t.needsUpdate=true;done();};img.onerror=done;});img.src=src;return t;}
+function weave(grids,level){const out=[],pick=(n,s,min)=>{const m=n-1;s=Math.max(1,Math.min(s,Math.floor(m/min)));const a=[];for(let i=0;i<m;i+=s)a.push(i);a.push(m);return a;};let o=0;
+ for(const [I,J,flag,low] of grids){if(low>level){const wrap=flag&2,flip=flag&1,c=pick(I,1<<level,wrap?(level>1?4:5):1),r=pick(J,1<<level,1);for(let b=0;b<r.length-1;b++)for(let a=0;a<c.length-1;a++){const p=o+r[b]*I+c[a],q=o+r[b]*I+c[a+1],u=o+r[b+1]*I+c[a],v=o+r[b+1]*I+c[a+1];if(flip)out.push(p,u,q,q,u,v);else out.push(p,q,u,q,v,u);}}o+=I*J;}
+ return new Uint16Array(out);}
+// the ink shell needs one normal per position, however many pieces meet there
+function shellNormals(q,n){const N=q.length/3,map=new Map(),sum=new Float32Array(q.length),id=new Uint32Array(N),out=new Int8Array(q.length);for(let i=0;i<N;i++){const k=((q[i*3]+32768)>>2)*67108864+((q[i*3+1]+32768)>>2)*8192*2+((q[i*3+2]+32768)>>2);let a=map.get(k);if(a===undefined)map.set(k,a=i);id[i]=a;for(let c=0;c<3;c++)sum[a*3+c]+=n[i*3+c];}
+ for(let i=0;i<N;i++){const a=id[i]*3,l=Math.hypot(sum[a],sum[a+1],sum[a+2]);for(let c=0;c<3;c++)out[i*3+c]=l>20?Math.round(sum[a+c]/l*127):n[i*3+c];}return out;}
+function decode3(key,m,take){
+ const q=take(Int16Array,m.nv*3),uvq=take(Uint16Array,m.nv*2),n=take(Int8Array,m.nv*3),si=take(Uint8Array,m.nv*4),sw=take(Uint8Array,m.nv*4),g=new T.BufferGeometry(),flat=(a,k)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]*k;return o;},uv=a=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i+=2){o[i]=a[i]/65535;o[i+1]=1-a[i+1]/65535;}return o;};
+ g.setAttribute('position',new T.BufferAttribute(flat(q,m.scale),3));g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('uv',new T.BufferAttribute(uv(uvq),2));g.setAttribute('shell',new T.BufferAttribute(shellNormals(q,n),3,true));g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));
+ g.setIndex(new T.BufferAttribute(weave(m.grids,0),1));g.computeBoundingSphere();const share=ix=>{const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(new T.BufferAttribute(ix,1));h.boundingSphere=g.boundingSphere;return h;};
+ const map=picture(m.tex,{colorSpace:T.SRGBColorSpace},LITE),mask=picture(m.mask,{premultiplyAlpha:false}),out={m,v3:true,used:m.place||{},J:m.joints,bones:m.bones,geometry:g,levels:[g,share(weave(m.grids,1)),share(weave(m.grids,2))],map,mask,ink:tintedInk(map,mask)};out.low=out.levels[1];
+ if(m.face){const f=m.face,p=take(Int16Array,f.nv*3),u=take(Uint16Array,f.nv*2),nn=take(Int8Array,f.nv*3),ix=take(Uint16Array,f.nt*3),h=new T.BufferGeometry(),pos=flat(p,f.scale);h.setAttribute('position',new T.BufferAttribute(pos,3));h.setAttribute('normal',new T.BufferAttribute(nn,3,true));h.setAttribute('uv',new T.BufferAttribute(uv(u),2));h.setIndex(new T.BufferAttribute(ix,1));
+  const real=h.clone();real.computeVertexNormals();h.setAttribute('shell',real.attributes.normal);h.morphTargetsRelative=true;h.morphAttributes.position=f.morphs.map(name=>{const a=new T.BufferAttribute(flat(take(Int8Array,f.nv*3),f.mscale),3);a.name=name;return a;});h.computeBoundingSphere();
+  const small=new T.BufferGeometry();for(const k in h.attributes)small.setAttribute(k,h.attributes[k]);small.setIndex(new T.BufferAttribute(thin(pos,ix,.011),1));small.boundingSphere=h.boundingSphere;small.morphTargetsRelative=true;small.morphAttributes.position=h.morphAttributes.position;out.face={geometry:h,low:small,at:f.at,eye:[f.eye[0],1-f.eye[1],f.eye[2],f.eye[3]],iris:f.iris,morphs:f.morphs};}
+ m.data=m.tex=m.mask=null;return cache[key]=out;}
+// ink that takes a dark tint of what it outlines; the mask's alpha says how heavy the line is (light on faces and fingers)
+function tintedInk(map,mask){if(!T.ShaderMaterial)return null;return new T.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},thick:{value:.0021}},side:T.BackSide,
+ vertexShader:'uniform float thick;uniform sampler2D mask;attribute vec3 shell;varying vec2 vU;\n#include <common>\n#include <morphtarget_pars_vertex>\n#include <skinning_pars_vertex>\nvoid main(){vU=uv;\n#include <skinbase_vertex>\nvec3 objectNormal=shell;\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\n#include <skinning_vertex>\nvec4 mv=modelViewMatrix*vec4(transformed,1.);vec3 vn=normalize(normalMatrix*objectNormal);float a=clamp((textureLod(mask,uv,0.).a-.30)/.70,0.,1.);mv.xyz+=vn*thick*a*pow(max(.2,-mv.z*1.664/projectionMatrix[1][1]),.75);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'uniform sampler2D map;varying vec2 vU;void main(){vec3 c=texture2D(map,vU).rgb;gl_FragColor=vec4(c*c*.20+vec3(.006,.004,.009),0.);\n#include <colorspace_fragment>\n}'});}
 function decode(id,src){const key=(src||'')+id;
  if(cache[key])return cache[key];const store=global[src||'KarukeraModels'],m=store&&store[id];if(!m||typeof global.atob!=='function'||!T.SkinnedMesh||typeof global.Image!=='function')return null;
  const s=global.atob(m.data),raw=new Uint8Array(s.length);for(let i=0;i<s.length;i++)raw[i]=s.charCodeAt(i);
  let o=0;const take=(C,n)=>{const a=new C(raw.buffer.slice(o,o+n*C.BYTES_PER_ELEMENT));o+=n*C.BYTES_PER_ELEMENT;return a;};
+ if(m.v===3)return decode3(key,m,take);
  const q=take(Int16Array,m.nv*3),uvq=take(Uint16Array,m.nv*2),index=take(Uint16Array,m.nt*3),n=take(Int8Array,m.nv*3),si=take(Uint8Array,m.nv*4),sw=take(Uint8Array,m.nv*4);
  const pos=new Float32Array(q.length),uv=new Float32Array(uvq.length);for(let i=0;i<q.length;i++)pos[i]=q[i]*m.scale;for(let i=0;i<uvq.length;i+=2){uv[i]=uvq[i]/65535;uv[i+1]=1-uvq[i+1]/65535;}
  const rig=m.v===2?{J:m.joints,bones:m.bones,si,sw}:refit(m,pos,si,sw);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('uv',new T.BufferAttribute(uv,2));
@@ -66,9 +91,59 @@ function heroMaterial(map){
    #include <opaque_fragment>`);};
  return m;
 }
+// ---- format 3: one shader, five materials. The mask atlas carries shadow bias and occlusion (r), painted sheen (g), the material (b), ink weight (a).
+function livingMaterial(d,face){
+ const m=new T.MeshToonMaterial({map:d.map,gradientMap:celRamp()}),U=m.userData.u={kMask:{value:d.mask},kEye:{value:new T.Vector4(9,9,1,1)},kGaze:{value:new T.Vector4(0,0,0,0)},kIris:{value:new T.Color(0x6b3f1f)},kAura:{value:new T.Color(0xffffff)},kIrisR:{value:.34},kLine:{value:.35},beat:A.beat};
+ m.customProgramCacheKey=()=>'karukera-living'+(face?'-face':'');
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  s.fragmentShader=(face?'#define KFACE\n':'')+`uniform sampler2D kMask;uniform vec4 kEye,kGaze;uniform vec3 kIris,kAura;uniform float kIrisR,kLine,beat;float kMat=1.,kBias=0.,kEyeOn=0.;vec4 kM=vec4(.5,0.,.2,1.);
+`+s.fragmentShader
+  .replace('#include <gradientmap_pars_fragment>',`
+vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
+ if(kMat<.5)return mix(vec3(.47,.29,.27),vec3(1.),smoothstep(-.05,.11,d));            // skin: soft edge, blood under the shadow
+ if(kMat<1.5)return mix(vec3(.27,.28,.44),vec3(1.),smoothstep(-.012,.028,d));           // cloth: one crisp step into blue
+ if(kMat<2.5)return mix(vec3(.30,.22,.30),vec3(.90),smoothstep(-.02,.03,d))+vec3(.34,.30,.24)*smoothstep(.60,.64,d);
+ if(kMat<3.5)return mix(vec3(.20,.22,.34),vec3(.74,.75,.80),smoothstep(-.012,.012,d))+vec3(.44,.42,.36)*smoothstep(.52,.545,d);
+ return mix(vec3(.26,.24,.38),vec3(.95),smoothstep(.0,.05,d));}`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffuseColor.a=opacity;
+#ifdef KFACE
+ vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
+ if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=ep-kGaze.xy;float r=length(c),w=fwidth(r)+.004,R=kIrisR;
+  vec3 e=mix(vec3(.86,.83,.82),vec3(.97,.95,.93),smoothstep(.16,-.12,ep.y));
+  float t=smoothstep(-.8*R,.75*R,c.y);vec3 ir=mix(kIris*1.75+vec3(.03),kIris*.45,t);ir=mix(ir,kIris*2.3+vec3(.05),smoothstep(.30,.0,length(c-vec2(0.,-.55*R))/R)*.8);
+  ir=mix(ir,kIris*.18,smoothstep(.80*R-w,.80*R+w,r));ir=mix(ir,vec3(.015,.01,.014),smoothstep(.43*R+w,.43*R-w,r));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
+  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.52,smoothstep(.02,.30,ep.y+.10*abs(ep.x)));                       // the lid's shadow
+  e=mix(e,vec3(1.),smoothstep(.27*R+w,.27*R-w,length(c-vec2(.36*R,.34*R))));e=mix(e,vec3(1.),.75*smoothstep(.13*R+w,.13*R-w,length(c-vec2(-.38*R,-.40*R))));
+  diffuseColor.rgb=e;}
+#endif`)
+  .replace('#include <opaque_fragment>',`
+ vec3 V0=normalize(vViewPosition);float fr=1.-max(0.,dot(normal,V0)),far=clamp(1.-(vViewPosition.z-9.)/26.,.25,1.);
+ #if NUM_DIR_LIGHTS>0
+ vec3 L0=directionalLights[0].direction;float ndl=dot(normal,L0);
+ if(kMat>2.5&&kMat<3.5){ // steel answers the sky above and the ground below in hard bands
+  vec3 rf=reflect(-V0,normal);float up=dot(rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float g=kM.g*.35;outgoingLight*=1.+.34*smoothstep(.30,.34,up+g)*smoothstep(.62,.58,up+g)-.22*smoothstep(-.12,-.16,up);outgoingLight+=diffuseColor.rgb*vec3(.16,.13,.10)*smoothstep(-.45,-.50,up)+vec3(.30,.29,.27)*smoothstep(.80,.83,up+g)*smoothstep(-.1,.0,ndl);}
+ if(kMat>3.5&&kMat<4.5){ // a band of light across the locks, broken by the painted strands
+  vec3 dp1=dFdx(-vViewPosition),dp2=dFdy(-vViewPosition);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);vec3 H=normalize(L0+V0*1.4);float h=dot(normal,H);float band=smoothstep(.80,.835,h+(kM.g-.5)*.22)*smoothstep(.985,.95,h+(kM.g-.5)*.10);outgoingLight+=(diffuseColor.rgb*1.2+vec3(.055,.05,.075))*band*step(.02,kM.g)*smoothstep(-.05,.1,ndl);}
+ float rim=smoothstep(.70,.76,fr)*smoothstep(.02,.26,ndl)*far*(1.-kEyeOn);
+ #ifdef KFACE
+ rim*=.55;
+ #endif
+ outgoingLight+=rim*(diffuseColor.rgb*vec3(.95,.86,.70)+vec3(.075,.068,.055));
+ #endif
+ outgoingLight=outgoingLight*1.06+diffuseColor.rgb*(kMat<.5?vec3(.13,.09,.09):vec3(.09,.10,.17));
+ if(kMat>4.5&&kEyeOn<.5)outgoingLight=diffuseColor.rgb*(1.75+.45*beat);
+ outgoingLight+=kAura*kGaze.z*kEyeOn*.5;
+ #include <opaque_fragment>
+ #ifdef KFACE
+ gl_FragColor.a=0.;
+ #else
+ gl_FragColor.a=kMat<.5?kLine*.3:kLine;
+ #endif`);};
+ return m;}
 A.heroMaterial=heroMaterial;A.unpack=(id,src)=>decode(id,src);
 A.hasModel=id=>!!decode(id);
-A.modelImage=id=>{const d=decode(id),im=d&&d.map.image;return !im||!im.decode?Promise.resolve():im.decode().catch(()=>{}).then(()=>{d.map.needsUpdate=true;});};
+A.modelImage=id=>{const d=decode(id);if(d&&d.v3)return Promise.all([d.map.userData.ready,d.mask.userData.ready]).then(()=>{});const im=d&&d.map.image;return !im||!im.decode?Promise.resolve():im.decode().catch(()=>{}).then(()=>{d.map.needsUpdate=true;});};
 A.modelReady=id=>{const d=decode(id);return !d||(d.map.image.complete&&d.map.image.naturalWidth>0);};
 A.makeSculpted=function(scene,hero,heroIndex,enemy){
  const d=decode(hero.id);if(!d)return null;const J=d.J,bones={},list=d.bones;
@@ -82,13 +157,16 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  for(const s of 'BA'){const sh=v(J['shoulder'+s]),el=v(J['elbow'+s]),wr=v(J['wrist'+s]),kn=v(J['knuck'+s]),hi=v(J['hip'+s]),ke=v(J['knee'+s]),an=v(J['ankle'+s]),u=dir(sh,el),f=dir(el,wr),h=dir(wr,kn),t=dir(hi,ke),c=dir(ke,an);
   place('clav'+s,'chest',at(sh.x*.28,sh.y-.03));place('shM_'+s,'clav'+s,sh,u/2);place('arm'+s,'clav'+s,sh,u);place('elM_'+s,'arm'+s,el,(u+f)/2);place('elbow'+s,'arm'+s,el,f);place('hand'+s,'elbow'+s,wr,h);place('fing'+s,'hand'+s,kn,h);
   place('hiM_'+s,'hips',hi,t/2);place('leg'+s,'hips',hi,t);place('knM_'+s,'leg'+s,ke,(t+c)/2);place('knee'+s,'leg'+s,ke,c);place('foot'+s,'knee'+s,an,0);place('toe'+s,'foot'+s,at(an.x,.03,-.13));
-  place('flap'+s,'hips',at(hi.x*1.4,hi.y-.1,.02));}
- place('sash','hips',at(0,J.waist[1]-.02,-.17));
- place('hair0','head',at(0,J.neck[1]+.16,.1));place('hair1','hair0',at(0,J.neck[1]-.14,.14));place('hair2','head',at(0,J.neck[1]+.3,.04));
- if(bones.cape0){place('cape0','chest',at(0,1.70,.15));place('cape1','cape0',at(0,1.08,.20));}
+  const fl=d.m.place&&d.m.place['flap'+s];place('flap'+s,'hips',fl?v(fl[1]):at(hi.x*1.4,hi.y-.1,.02));}
+ const own=d.m.place||{},put=(n,p,a)=>{if(!own[n])place(n,p,a);};
+ put('sash','hips',at(0,J.waist[1]-.02,-.17));
+ put('hair0','head',at(0,J.neck[1]+.16,.1));put('hair1','hair0',at(0,J.neck[1]-.14,.14));put('hair2','head',at(0,J.neck[1]+.3,.04));
+ if(bones.cape0){put('cape0','chest',at(0,1.70,.15));put('cape1','cape0',at(0,1.08,.20));}
+ for(const n in own)if(n!=='head'&&!n.startsWith('flap'))place(n,own[n][0],v(own[n][1]),own[n][2]);
  root.updateMatrixWorld(true);const palette=list.map(b=>bones[b]);while(palette.length<64)palette.push(bones.rig); // a 16x16 bone texture: power-of-two on every driver
  const skeleton=new T.Skeleton(palette);
- const full=d.geometry,small=d.low,material=heroMaterial(d.map),body=new T.SkinnedMesh(full,material),ink=new T.SkinnedMesh(full,inkMat);
+ const full=d.geometry,small=d.low,material=d.v3?livingMaterial(d):heroMaterial(d.map),body=new T.SkinnedMesh(full,material),ink=new T.SkinnedMesh(full,d.v3?d.ink:inkMat);let face=null,faceInk=null,skinMat=null;
+ if(d.face){const F=d.face;skinMat=livingMaterial(d,true);const U=skinMat.userData.u;U.kEye.value.set(...F.eye);U.kIris.value.set(F.iris.c);U.kIrisR.value=F.iris.r;U.kAura.value.setHex(hero.aura||0xffffff);face=new T.Mesh(F.geometry,skinMat);faceInk=new T.Mesh(F.geometry,d.ink);faceInk.morphTargetInfluences=face.morphTargetInfluences;for(const m of [face,faceInk]){m.frustumCulled=false;bones.head.add(m);}face.castShadow=true;}
  for(const m of [body,ink]){m.frustumCulled=false;m.bind(skeleton,new T.Matrix4());root.add(m);}
  body.castShadow=true;body.receiveShadow=false;for(const b of list)bones[b].rotation.set(0,0,0);
  const shadow=new T.Mesh(new T.CircleGeometry(.42,24),new T.MeshBasicMaterial({color:0x1b2226,transparent:true,opacity:.25,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
@@ -96,7 +174,8 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  if(hero.scale)root.scale.set(hero.scale[0],hero.scale[1],hero.scale[0]);scene.add(root);
  const pair=k=>[bones[k+'B'],bones[k+'A']],len=b=>b.position.length(),halves=[];for(const s of 'BA')halves.push([bones['shM_'+s],bones['arm'+s]],[bones['elM_'+s],bones['elbow'+s]],[bones['hiM_'+s],bones['leg'+s]],[bones['knM_'+s],bones['knee'+s]]);
  return {hero,heroIndex,sculpted:true,root,bones,halves,rig:bones.rig,hips:bones.hips,spine:bones.spine,chest:bones.chest,neck:bones.neck,headPivot:bones.head,torso:body,head:bones.head,cloth:material,bodymat:material,clavs:pair('clav'),arms:pair('arm'),elbows:pair('elbow'),hands:pair('hand'),fingers:pair('fing'),legs:pair('leg'),knees:pair('knee'),feet:pair('foot'),toes:pair('toe'),flaps:pair('flap'),sash:bones.sash,locs:[bones.hair0,bones.hair1,bones.hair2],cloak:bones.cape0?[bones.cape0,bones.cape1]:null,shadow,marker,body,ink,skeleton,arsenal:A.equip?A.equip(hero,bones,J,root):null,
-  setDetail(near){if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(this.arsenal)this.arsenal.near(near);},near:true,
+  face,inks:faceInk?[ink,faceInk]:null,skinMat,levels:d.v3?d.levels:null,morphs:d.face?d.face.morphs:null,fine:d.v3?{tw:pair('tw'),tha:pair('tha'),thb:pair('thb'),ixa:pair('ixa'),ixb:pair('ixb'),fgb:pair('fgb')}:null,tails:d.v3?bones:null,used:d.v3?d.used:null,detail:-1,
+  setDetail(near){if(d.v3){const k=near===true?0:near===false?1:near|0;if(this.detail===k)return;this.detail=k;this.near=k===0;body.geometry=ink.geometry=d.levels[k];ink.visible=k<2;material.userData.u.kLine.value=k<2?.35:1;if(face){face.geometry=faceInk.geometry=k?d.face.low:d.face.geometry;faceInk.visible=k<1;}if(this.arsenal)this.arsenal.near(k===0);return;}if(near===2)near=false;else if(typeof near==='number')near=near===0;if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(this.arsenal)this.arsenal.near(near);},near:true,
   dims:{hip:hipY,chest:chestY,shoulder:(J.shoulderA[1]+J.shoulderB[1])/2,upper:len(bones.elbowA),fore:len(bones.handA),thigh:len(bones.kneeA),shin:len(bones.footA),ankle:J.ankleA[1],curl:-1},collisionHeight:2.34*(hero.scale?Math.min(1.1,hero.scale[1]):1)};
 };
 
