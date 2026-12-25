@@ -138,7 +138,7 @@ def baptiste():
     def rag(q,o): o=mix(o,N2,(tri(q['s']*6.3+.35*np.sin(q['t']*9+q['s']*14)+.3)<.16+.10*np.sin(q['t']*11+q['s']*23))*.75);o=mix(o,0x4d4c80,(tri(q['s']*9+.5*np.sin(q['t']*7))<.10)*.6);d=q['Lv']-q['t'];return mix(o,0x1d1c38,ss(.12,.0,d+.04*np.sin(q['s']*55))*.7)
     # ---- the head: cloth wound over the skull, locs, the wooden face
     s.scalp(rows=12,off=.004);s.locs(34,.30,.0150,s.locp(0x2a1f1c),(.25,.05,.75),.66,.04,.05,.45,6,.35,.06,None,False,.22,0xc88a3a,7,8,m=5)
-    s.band(fab(N,folds=1.2,stitch=False,dirs=(1.,.1),over=rag),.088,.030,.017,.10,thick=.010,bulge=.010,name='headcloth',nu=34);s.band(fab(0x6a6472,trim=0x9a96a4,tw=.004,folds=0,mat=2),.088,.0150,.032,.10,thick=.006,name='browband');p=cast(s.vis.H,V(0,.088,.012)[None],V(0,0,-1)[None],.24,.040,.002)[0]*h+c;s.plaque(p+V(0,.0,-.002),(0,.12,-1),.036,.019,iron(.004,2,art=lambda q_,o:carve(q_,o,'butterfly',0x34343e)),s.w1(head=1),thick=.007,bw=.004)
+    s.band(fab(N,folds=1.2,stitch=False,dirs=(1.,.1),over=rag),.088,.030,.017,.10,thick=.010,bulge=.010,name='headcloth',nu=34);s.band(fab(0x6a6472,trim=0x9a96a4,tw=.004,folds=0,mat=2),.088,.0150,.032,.10,thick=.006,name='browband');s.cowries([(cast(s.vis.H,V(0,.088,.012)[None],norm(V(math.sin(a),0,-math.cos(a)))[None],.24,.040,.002)[0]*h+c) for a in (-.36,-.12,.12,.36)],.0125,s.w1(head=1),n=4,raw=True,skin=False,col=0xd8ece2)
     # mask: planes cut into wood
     nu,nv=28,21;U=np.linspace(-1,1,nu+1);Vv=np.linspace(0,1,nv+1);X=[];
     for v in Vv:
