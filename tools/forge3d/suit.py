@@ -43,7 +43,7 @@ class Suit(Gear,Extras,Garb):
         s.flesh=lambda q:dict(rgb=fill(len(q['P']),skin)*(1+.03*noise(q['P'],14))[:,None])
         base=dict(jaw=.0785 if not s.fem else .0765,chin=.0225 if not s.fem else .0165,fem=s.fem)
         if s.fem: base.update(eh=(.0098,.0072),ew=.0222,tilt=.0062,brow=(.0140,.0140,.0420,.0320,.0665,.0270),browh=.0062,lash=.0040,wing=.0070,nose=(.0086,.0108),bridge=.0072,mouth=(-.0705,.0200),lips=(.0024,.0032),iris=.0098)
-        v=dict(base,**(vis or {}));s.vis=Visage(**v);s.vis.K0=s;fa=dict(dict(wrinkle=.35 if s.fem else .8,lip=None),**(face or {}));fp=face_paint(v,hair,**fa);s.vis.build(s,lambda v_,q:fp(v_,q),hair=hair if browc is None else browc,iris=iris)
+        v=dict(base,**(vis or {}));s.vis=Visage(**v);s.vis.K0=s;fa=dict(dict(wrinkle=.25 if s.fem else .8 if v['jaw']>=.0785 else .42,lip=None),**(face or {}));fp=face_paint(v,hair,**fa);s.vis.build(s,lambda v_,q:fp(v_,q),hair=hair if browc is None else browc,iris=iris)
         s.line=line or (LINE_F if s.fem else LINE_M);s.sym(s.ear,s.flesh);s.neck(s.flesh,1.79)
         s.both('flap','hips',J['hipA']);s.place['sash']=('hips',V(0,1.20,-.165*(1+.5*(f.bulk-1))));s.place['sash1']=('sash',V(0,.88,-.185*(1+.5*(f.bulk-1))))
         s.rx=f.hw+.024;s.rz=.112*(1+.6*(f.bulk-1))+.034

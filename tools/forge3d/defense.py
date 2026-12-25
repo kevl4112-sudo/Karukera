@@ -144,7 +144,8 @@ def baptiste():
     for v in Vv:
         y=lerp(.052,-.142,v);w=np.interp(v,[0,.18,.45,.70,.88,1],[.082,.092,.088,.068,.044,.022]);x=U*w;b=np.abs(x);z=-.118+np.interp(v,[0,.5,.8,1],[.004,-.004,.0,.014])+(b/.092)**2*.060+(b/.092)**5*.022
         z=z-.024*np.exp(-(b/.010)**2)*np.interp(y,[-.075,-.058,-.050,.030,.050],[0,.3,1.25,.55,0.]);bl=.020+.34*np.clip(b-.012,0,.1);z=z-.011*np.exp(-((y-bl)/.010)**2)*ss(.004,.016,b);ex=(b-.043)/.026;ey=(y-(.002+.28*(b-.030)))/.011;z=z+.014*np.exp(-(ex**4+ey**2));z=z-.010*np.exp(-(((b-.040)/.018)**2+((y+.048)/.016)**2));z=z-.008*np.exp(-((y+.096)/.007)**2-(b/.030)**4)-.007*np.exp(-((y+.118)/.007)**2-(b/.022)**4)+.008*np.exp(-((y+.107)/.0035)**2-(b/.030)**4);X.append(np.stack([x,0*x+y,z],1))
-    X=np.array(X);M=c+X*h
+    X=np.array(X);ins=np.abs(X[...,0])<.080;O=X*[1,1,0]+V(0,0,-.02);zf=cast(s.vis.H,O.reshape(-1,3),np.repeat(V(0,0,-1)[None],X[...,0].size,0),.2,.0,.002)[:,2].reshape(X.shape[:2]);X[...,2]=np.where(ins&(zf<-.021),np.minimum(X[...,2],zf-.0065),X[...,2]) # the wood always clears the face behind it
+    M=c+X*h
     def mk(q):
         L=(q['P']-c)/h;x,y=L[:,0],L[:,1];b=np.abs(x);n=len(x);px=dict(px=q['px']/float(np.mean(h)));o=fill(n,0xa8743a);gr=tri(y*34+1.6*np.sin(b*38)+.5*np.sin(y*21));o=mix(o,0x8a5a2c,(gr<.24));o=mix(o,0xc08c4c,(gr>.82)*.8);D=0x4a2a16
         ey=.002+.28*(b-.030);e=np.maximum(np.abs(y-ey)-.0085*np.sqrt(np.clip(1-((b-.043)/.025)**2,0,1)),np.abs(b-.043)-.025);o=mix(o,D,aaw(e-.0052,px))

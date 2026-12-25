@@ -113,7 +113,7 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
   vec3 e=mix(vec3(.62,.58,.58),vec3(.74,.71,.70),smoothstep(.16,-.12,ep.y));
   float t=smoothstep(-.8*R,.75*R,c.y);vec3 ir=mix(kIris*1.75+vec3(.03),kIris*.45,t);ir=mix(ir,kIris*2.3+vec3(.05),smoothstep(.30,.0,length(c-vec2(0.,-.55*R))/R)*.8);
   ir=mix(ir,kIris*.18,smoothstep(.80*R-w,.80*R+w,r));ir=mix(ir,vec3(.015,.01,.014),smoothstep(.43*R+w,.43*R-w,r));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
-  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.52,smoothstep(.02,.30,ep.y+.10*abs(ep.x)));                       // the lid's shadow
+  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.50,smoothstep(.12,.40,ep.y+.10*abs(ep.x)));                       // the lid's shadow
   e=mix(e,vec3(1.),smoothstep(.27*R+w,.27*R-w,length(c-vec2(.36*R,.34*R))));e=mix(e,vec3(1.),.75*smoothstep(.13*R+w,.13*R-w,length(c-vec2(-.38*R,-.40*R))));
   diffuseColor.rgb=e;}
 #endif`)

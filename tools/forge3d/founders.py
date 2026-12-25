@@ -193,7 +193,7 @@ def yana():
     s.boot(NV,G,top=.300,over=bt,off=.0105);s.legring(fab(G,folds=0,trim=mul(G,1.2),tw=.003),.140,.156,.0190,.005);s.pants(NV,.415,1.05,seed=3);s.legring(fab(NV,trim=mul(NV,1.5),tw=.004,folds=.4),.405,.440,.0130,.008)
     # ---- silk top with a stand collar, closed on the slant
     def silk(q): return sc(q)
-    s.top(fab(silk,folds=.8,stitch=False,line=None,seed=4),1.24,1.768,None,.0085,nu=38,nv=13,inner=False,fold=.0025);s.collar(fab(WH,trim=G,tw=.007,folds=0),h=.074,r=.072,open_=.16,flare=-.008,thick=.007);s.collar(fab(NV,folds=0,stitch=False),h=.088,r=.0655,open_=.02,flare=-.008,thick=.004,name='neckline')
+    s.top(fab(silk,folds=.8,stitch=False,line=None,seed=4),1.24,1.768,None,.0120,nu=38,nv=13,inner=False,fold=.0025);s.collar(fab(WH,trim=G,tw=.007,folds=0),h=.074,r=.072,open_=.16,flare=-.008,thick=.007);s.collar(fab(NV,folds=0,stitch=False),h=.088,r=.0655,open_=.02,flare=-.008,thick=.004,name='neckline')
     cl=[(-.02,1.752),(.22,1.700),(.55,1.655),(.95,1.628),(1.42,1.600)];s.strip(cl,.0130,fab(BL,trim=G,tw=.0055,folds=0),.0175,.006)
     for a_,h_ in ((.06,1.738),(.62,1.650)): p,D=s.at(a_,h_,.028);s.tube([p+V(x,.004*math.sin(x*200),0) for x in (-.017,-.010,0,.010,.017)],[.003,.0065,.0085,.0065,.003],gold,s.fig.torso,6,'metal',name='toggle',low=1)
     s.on('AB',lambda:s.sheet((lambda P:P)(np.array([[s.J['shoulderA']+s.hu*(-.030+.012*v)+(s.hf*math.cos(x)+s.hb*math.sin(x))*(.083+.004*v) for x in np.linspace(0,2*np.pi,19)] for v in (0,.5,1)])),.006,fab(NV,trim=G,tw=.004,folds=0),s.fig.torso,np.array([[(s.hf*math.cos(x)+s.hb*math.sin(x)) for x in np.linspace(0,2*np.pi,19)]]*3),name='armhole',wrap=True,inner=False,low=2)) if 0 else None
