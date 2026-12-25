@@ -16,7 +16,8 @@ function along(solids,a,b){const g=gridOf(solids),i0=Math.floor(Math.min(a.x,b.x
 const inside=(solids,p,m=0)=>around(solids,p.x,p.z).some(s=>!s.disabled&&!s.ground&&p.y<s.y+s.h/2+m&&p.y>s.y-s.h/2-m&&Math.abs(p.x-s.x)<s.w/2+m&&Math.abs(p.z-s.z)<s.d/2+m);
 const limits={x:53,z:68};
 function firstHit(a,b,solids,pad){let nearest=1,hit=false;for(const s of along(solids,a,b)){if(s.disabled)continue;const t=entry(a,b,s,pad);if(t!==null&&t<=nearest){nearest=t;hit=true;}}return hit?nearest:null;}
-function wallNormal(p,s){const faces=[{d:Math.abs(p.x-(s.x-s.w/2)),n:new T.Vector3(-1,0,0)},{d:Math.abs(p.x-(s.x+s.w/2)),n:new T.Vector3(1,0,0)},{d:Math.abs(p.z-(s.z-s.d/2)),n:new T.Vector3(0,0,-1)},{d:Math.abs(p.z-(s.z+s.d/2)),n:new T.Vector3(0,0,1)}];faces.sort((a,b)=>a.d-b.d);return faces[0].n;}
+// The face p is outside of. Judged by overhang, not by nearest edge, so a seam between two wall sections never counts as a corner.
+function wallNormal(p,s){const x=p.x-s.x,z=p.z-s.z,ox=Math.abs(x)-s.w/2,oz=Math.abs(z)-s.d/2;return ox>=oz?new T.Vector3(x<0?-1:1,0,0):new T.Vector3(0,0,z<0?-1:1);}
 function move3D(f,delta,solids){
  const p=f.root.position,h=f.collisionHeight||2.3,r=.38,old=p.clone();
  // Slab sweep of a capsule's conservative box. A floor exactly underfoot is excluded.

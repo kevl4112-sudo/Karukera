@@ -21,7 +21,7 @@ function step(f,dir,dt,moveXZ,floorAt,speed=12){
  const v=new T.Vector3(fx,rise,fz);w.speed=v.length();if(w.speed>1.5)w.dir.lerp(v.normalize(),1-Math.exp(-dt*14)).normalize();
  const floor=floorAt(p);if(p.y<=floor){p.y=floor;return 'floor';}
  if(p.y>top(s)-.6)return 'top';w.high=p.y;
- if(extent(p,s,n)>.18)return 'edge';
+ if(s.disabled||extent(p,s,n)>.18)return 'edge';
  return 'run';}
 // Landing spot just past the top edge.
 function ledge(f,floorAt){const {solid:s,normal:n}=f.wallRun,p=f.root.position,q=new T.Vector3(p.x-n.x*1.15,top(s)+1.3,p.z-n.z*1.15);

@@ -3,7 +3,7 @@
 (function(global){
 'use strict';const T=global.THREE,A=global.KarukeraArt=global.KarukeraArt||{},PI=Math.PI;
 let seed=9127;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},rr=(a,b)=>a+rand()*(b-a);
-A.terrainKit=function(scene,solids,gradient,stone=0x86a6d0){
+A.terrainKit=function(scene,solids,gradient,stone=[0xe8d8c8,0xd8ccc8,0xf0dcc0]){
  const K=A.kit,tex=n=>K.painted(n),mats=new Map(),toon=(c,t)=>{const k=c+(t||'');if(!mats.has(k))mats.set(k,new T.MeshToonMaterial({color:c,gradientMap:gradient,map:t?tex(t):null}));return mats.get(k);};
  const put=(g,m,x,y,z,parent=scene)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o;};
  const box=(x,y,z,w,h,d,c,t,parent=scene)=>{const g=new T.BoxGeometry(w,h,d);if(t)K.worldUV(g,t==='rock'?6:3);return put(g,toon(c,t),x,y,z,parent);};
@@ -29,7 +29,8 @@ A.terrainKit=function(scene,solids,gradient,stone=0x86a6d0){
  const pool=(x,y,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),poolMat);m.rotation.x=-PI/2;m.position.set(x,y,z);moving(m);const rim=toon(0xffffff,'stone');for(const s of [-1,1]){put(new T.BoxGeometry(.5,.5,d),rim,x+s*w/2,y,z);}put(new T.BoxGeometry(w,.35,.5),rim,x,y-.05,z+d/2);};
  function deck(x,y,z,w,d){box(x,y,z,w,.36,d,0xffffff,'planks');solid(x,y,z,w,.36,d);for(const s of [-1,1])for(const t of [-1,1])box(x+s*(w/2-.15),y+.62,z+t*(d/2-.15),.14,1.0,.14,0xb98d6a,'planks');}
  // ---- rope bridges: slats that carry a runner, ropes that sag
- function bridge(a,b,sag=1.2,w=1.9){const L=a.distanceTo(b),n=Math.max(Math.ceil(L/.62),Math.ceil((Math.abs(a.y-b.y)+sag*PI)/.25)),dir=b.clone().sub(a).setY(0).normalize(),ang=Math.atan2(dir.x,dir.z),ropes=[[],[]];for(let i=0;i<=n;i++){const t=i/n,p=a.clone().lerp(b,t);p.y-=Math.sin(t*PI)*sag;const s=box(p.x,p.y-.06,p.z,w,.11,.48,i%3?0xffffff:0xe8c9a0,'planks');s.rotation.y=ang;s.rotation.z=rr(-.03,.03);const sx=Math.abs(dir.z)*w+Math.abs(dir.x)*.8,sz=Math.abs(dir.x)*w+Math.abs(dir.z)*.8;solid(p.x,p.y-.06,p.z,sx,.11,sz,false,{ground:true});for(const k of [0,1])ropes[k].push(new T.Vector3(p.x+dir.z*(k?1:-1)*w*.5,p.y+.95+Math.sin(t*PI)*-.1,p.z-dir.x*(k?1:-1)*w*.5));if(i%4===0)for(const k of [0,1]){const r=ropes[k][i];box(r.x,r.y-.5,r.z,.05,1,.05,0xc9a06a);}}
+ function bridge(a,b,sag=1.2,w=1.9){return A.unit(scene,solids,{hp:46,mat:'wood',kind:'bridge'},()=>span(a,b,sag,w));}
+ function span(a,b,sag,w){const L=a.distanceTo(b),n=Math.max(Math.ceil(L/.62),Math.ceil((Math.abs(a.y-b.y)+sag*PI)/.25)),dir=b.clone().sub(a).setY(0).normalize(),ang=Math.atan2(dir.x,dir.z),ropes=[[],[]];for(let i=0;i<=n;i++){const t=i/n,p=a.clone().lerp(b,t);p.y-=Math.sin(t*PI)*sag;const s=box(p.x,p.y-.06,p.z,w,.11,.48,i%3?0xffffff:0xe8c9a0,'planks');s.rotation.y=ang;s.rotation.z=rr(-.03,.03);const sx=Math.abs(dir.z)*w+Math.abs(dir.x)*.8,sz=Math.abs(dir.x)*w+Math.abs(dir.z)*.8;solid(p.x,p.y-.06,p.z,sx,.11,sz,false,{ground:true});for(const k of [0,1])ropes[k].push(new T.Vector3(p.x+dir.z*(k?1:-1)*w*.5,p.y+.95+Math.sin(t*PI)*-.1,p.z-dir.x*(k?1:-1)*w*.5));if(i%4===0)for(const k of [0,1]){const r=ropes[k][i];box(r.x,r.y-.5,r.z,.05,1,.05,0xc9a06a);}}
   for(const r of ropes)put(new T.TubeGeometry(new T.CatmullRomCurve3(r),n,.045,5,false),toon(0xd0a872),0,0,0);}
  const V=(x,y,z)=>new T.Vector3(x,y,z);
  // ---- ziplines, updrafts and spring leaves
@@ -39,7 +40,7 @@ A.terrainKit=function(scene,solids,gradient,stone=0x86a6d0){
  // ---- lantern strings that swing when the air is hit
  const lampG=new T.SphereGeometry(.24,10,8);lampG.scale(1,1.25,1);lampG.translate(0,-.55,0);
  function string(a,b,n){const pts=[];for(let i=0;i<=n;i++){const p=a.clone().lerp(b,i/n);p.y-=Math.sin(i/n*PI)*a.distanceTo(b)*.09;pts.push(p);}put(new T.TubeGeometry(new T.CatmullRomCurve3(pts),n*3,.022,4,false),toon(0x3a3030),0,0,0);for(let i=1;i<n;i++){H.lanterns.push({c:(i+n)%4,p:pts[i],ax:rr(-.05,.05),az:0,vx:0,vz:0});}}
- const crag=(x,z,r,h,k)=>{const g=new T.CylinderGeometry(r*.35,r,h,9,7),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),a=Math.atan2(p.getZ(i),p.getX(i)),n=1+Math.sin(a*3+k)*.16+Math.sin(a*5+y*.35+k)*.12;p.setXYZ(i,p.getX(i)*n,y,p.getZ(i)*n);}g.computeVertexNormals();put(g,toon(0x829fc6,'rock'),x,h/2,z).castShadow=false;const c=put(new T.IcosahedronGeometry(1,2),toon(0xffffff,'grass'),x,h-.2,z);c.scale.set(r*.5,1.3,r*.5);c.castShadow=false;};
+ const crag=(x,z,r,h,k)=>{const g=new T.CylinderGeometry(r*.35,r,h,9,7),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),a=Math.atan2(p.getZ(i),p.getX(i)),n=1+Math.sin(a*3+k)*.16+Math.sin(a*5+y*.35+k)*.12;p.setXYZ(i,p.getX(i)*n,y,p.getZ(i)*n);}g.computeVertexNormals();put(g,toon(0xa8b4cc,'rock'),x,h/2,z).castShadow=false;const c=put(new T.IcosahedronGeometry(1,2),toon(0xffffff,'grass'),x,h-.2,z);c.scale.set(r*.5,1.3,r*.5);c.castShadow=false;};
  // the silk-cotton giant: buttress roots, a runnable trunk, a crown with hanging lianas
  function giant(F){const g=new T.Group();g.position.set(F.x,0,F.z);scene.add(g);const bark=toon(0xf4e6d2,'bark'),n=40,ny=26,pos=[],uv=[],id=[],H0=29;
   for(let j=0;j<=ny;j++)for(let i=0;i<=n;i++){const v=j/ny,a=i/n*PI*2,fl=Math.pow(Math.max(0,1-v*3.4),2.2),but=Math.pow(Math.abs(Math.cos(a*3.5+.4)),5),sq=1/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),r=(2.38+v*-.55)*lerp(1,sq,.55*(1-v*.5))+fl*(1.0+but*3.6)+Math.sin(a*9+j*.4)*.07;pos.push(Math.cos(a)*r,v*H0,Math.sin(a)*r);uv.push(i/n*7,v*H0/4);if(i<n&&j<ny){const b=j*(n+1)+i;id.push(b,b+n+1,b+1,b+1,b+n+1,b+n+2);}}

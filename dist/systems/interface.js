@@ -1,19 +1,26 @@
 /* Menu, team strips, name plates, kill feed and results. Reads the match through G, never changes a fight. */
 (function(global){
 'use strict';
-const HUES={fire:['#ff9a3c','#6a1f1c'],storm:['#ffe066','#5c4a12'],spirit:['#b07aff','#2b1458'],sea:['#3fe0d8','#0d4a5c'],iron:['#ff5a3d','#5a1626'],wind:['#c8fff0','#1f5a5a'],gold:['#ffd860','#7a4a08'],leaf:['#a8ee5a','#24520f'],coral:['#ff8a6a','#74201c'],shadow:['#ff3a62','#2a0a1c'],salt:['#eef8ff','#3a5a86'],sand:['#f0c884','#6a4418']};
 global.KarukeraInterface=function(G){
- const {$,art,tech}=G,H=art.HEROES||[],doc=document,faces=h=>global.KarukeraPortraits&&global.KarukeraPortraits[h.id];
+ const {$,art,tech}=G,H=art.HEROES||[],doc=document,faces=h=>art.faceOf&&art.faceOf(h);
  const el=(tag,cls,text)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;},put=(box,...kids)=>{if(box&&box.appendChild)for(const k of kids)box.appendChild(k);return box;},empty=box=>{if(box&&box.replaceChildren)box.replaceChildren();};
- const chip=(h,cls='chip')=>{const e=el('i',cls,h.letter),src=faces(h);if(e.style){if(src){e.style.backgroundImage=`url(${src})`;e.classList.add('face');}else e.style.background=h.swatch?h.swatch[1]:'';}return e;};
- const cards=H.map((h,i)=>{const b=el('button');b.type='button';b.title=h.name;b.dataset.hero=i;if(h.swatch&&b.style.setProperty){b.style.setProperty('--a',h.swatch[0]);b.style.setProperty('--b',h.swatch[1]);}put(b,chip(h,''),el('b','',h.name.split(' ')[0]));b.onclick=()=>G.pickHero(i);put($('heroes'),b);return b;});
- $('rostercount').textContent=H.length;$('rivalnext').onclick=()=>G.pickRival();$('shuffle').onclick=()=>G.shuffle();
+ const chip=(h,cls='chip')=>{const e=el('i',cls),src=faces(h);if(e.style&&src)e.style.backgroundImage=`url(${src})`;return e;};
+ // six pictures per fighter in one strip: four techniques, the spirit, the ultimate
+ const art6=(e,h,j)=>{if(e&&e.style){e.style.backgroundImage=art.iconsOf?`url(${art.iconsOf(h)})`:'';e.style.backgroundPosition=j*20+'% 0';}return e;};
+ const CLASS=art.CLASSES||{},ORDER=['attack','defense','ranged','heal'],clsOf=h=>h.cls||(h.role||'attack').toLowerCase();
+ // ---- the poster: four classes, six fighters each
+ const cards=[];for(const c of ORDER){const row=el('div','row '+c),name=el('b','brush',(CLASS[c]&&CLASS[c].n)||c.toUpperCase());put(row,name);H.forEach((h,i)=>{if(clsOf(h)!==c)return;const b=el('button');b.type='button';b.title=h.name+', '+(h.title||'').toLowerCase();b.dataset.hero=i;put(b,chip(h,''),el('b','',h.name.split(' ')[0]));b.onclick=()=>G.pickHero(i);put(row,b);cards[i]=b;});put($('heroes'),row);}
+ $('rivalnext').onclick=()=>G.pickRival();$('shuffle').onclick=()=>G.shuffle();
  const modes=Array.from(doc.querySelectorAll('[data-mode]')),arenas=Array.from(doc.querySelectorAll('[data-stage]'));modes.forEach(b=>b.onclick=()=>G.setMode(b.dataset.mode));arenas.forEach(b=>b.onclick=()=>G.setStage(b.dataset.stage));
  const slots=Array.from(doc.querySelectorAll('[data-slot]'));let shown=null;
- function look(){const h=G.player.hero;cards.forEach((b,i)=>b.classList.toggle('selected',i===G.heroIdx));modes.forEach(b=>b.classList.toggle('on',b.dataset.mode===G.mode));arenas.forEach(b=>b.classList.toggle('on',b.dataset.stage===G.stageName));$('rivalpickname').textContent=H[G.rivalIdx]?H[G.rivalIdx].name:'';$('playlabel').textContent=G.mode==='4v4'?'START 4V4 BATTLE':'START 1V1 DUEL';
+ function look(){const h=G.player.hero,r=H[G.rivalIdx];cards.forEach((b,i)=>b.classList.toggle('selected',i===G.heroIdx));modes.forEach(b=>b.classList.toggle('on',b.dataset.mode===G.mode));arenas.forEach(b=>b.classList.toggle('on',b.dataset.stage===G.stageName));$('rivalpickname').textContent=r?r.name:'';if(r&&$('rivalchip').style)$('rivalchip').style.backgroundImage=`url(${faces(r)})`;$('playlabel').textContent=G.mode==='4v4'?'START BATTLE':'FIGHT';
   const mine=$('squadyou'),foes=$('squadfoe');empty(mine);empty(foes);[G.heroIdx,...G.squad.slice(0,3)].forEach(i=>H[i]&&put(mine,chip(H[i])));[G.rivalIdx,...G.squad.slice(3)].forEach(i=>H[i]&&put(foes,chip(H[i])));
-  if(shown===h)return;shown=h;const kit=tech.kitOf(G.player);slots.forEach((b,i)=>{const k=kit[i],hue=HUES[k.el||h.el]||HUES.iron;b.title=`${k.n} · ${k.d} · ${k.cost} energy`;b.style.background=`radial-gradient(circle at 38% 30%,${hue[0]},${hue[1]} 78%)`;b.querySelector('b').textContent=k.g+'\uFE0E';b.querySelector('strong').textContent=k.n;b.querySelector('span').textContent=k.d;});
-  $('sheetrole').textContent=(h.role||'').toUpperCase();$('sheetname').textContent=h.name;$('sheettitle').textContent=h.title||'';const list=$('sheetkit');empty(list);const row=(g,n,d,e)=>{const li=el('li'),i=el('i','',g+'\uFE0E'),hue=HUES[e||h.el]||HUES.iron;if(i.style)i.style.background=`radial-gradient(circle at 38% 30%,${hue[0]},${hue[1]} 78%)`;const t=el('div');put(t,el('b','',n),el('small','',d));put(li,i,t);put(list,li);};kit.forEach(k=>row(k.g,k.n,k.d,k.el));if(h.summon)row('✦',h.summon.n,'Summoned spirit',h.summon.el);if(h.ult)row('★',h.ult.n,'Ultimate');}
+  const me=H[G.heroIdx]||h;if(shown===me)return;shown=me;const kit=me.kit||tech.kitOf(G.player),body=art.bodyOf?art.bodyOf(me):'';if(doc.body.dataset)doc.body.dataset.cls=clsOf(me);
+  slots.forEach((b,i)=>{const k=kit[i];b.title=`${k.n}: ${k.d}. ${k.cost} energy`;art6(b.querySelector('.art'),me,i);b.querySelector('strong').textContent=k.n;b.querySelector('span').textContent=k.d;});
+  art6($('summonbutton').querySelector('.art'),me,4);art6($('ultimatebutton').querySelector('.art'),me,5);if(me.summon)$('summonbutton').title=me.summon.n+', your spirit: strikes once and leaves';if(me.ult)$('ultimatebutton').title=me.ult.n+', your ultimate';
+  $('standart').src=body;$('standart').alt=me.name;for(const id of ['cutinart','resultart'])if($(id).style)$(id).style.backgroundImage=body?`url(${body})`:'';
+  $('sheetrole').textContent=(CLASS[clsOf(me)]&&CLASS[clsOf(me)].n)||'';$('sheetname').textContent=me.name;$('sheettitle').textContent=me.title||'';const list=$('sheetkit');empty(list);
+  const row=(j,n,d,cls)=>{const li=el('li',cls||''),t=el('div');put(t,el('b','',n),el('small','',d));put(li,art6(el('i'),me,j),t);put(list,li);};kit.slice(0,4).forEach((k,j)=>row(j,k.n,k.d));if(me.summon)row(4,me.summon.n,'Spirit: strikes and is gone','spirit');if(me.ult)row(5,me.ult.n,me.ult.mend?'Ultimate, heals the team too':'Ultimate','ult');}
  // ---- team strips
  const strips=new Map();
  function reset(){for(const s of ['stripyou','stripfoe','feed','plates'])empty($(s));strips.clear();plate.clear();lines.length=0;if(!G.team())return;for(const f of G.fighters){const b=el('div','mate'+(f===G.player?' me':'')),bar=el('u'),fill=el('s'),n=el('em');put(bar,fill);put(b,chip(f.hero),bar,n);put($(f.team?'stripfoe':'stripyou'),b);strips.set(f,{b,fill,n,hp:-1,out:null});}}

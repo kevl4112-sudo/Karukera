@@ -29,7 +29,7 @@ class KarukeraAudio {
   if(kind==='slap'){this._tone(275,170,.095,.09*accent,'triangle',this.music);this._noise(.065,.11*accent,1700,'bandpass',this.music);}
   if(kind==='rim')this._tone(920,690,.026,.045*accent,'triangle',this.music);
  }
- cue(name){
+ cue(name,k=1){
   if(!this.enabled||!this.context||this.context.state!=='running')return;
   const now=this.context.currentTime,cooldown=name==='footstep'?.12:name==='whoosh'?.055:.07;if(now-(this.lastCue.get(name)??-10)<cooldown)return;this.lastCue.set(name,now);
   switch(name){
@@ -45,6 +45,8 @@ class KarukeraAudio {
    case 'jump':this._noise(.12,.055,1500);this._tone(180,380,.14,.055,'sine');break;
    case 'fire':this._noise(.33,.12,1250);this._tone(180,65,.26,.09,'triangle');break;
    case 'heal':this._tone(510,760,.45,.06,'sine');this._tone(760,1020,.5,.035,'sine');break;
+   case 'crash':this._noise(.7,.26*k,420);this._noise(.35,.14*k,1500);this._tone(95,26,.5,.26*k,'sine');break;
+   case 'snap':this._noise(.16,.16*k,1300);this._tone(260,90,.12,.12*k,'triangle');break;
    case 'parry':this._tone(980,770,.19,.10,'triangle');this._tone(1480,1070,.14,.045,'sine');break;
   }
  }

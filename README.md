@@ -2,7 +2,7 @@
 
 Original Caribbean anime action **browser prototype**, inspired by the movement and combat rhythm of the supplied reference clip. It runs without Unreal installation and remains separate from the UE5 source project at `/workspace/Karukera`.
 
-Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty fighters, then start. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, gamepad sticks and touch dragging.
+Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty-four fighters, then start. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, gamepad sticks and touch dragging.
 
 | Action | Keyboard / mouse | Standard gamepad |
 | --- | --- | --- |
@@ -24,12 +24,14 @@ Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty 
 
 Start with **Tab → E → K → J**: lock on, close the gap, launch, then follow up in the air. Use **F** when hit to escape. Two escape charges regenerate individually.
 
-## Modes, arenas and the twenty fighters
+## Modes, arenas, destruction and the twenty-four fighters
 
 - **1V1** is a duel to one K.O. **4V4** puts you and three AI comrades against four AI rivals: first team to 10 K.O., or the best score after 5 minutes. Fallen fighters return after 5 seconds.
 - **Morne des Esprits** is the village and highlands. **Le Grand Cirque** is a 200 m wide vertical arena: a 48 m central rock with a shrine and waterfalls, a lagoon, a terraced town, giant trees, a wreck, a sea fort, an aqueduct, bridges, ziplines, updrafts and spring leaves. Both arenas work in both modes.
-- **Twenty fighters** (`dist/art/roster.js`), each with four techniques, a summoned spirit and an ultimate. The sixteen new ones share tailored base bodies that are repainted, with their own heads, hair and gear built in `dist/art/forge.js`.
-- **Techniques** (`dist/systems/techniques.js`, looks in `dist/art/rites.js`): shots, waves, sky strikes, fields, twisters, bindings, wards, pulls, doubles, blinks, heals and boosts. **Spirits** (`dist/art/summons.js`) hunt the nearest foe for 14 seconds.
+- **Twenty-four fighters** (`dist/art/roster.js`) in four classes of six: attack, defense, ranged, heal. Each has its own sculpted body, weapon, four techniques, spirit and ultimate. Models are built by `tools/forge3d` and load only when picked (`dist/boot.js`).
+- **Destruction** (`dist/art/ruins.js`): walls, houses, bridges, trees, masts, stalls and props crack, burst and leave rubble. Fighters thrown hard enough go through walls. A rematch restores everything.
+- **Techniques** (`dist/systems/techniques.js`, looks in `dist/art/rites.js` and `arsenal.js`): shots, waves, sky strikes, fields, twisters, bindings, wards, pulls, doubles, blinks, heals and boosts. **Spirits** (`dist/art/summons.js`) arrive, land one blow and leave within four seconds.
+- **Interface** (`dist/index.html`, `style.css`, `systems/interface.js`): poster-style select screen, illustrated buttons (`dist/art/icons`). See [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
 - **AI** (`dist/systems/brain.js`): spreads over targets, leaps and wall-runs to reach them, guards, dodges, casts, summons and uses ultimates.
 - **Camera:** when locked on, it tilts up at rivals above you and down at rivals below.
 - **Endurance:** a wall run costs about 2 stamina a second, so a full breath lasts over half a minute.
@@ -57,7 +59,7 @@ The presentation now follows the look of the supplied gameplay clips — bright 
 - **World:** painted blue sky dome, cel-shaded cumulus clouds, lush grass with dirt paths, flamboyant and mango trees, brighter stone, vivid lagoon sea.
 - **Fighters:** heavier ink outlines, a Madras-cloth cape, rim-lit flame auras during pursuit, casting, dashes and the ultimate.
 - **VFX:** Kalinago petroglyph-inspired casting circles, comic impact stars with ink streaks, thicker pursuit streaks, ink-smear strokes on the ultimate.
-- **HUD:** points scoreboard (real damage dealt + finish bonus), big italic clock, portrait medallion with long health/energy bars, circular ability buttons, red lock-on ring and overhead rival nameplate, comic "HITS" counter that follows the rival, Creole onomatopoeia pops (BIM! KOUT! KABOUM!), K.O. stamp, Madras ultimate cut-in, speed lines. Comic lettering uses the bundled Bangers font (SIL OFL, `dist/vendor/fonts`).
+- **HUD:** points scoreboard, clock, class-coloured portrait and bars, illustrated buttons with radial cooldowns, lock-on ring, hit counter, Creole onomatopoeia pops (BIM! KOUT! KABOUM!), K.O. stamp and ultimate cut-in. Lettering uses the bundled Bangers and Barlow Condensed fonts (SIL OFL, `dist/vendor/fonts`).
 
 ## Shinobi movement, camera and touch pass
 
@@ -79,4 +81,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **89 gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
+`node tests/gameplay.cjs` passes **98 gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.

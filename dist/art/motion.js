@@ -236,7 +236,7 @@ A.animateBody=function(f,time,dt){
  R.quaternion.setFromEuler(E.set(pitch,x[37],roll,'YXZ'));v1.set(0,c,0).applyQuaternion(R.quaternion);R.position.set(-v1.x,c-v1.y+lift-s.wall*.36,-v1.z);
  if(f.hp<=0&&f.ground){const lay=sm(Math.abs(pitch)/1.5);R.position.y=lerp(R.position.y,.17,lay);}
  if(f.jolt>0){f.jolt-=dt;}
- dress(f,s,time,dt,x);
+ dress(f,s,time,dt,x);if(f.arsenal)f.arsenal.update(f,time,dt);
 };
 // ---- hair, tabard and coat: springs fed by the body's real motion
 function dress(f,s,time,dt,x){const P=f.root.position,h=Math.max(dt,.004),ca=Math.cos(f.angle),sa=Math.sin(f.angle),vx=(P.x-s.ox)/h,vy=(P.y-s.oy)/h,vz=(P.z-s.oz)/h;s.ox=P.x;s.oy=P.y;s.oz=P.z;
@@ -245,7 +245,11 @@ function dress(f,s,time,dt,x){const P=f.root.position,h=Math.max(dt,.004),ca=Mat
  s.hv+=((want-s.hair)*95-s.hv*10)*step;s.hair=clamp(s.hair+s.hv*step,-1.6,.8);s.hzv+=((wz-s.hz)*85-s.hzv*9)*step;s.hz=clamp(s.hz+s.hzv*step,-.9,.9);
  const flutter=Math.sin(time*13)*.05*clamp(Math.abs(fwd)/12,0,1);f.locs[0].rotation.x=clamp(s.hair*.6,-1.1,.12);f.locs[0].rotation.z=s.hz*.6;if(f.locs[1]){f.locs[1].rotation.x=s.hair*.55+flutter;f.locs[1].rotation.z=s.hz*.6+flutter;}
  let front=0;for(const l of f.legs){v1.set(0,-1,0).applyQuaternion(l.quaternion);front=Math.max(front,Math.atan2(-v1.z,-v1.y));}
- s.cv+=((clamp(-fwd*.03,-.5,.2)-s.cl)*80-s.cv*9)*step;s.cl+=s.cv*step;f.sash.rotation.x=Math.max(Math.min(front,1.7)*.62,s.cl*.4)+breeze+flutter;f.sash.rotation.z=s.hz*.25;
+ s.cv+=((clamp(-fwd*.03,-.5,.2)-s.cl)*80-s.cv*9)*step;s.cl+=s.cv*step;
+ // the cloak streams behind, the side panels follow the thighs
+ if(f.cloak){let back=0;for(const l of f.legs){v1.set(0,-1,0).applyQuaternion(l.quaternion);back=Math.min(back,Math.atan2(-v1.z,-v1.y));}const w=clamp(-Math.max(0,fwd)*.046-lift*1.1+Math.min(0,lean*.45),-1.5,.03);s.kv=(s.kv||0)+((w-(s.kl||0))*62-(s.kv||0)*8.5)*step;s.kl=clamp((s.kl||0)+s.kv*step,-1.7,.05);f.cloak[0].rotation.x=Math.min(.02,s.kl*.55+breeze*.5);f.cloak[0].rotation.z=s.hz*.34;f.cloak[1].rotation.x=Math.min(.03,s.kl*.45+breeze+flutter*1.5,back*.55);f.cloak[1].rotation.z=s.hz*.3;}
+ if(f.flaps&&f.bones)f.flaps.forEach((b,i)=>{v1.set(0,-1,0).applyQuaternion(f.legs[i].quaternion);const a=Math.atan2(-v1.z,-v1.y);b.rotation.x=clamp(a*.62,-.9,1.1)+breeze+flutter*.6;b.rotation.z=(i?1:-1)*(.03+Math.min(.22,Math.abs(a)*.12+Math.abs(fwd)*.006));});
+ f.sash.rotation.x=Math.max(Math.min(front,1.7)*.62,s.cl*.4)+breeze+flutter;f.sash.rotation.z=s.hz*.25;
  const M=f.marker;M.material.color.setHex(f.enemy?(f.attack?0xffe2a1:0xf7a760):0x71e2df);M.material.opacity=f.attack?.7:.32;f.shadow.material.opacity=f.ground?.25:.08;}
 A.motionClips={STANCES,HEAVY,CAST,N,C};
 })(window);

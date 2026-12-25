@@ -21,7 +21,12 @@ const INK={
  coral:[[2.4,2.0,1.7],[2.0,.85,.60],[1.05,.22,.20],[.22,.02,.06]],
  shadow:[[2.3,.9,1.2],[1.25,.10,.35],[.30,.02,.16],[.025,.005,.05]],
  salt:[[2.3,2.4,2.5],[1.5,1.8,2.1],[.62,.95,1.35],[.10,.18,.36]],
- sand:[[2.2,2.0,1.5],[1.6,1.20,.62],[.85,.52,.22],[.18,.09,.04]]};
+ sand:[[2.2,2.0,1.5],[1.6,1.20,.62],[.85,.52,.22],[.18,.09,.04]],
+ ember:[[2.4,2.0,1.1],[2.0,1.05,.10],[1.0,.22,.30],[.16,.02,.18]],
+ crystal:[[2.0,2.4,2.1],[.55,1.9,1.2],[.05,.80,.42],[.01,.16,.12]],
+ ghost:[[1.9,2.4,2.2],[.40,1.65,1.40],[.10,.42,.75],[.05,.04,.26]],
+ moon:[[2.3,2.2,2.5],[1.45,1.25,2.1],[.50,.36,1.25],[.08,.06,.34]],
+ petal:[[2.2,2.4,1.9],[.70,1.75,1.05],[.62,.20,.95],[.12,.03,.24]]};
 for(const k in INK)INK[k]=INK[k].map((c,i)=>c.map(v=>v*[.50,.62,.86,1][i]));
 const ELEMENT=['iron','storm','spirit','sea'];
 // solid pieces that would sit against the lens are not drawn at all; game.js keeps A.eye on the camera
@@ -129,7 +134,7 @@ A.fireOrb=function(){const g=new T.Group();g.userData.fireOrb=true;const E=(k,o)
  const tail=new T.Group();g.add(tail);for(let i=0;i<3;i++){const pts=[];for(let j=0;j<=14;j++){const t=j/14,a=i*2.094+t*4.4,r=.34*(1-t*.55)*Math.min(1,.55+t*2);pts.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,t*3.1));}const m=new T.Mesh(tube(pts,u=>.27*Math.pow(1-u,.75)+.01,26,7),energy('fire',{tile:[2.6,1],scroll:[-2.6,.2],ends:[.02,.75],sides:[0,0],bias:.2}));m.renderOrder=6;m.userData.ownGeometry=true;tail.add(m);}
  return g;};
 A.animateOrb=(g,time,dir)=>{if(dir)g.quaternion.setFromUnitVectors(new T.Vector3(0,0,-1),dir);const t=g.children[2];if(t)t.rotation.z=time*13;g.children[1].scale.setScalar(.64+Math.sin(time*26)*.05);};
-A.disposeProjectile=g=>{g.traverse(o=>{if(o.material)o.material.dispose();if(o.userData.ownGeometry)o.geometry.dispose();});};
+A.disposeProjectile=g=>{g.traverse(o=>{if(o.material&&!o.material.userData.shared)o.material.dispose();if(o.userData.ownGeometry)o.geometry.dispose();});};
 // ---- aura: a living flame shell that hugs the body, not a light cone
 A.makeAura=function(color,kind='gold'){const g=new T.Group(),mk=(r0,r1,h,b,s)=>{const m=new T.Mesh(column(r0,r1,h,b),energy(kind,{tile:[2.5,.85],scroll:[.12,-1.5*s],ends:[0,0],sides:[.10,.75],bias:-.08,rim:.55,alpha:.9}));m.renderOrder=5;g.add(m);return m;},a=mk(.62,.30,3.0,.30,1),b=mk(.95,.55,1.5,.2,1.4);g.visible=false;
  g.userData.dynamic=true;const paint=k=>{for(const m of g.children)INK[k].forEach((c,i)=>m.material.uniforms['c'+i].value.setRGB(...c));};

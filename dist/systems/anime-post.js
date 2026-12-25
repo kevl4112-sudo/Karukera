@@ -24,9 +24,9 @@ global.KarukeraPost=function(renderer,scene,camera){
  const blur=new T.ShaderMaterial({uniforms:{tColor:{value:null},direction:{value:new T.Vector2()}},vertexShader,depthTest:false,depthWrite:false,
   fragmentShader:'uniform sampler2D tColor;uniform vec2 direction;varying vec2 vUv;void main(){vec3 s=texture2D(tColor,vUv).rgb*.227;s+=(texture2D(tColor,vUv+direction*1.384).rgb+texture2D(tColor,vUv-direction*1.384).rgb)*.316;s+=(texture2D(tColor,vUv+direction*3.23).rgb+texture2D(tColor,vUv-direction*3.23).rgb)*.07;gl_FragColor=vec4(s,1.);}'});
  // Ink lines come from the second derivative of reciprocal depth: flat planes vanish, silhouettes and ridges stay.
- const composite=new T.ShaderMaterial({uniforms:{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},texel:{value:new T.Vector2()},near:{value:.1},far:{value:260},lineScale:{value:1},flash:{value:0},boost:{value:0},radial:{value:0},impact:{value:0},center:{value:new T.Vector2(.5,.5)},bloomStrength:{value:.85},ink:{value:new T.Color(0x14182a)}},vertexShader,depthTest:false,depthWrite:false,
+ const composite=new T.ShaderMaterial({uniforms:{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},texel:{value:new T.Vector2()},near:{value:.1},far:{value:260},lineScale:{value:1},sun:{value:new T.Vector3(.5,1.2,0)},rays:{value:0},haze:{value:new T.Vector3(.80,.90,.98)},flash:{value:0},boost:{value:0},radial:{value:0},impact:{value:0},center:{value:new T.Vector2(.5,.5)},bloomStrength:{value:.85},ink:{value:new T.Color(0x14182a)}},vertexShader,depthTest:false,depthWrite:false,
   fragmentShader:[
-  'uniform sampler2D tColor,tDepth,tBloom;uniform vec2 texel;uniform float near,far,lineScale,flash,boost,bloomStrength,radial,impact;uniform vec2 center;uniform vec3 ink;varying vec2 vUv;',
+  'uniform sampler2D tColor,tDepth,tBloom;uniform vec3 sun,haze;uniform float rays;uniform vec2 texel;uniform float near,far,lineScale,flash,boost,bloomStrength,radial,impact;uniform vec2 center;uniform vec3 ink;varying vec2 vUv;',
   'float w(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;float l=2.*near*far/(far+near-z*(far-near));return 1./l;}',
   'float shoulder(float x){return x<.8?x:.8+.2*(1.-exp(-(x-.8)/.2));}',
   'void main(){',
@@ -37,13 +37,18 @@ global.KarukeraPost=function(renderer,scene,camera){
   ' float sx=2.*c-l-r,sy=2.*c-d-u;',
   ' float e=(max(sx,0.)+max(sy,0.)+.3*(max(-sx,0.)+max(-sy,0.)))/max(c,1e-5);',
   ' float dist=1./max(c,1e-5);',
-  ' float edge=smoothstep(.035,.11,e)*mix(1.,.3,smoothstep(55.,160.,dist));',
-  ' if(dist>300.)edge=0.;',
+  // ink belongs to what is close: it thins and takes the colour of the thing it draws as the world recedes
+  ' float back=smoothstep(11.,46.,dist),edge=smoothstep(.035+.04*back,.11+.09*back,e)*mix(1.,.34,back)*(1.-smoothstep(70.,150.,dist));',
+  ' float open=step(far*.62,dist);if(open>.5)edge=0.;',
   ' float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,1.03+boost*.25);',
   ' col=mix(col,col*col*(3.-2.*clamp(col,0.,1.)),.22);',
   ' col*=mix(vec3(.90,.97,1.12),vec3(1.05,1.01,.93),smoothstep(.12,.72,luma));',
+  // sea air between here and there, warmer towards the sun; shafts where the sky shows through
+  ' float air=(1.-open)*smoothstep(24.,far*.55,dist)*.52;vec2 sd=(vUv-sun.xy)*vec2(1.6,1.);float glow=sun.z*exp(-dot(sd,sd)*1.7);col=mix(col,mix(haze,vec3(1.,.90,.70),glow*.8),air);',
+  ' if(rays>.01&&sun.z>.01){vec2 st=(sun.xy-vUv)/11.;float s=0.;vec2 q=vUv+st*fract(sin(dot(vUv,vec2(12.98,78.23)))*43758.5);for(int i=0;i<10;i++){float z=texture2D(tDepth,q).x;s+=step(.9985,z);q+=st;}col+=vec3(1.,.86,.60)*pow(s*.1,1.6)*glow*rays*.34;}',
+  ' col+=vec3(1.,.82,.52)*glow*.07;',
   ' col+=texture2D(tBloom,vUv).rgb*(bloomStrength+boost*.6);',
-  ' col=mix(col,ink,clamp(edge,0.,1.)*.88);',
+  ' col=mix(col,mix(ink,col*.34,back),clamp(edge,0.,1.)*.86);',
   ' col*=1.04;col=vec3(shoulder(col.r),shoulder(col.g),shoulder(col.b));',
   ' col=mix(col,vec3(1.,.97,.88),clamp(flash,0.,1.));',
   // manga impact frame: two inks for a few hundredths of a second
@@ -52,7 +57,7 @@ global.KarukeraPost=function(renderer,scene,camera){
   ' gl_FragColor=vec4(col,1.);',
   ' #include <colorspace_fragment>',
   '}'].join('\n')});
- let width=1,height=1,ratio=1;
+ let width=1,height=1,ratio=1;const V=new T.Vector3(),D=new T.Vector3();
  function pass(material,target){quad.material=material;renderer.setRenderTarget(target);renderer.render(quadScene,quadCamera);}
  api.supported=true;api.enabled=true;
  api.setEnabled=on=>{api.enabled=!!on&&api.supported;};
@@ -65,7 +70,7 @@ global.KarukeraPost=function(renderer,scene,camera){
    renderer.setRenderTarget(targets.sceneRT);renderer.render(scene,camera);
    bright.uniforms.tColor.value=targets.sceneRT.texture;pass(bright,targets.bloomA);
    for(let i=0;i<2;i++){const spread=1+i*1.5;blur.uniforms.tColor.value=targets.bloomA.texture;blur.uniforms.direction.value.set(spread/targets.bloomA.width,0);pass(blur,targets.bloomB);blur.uniforms.tColor.value=targets.bloomB.texture;blur.uniforms.direction.value.set(0,spread/targets.bloomA.height);pass(blur,targets.bloomA);}
-   const u=composite.uniforms;u.tColor.value=targets.sceneRT.texture;u.tDepth.value=targets.sceneRT.depthTexture;u.tBloom.value=targets.bloomA.texture;u.near.value=camera.near;u.far.value=camera.far;u.flash.value=api.flash;u.boost.value=api.boost;u.radial.value=Math.min(1.4,api.radial+api.speed);u.impact.value=api.impact>0?.88:0;u.center.value.set(api.cx,api.cy);
+   const u=composite.uniforms;u.tColor.value=targets.sceneRT.texture;u.tDepth.value=targets.sceneRT.depthTexture;u.tBloom.value=targets.bloomA.texture;if(api.sunDir){V.copy(camera.position).addScaledVector(api.sunDir,100).project(camera);D.set(0,0,-1).applyQuaternion(camera.quaternion);const f=D.dot(api.sunDir);u.sun.value.set(V.x*.5+.5,V.y*.5+.5,Math.max(0,Math.min(1,(f+.05)*2.2)));u.rays.value=api.rays===undefined?1:api.rays;}if(api.haze)u.haze.value.copy(api.haze);u.near.value=camera.near;u.far.value=camera.far;u.flash.value=api.flash;u.boost.value=api.boost;u.radial.value=Math.min(1.4,api.radial+api.speed);u.impact.value=api.impact>0?.88:0;u.center.value.set(api.cx,api.cy);
    pass(composite,null);renderer.toneMapping=tone;
   }catch(e){api.supported=false;api.enabled=false;renderer.setRenderTarget(null);renderer.render(scene,camera);}
  };

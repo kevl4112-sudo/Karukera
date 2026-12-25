@@ -57,8 +57,8 @@ A.FX=function(scene){
   effect(drops,.95,(d,t)=>{const q=t*.95;for(const m of d.children){const u=m.userData;m.position.set(u.vx*q,Math.max(.05,.2+u.vy*q-9.5*q*q),u.vz*q);m.rotation.set(u.r*q*2,u.r*q,0);m.scale.setScalar(u.s*(t>.8?(1-t)*5:1));}});};
  const active=[],sparks=new ParticleLayer(scene,true),dust=new ParticleLayer(scene,false);let clock=0,lastUltimate=null;
  this.active=active;this.sparks=sparks;
- function dispose(m){scene.remove(m);const geometries=new Set(),materials=new Set();m.traverse(o=>{if(o.userData.ownGeometry&&o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}
- function effect(m,duration,update){scene.add(m);if(active.length>=120){dispose(active[0].mesh);active.shift();}active.push({mesh:m,duration,age:0,update});return m;}
+ function dispose(m){scene.remove(m);const geometries=new Set(),materials=new Set();m.traverse(o=>{if(o.userData.ownGeometry&&o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials)if(!m.userData.shared)m.dispose();}
+ function effect(m,duration,update){scene.add(m);if(active.length>=220){dispose(active[0].mesh);active.shift();}active.push({mesh:m,duration,age:0,update});return m;}
  function glow(position,color,size=1,duration=.3){const p=position.clone(),m=new T.Mesh(sphere,basic(color,.20,true));m.position.copy(p);m.position.y+=1;return effect(m,duration,(m,t)=>{m.scale.setScalar(size*(.3+t));m.material.opacity=(1-t)*.20;});}
  function ribbon(points,color,width=.035,opacity=.8){return owned(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),18,width,4,false),basic(color,opacity,true)));}
  this.glow=glow;this.effect=effect;

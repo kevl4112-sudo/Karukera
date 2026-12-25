@@ -27,7 +27,7 @@ global.KarukeraBrain=function(G){
     const along=V(-n.z,0,n.x);if(along.dot(to)<0)along.negate();const base=plan.base||0,want=along.multiplyScalar(.95).addScaledVector(n,p.y<base+3.2?-.75:p.y>base+4.3?.4:0);if(want.length()>1)want.normalize();G.runWall(e,want,dt);
     if(e.wallRun&&(plan.t>1.5||plan.t>.5&&Math.abs((P.x-p.x)*n.z)+Math.abs((P.z-p.z)*n.x)<2.5)){A.plan=null;A.wall=7+rnd()*5;e.stamina=Math.max(e.stamina,40);G.attack(e,rnd()<.4);A.timer=1.1;}}
   }else if(free&&A.plan&&A.plan.side){ // heading for one of the arena's long walls
-   A.plan.t+=dt;const v=V(A.plan.side*13.3-p.x,0,(-32.5-p.z)*(Math.abs(p.x)<11.5?1:.15)).normalize();e.angle=Math.atan2(-v.x,-v.z);go(v,11);const hit=wallrun.probe(p,solids,v,.5);if(hit&&hit.solid.d>10){A.plan={t:0};wallrun.begin(e,hit);p.y+=.3;fx.step(p,hit.normal,e.hero.aura);}else if(A.plan.t>2.4){A.plan=null;A.wall=4;}
+   A.plan.t+=dt;const v=V(A.plan.side*13.3-p.x,0,(-32.5-p.z)*(Math.abs(p.x)<11.5?1:.15)).normalize();e.angle=Math.atan2(-v.x,-v.z);go(v,11);const hit=wallrun.probe(p,solids,v,.5);if(hit&&hit.solid.d>6){A.plan={t:0};wallrun.begin(e,hit);p.y+=.3;fx.step(p,hit.normal,e.hero.aura);}else if(A.plan.t>2.4){A.plan=null;A.wall=4;}
   }else{
    if(e.chase<=0&&e.kbTime<=0&&!e.vault)G.look(e,P);A.plan=null;A.leap-=dt;
    if(free&&e.ground&&(foe.ground||foe.wallRun)&&A.leap<=0&&!e.block&&(P.y-p.y>4||p.y-P.y>4||d>22||A.stuck>.5&&d>6)){if(d>52){const q=p.clone().addScaledVector(to,30);q.y=P.y;q.y=G.floorAt(q.setY(Math.max(P.y,p.y)+6));if(leapTo(e,q,A)){A.leap=1.6;G.updateFighter(e,dt);return;}}else if(leapTo(e,P,A)){A.leap=G.team()?2.6+rnd()*2:3.5;A.stuck=0;G.updateFighter(e,dt);return;}A.leap=1;}

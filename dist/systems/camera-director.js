@@ -21,6 +21,7 @@ global.KarukeraCamera=function(camera,solids){
    else{
     const A=p.attack,C=p.castPose;
     if(p.ultimatePose){shot='burst';dist=9.2;fov=74;lift=1.2;speed=5;}
+    else if(cine&&c.spirit){shot='spirit';v.copy(c.spirit.p).sub(P);const l=v.length();want.addScaledVector(v,Math.min(.36,4/(l+1)));want.y+=.5;dist=6.4+Math.min(3.4,l*.22)+c.spirit.size*.5;fov=66;side=.9;lift=.75;tilt=.03;speed=7;}
     else if(p.chase>0){dist=6.6;fov=84;side=.9;speed=13;}
     else if(p.vault&&p.vault.zip){dist=6.4;fov=78;lift=.6;speed=6;}
     else if(p.wallRun||p.vault){const w=p.wallRun;dist=5.1;fov=72;speed=6;if(w){want.addScaledVector(w.normal,1.15);tilt=-.30*clamp(w.dir.y,0,1);v.set(Math.cos(c.yaw),0,-Math.sin(c.yaw));roll=clamp(-v.dot(w.normal),-1,1)*.13;side=0;lift=.25;}}
