@@ -21,7 +21,7 @@ global.KarukeraInterface=function(G){
   $('standart').src=body;$('standart').alt=me.name;for(const id of ['resultart'])if($(id).style)$(id).style.backgroundImage=body?`url(${body})`:'';
   // the cut-in shows the same size of head at the same place, whatever a fighter carries above it
   $('sheetrole').textContent=(CLASS[clsOf(me)]&&CLASS[clsOf(me)].n)||'';$('sheetname').textContent=me.name;$('sheettitle').textContent=me.title||'';const list=$('sheetkit');empty(list);
-  const row=(j,n,d,cls)=>{const li=el('li',cls||''),t=el('div');put(t,el('b','',n),el('small','',d));put(li,art6(el('i'),me,j),t);put(list,li);};kit.slice(0,4).forEach((k,j)=>row(j,k.n,k.d));if(me.summon)row(4,me.summon.n,'Spirit: strikes and is gone','spirit');if(me.ult)row(5,me.ult.n,me.ult.mend?'Ultimate, heals the team too':'Ultimate','ult');}
+  const row=(j,n,d,cls)=>{const li=el('li',cls||''),t=el('div');li.tabIndex=0;li.title='See it';li.onclick=()=>G.preview&&G.preview(j);li.onkeydown=e=>{if(e.key==='Enter')li.onclick();};put(t,el('b','',n),el('small','',d));put(li,art6(el('i'),me,j),t);put(list,li);};kit.slice(0,4).forEach((k,j)=>row(j,k.n,k.d));if(me.summon)row(4,me.summon.n,'Spirit: strikes and is gone','spirit');if(me.ult)row(5,me.ult.n,me.ult.mend?'Ultimate, heals the team too':'Ultimate','ult');}
  // ---- team strips
  const strips=new Map();
  function reset(){for(const s of ['stripyou','stripfoe','feed','plates'])empty($(s));strips.clear();plate.clear();lines.length=0;if(!G.team())return;for(const f of G.fighters){const b=el('div','mate'+(f===G.player?' me':'')),bar=el('u'),fill=el('s'),n=el('em');put(bar,fill);put(b,chip(f.hero),bar,n);put($(f.team?'stripfoe':'stripyou'),b);strips.set(f,{b,fill,n,hp:-1,out:null});}}

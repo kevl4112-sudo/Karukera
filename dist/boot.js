@@ -1,5 +1,5 @@
 /* Loads the two fighters of the last visit, then starts the game. */
-(function(){'use strict';const A=window.KarukeraArt||{};A.build=13;
+(function(){'use strict';const A=window.KarukeraArt||{};A.build=14;
 if(/[?&]viewer=1/.test(location.search)){const s=document.createElement('script');s.src='viewer.js?v='+A.build;document.body.appendChild(s);return;}
 const n=(A.HEROES||[]).length||1,say=t=>{const e=document.getElementById('loadstatus');if(e)e.textContent=t;};let hero=4,rival=5;
 try{const s=JSON.parse(localStorage.getItem('karukera-hero')||'null');if(s){hero=((s.hero|0)%n+n)%n;rival=((s.rival==null?hero+2:s.rival|0)%n+n)%n;}}catch{}
