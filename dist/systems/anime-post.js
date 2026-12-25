@@ -37,7 +37,7 @@ global.KarukeraPost=function(renderer,scene,camera){
   ' float dist=1./max(c,1e-5);',
   ' float edge=smoothstep(.035,.11,e)*mix(1.,.3,smoothstep(55.,160.,dist));',
   ' if(dist>300.)edge=0.;',
-  ' float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,1.12+boost*.25);',
+  ' float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,1.03+boost*.25);',
   ' col=mix(col,col*col*(3.-2.*clamp(col,0.,1.)),.18);',
   ' col+=texture2D(tBloom,vUv).rgb*(bloomStrength+boost*.6);',
   ' col=mix(col,ink,clamp(edge,0.,1.)*.88);',

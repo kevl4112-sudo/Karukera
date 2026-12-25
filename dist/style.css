@@ -126,3 +126,14 @@ aside p{font-family:var(--comic);font-size:34px;line-height:1.15;letter-spacing:
 #rivalpick{font-size:11px;color:#e6f2ff;margin:12px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}#rivalpick b{color:#ff8a7a;letter-spacing:1px}
 #rivalnext{background:#0a1226b0;border:1.5px solid #ffffffaa;padding:4px 10px;font-size:10px;font-weight:bold;transform:skew(-8deg)}
 @media(max-width:640px){#heroes button b{font-size:8px}#heroes button small{display:none}#heroes button i{width:26px;height:26px;font-size:15px}}
+
+/* Portrait crops of the concept sheets */
+.face{background-size:cover!important;background-position:center 30%!important;color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+#heroes button i.face{width:58px;height:58px}
+@media(max-width:640px){#heroes button i.face{width:42px;height:42px}}
+
+/* Short landscape screens (phones): the whole menu fits, name and tagline shrink */
+@media(max-height:480px) and (orientation:landscape){#menu .eyebrow,#menu .intro,#menu .rule,#menu h2{display:none}#menu main{padding-top:10px;padding-bottom:10px}#menu h1{font-size:44px;margin:0 0 6px}#heroes button{padding:5px 4px}#heroes button i.face{width:40px;height:40px}#heroes button small{display:none}#menu .primary,#menu .secondary{padding-top:9px;padding-bottom:9px;margin-top:7px}.fighter-name span{display:none}}
+/* Narrow portrait screens: vitals sit above the ability cluster instead of under it */
+@media(max-width:640px) and (orientation:portrait){.vitals{bottom:176px}}
+@media(max-width:640px) and (orientation:portrait) and (pointer:coarse){.vitals{bottom:auto;top:128px}}

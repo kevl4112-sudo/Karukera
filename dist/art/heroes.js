@@ -107,6 +107,8 @@ function shapePanel(points){const s=new T.Shape();points.forEach((p,i)=>i?s.line
 
 A.makeHero=function(scene,heroIndex,enemy,gradient){
  const hero=A.HEROES[((heroIndex%4)+4)%4],female=!!hero.female;
+ const stats=()=>({enemy,hp:enemy?140:100,stamina:100,energy:100,vy:0,jumps:0,ground:true,angle:0,attack:null,recovery:0,invuln:0,block:false,blockAge:0,combo:0,chain:0,cool:[0,0,0,0],flash:0,wall:0,dash:0,dashDir:new T.Vector3(),moveSpeed:0,guardBroken:0,hurt:0,castPose:null,land:0,evade:0});
+ const sculpted=A.makeSculpted&&A.makeSculpted(scene,hero,A.HEROES.indexOf(hero),enemy);if(sculpted)return Object.assign(sculpted,stats());
  const mats=[];const M=(c,map,extra)=>{const m=new T.MeshToonMaterial(Object.assign({color:c,gradientMap:gradient},map?{map}:{},extra||{}));mats.push(m);return m;};
  const D=(c,map)=>M(c,map,{side:T.DoubleSide});
  function add(geo,mat,parent,p=[0,0,0],r=[0,0,0],s=[1,1,1],ink=true){const m=new T.Mesh(geo,mat);m.position.set(p[0],p[1],p[2]);m.rotation.set(r[0],r[1],r[2]);m.scale.set(s[0],s[1],s[2]);m.castShadow=true;parent.add(m);if(ink){const o=new T.Mesh(geo,inkMat);o.castShadow=false;m.add(o);}return m;}
@@ -295,8 +297,7 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
  if(flaps.length<2){while(flaps.length<2){const f=new T.Group();rig.add(f);flaps.push(f);}}
  const shadow=new T.Mesh(new T.CircleGeometry(.5,24),new T.MeshBasicMaterial({color:0x1b2a2a,transparent:true,opacity:.25,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
  const marker=new T.Mesh(new T.RingGeometry(.6,.64,36),new T.MeshBasicMaterial({color:enemy?0xf7a760:0x71e2df,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.position.y=.025;root.add(marker);
- return {hero,heroIndex:A.HEROES.indexOf(hero),root,rig,spine,headPivot,torso,head,cloth,bodymat:skin,arms,elbows,hands,legs,knees,feet,flaps,sash,locs,shadow,marker,cape,capePivot,capeGeometry,capeBase,collisionHeight:2.34,enemy,
-  hp:enemy?140:100,stamina:100,energy:100,vy:0,jumps:0,ground:true,angle:0,attack:null,recovery:0,invuln:0,block:false,blockAge:0,combo:0,chain:0,cool:[0,0,0,0],flash:0,wall:0,dash:0,dashDir:new T.Vector3(),moveSpeed:0,guardBroken:0,hurt:0,castPose:null,land:0,evade:0};
+ return {hero,heroIndex:A.HEROES.indexOf(hero),root,rig,spine,headPivot,torso,head,cloth,bodymat:skin,arms,elbows,hands,legs,knees,feet,flaps,sash,locs,shadow,marker,cape,capePivot,capeGeometry,capeBase,collisionHeight:2.34,...stats()};
 };
-A.disposeHero=function(f){if(!f||!f.root)return;if(f.root.parent)f.root.parent.remove(f.root);f.root.traverse(o=>{if(o.geometry&&o.material!==inkMat)o.geometry.dispose();if(o.material&&o.material!==inkMat&&!Array.isArray(o.material))o.material.dispose();});};
+A.disposeHero=function(f){if(!f||!f.root)return;if(f.root.parent)f.root.parent.remove(f.root);if(f.sculpted){f.cloth.dispose();f.skeleton.dispose();for(const m of [f.shadow,f.marker]){m.geometry.dispose();m.material.dispose();}return;}f.root.traverse(o=>{if(o.geometry&&o.material!==inkMat)o.geometry.dispose();if(o.material&&o.material!==inkMat&&!Array.isArray(o.material))o.material.dispose();});};
 })(window);

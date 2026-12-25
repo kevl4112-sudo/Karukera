@@ -23,7 +23,7 @@ Start with **Tab → E → K → J**: acquire the rival, close the gap, launch, 
 
 ## Playable heroes (concept-sheet pass)
 
-Four original fighters built from the project's concept sheets in `dist/art/heroes.js`. Each is sculpted from smooth curved geometry with painted cloth, an anime face and ink outlines, and runs on the shared skeleton, so every combat pose still works.
+Four original fighters modelled directly from the project's concept sheets: each front and back drawing is baked into a skinned mesh that wears the original artwork as its texture (`dist/art/models`, `dist/art/sculpted.js`, bake tools in `tools/sculpt`). They have their own fighting stances, trailing-arm run, strikes, casts and springy hair and cloth. The older hand-built bodies in `dist/art/heroes.js` remain as the fallback when the models cannot load.
 
 | Hero | Look |
 | --- | --- |
@@ -32,7 +32,7 @@ Four original fighters built from the project's concept sheets in `dist/art/hero
 | **Ansèlm** · Kenbwazè | Purple spirit-flame robe with wide sleeves, bead necklace, talismans, long mane over one eye |
 | **Yana** · Fi Manman Dlo | White scale top, blue obi, gold rope, teal sea-dragon cape, golden horns and long wavy hair |
 
-Pick a fighter and a rival on the title screen; **C** switches fighter mid-session. The ground is now painted (brushed grass, organic dirt patches with dark rims, grass-tuft cards) and the arena walls are panelled concrete.
+Pick a fighter and a rival on the title screen; **C** switches fighter mid-session. Ground, buildings, trees, cliffs, smoke and flames use the hand-painted-style texture set in `dist/art/textures.js`.
 
 ## Anime arena look (reference-clip pass)
 
@@ -56,16 +56,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **51 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. Managed browser control is unavailable, so browser rendering, physical controllers, touch input, audio playback and actual frame rate remain unverified.
-
-The game's character assets and animation are procedural. It is not yet at the supplied commercial clip's character/animation fidelity. There is one AI rival, no online team multiplayer, campaign, full character editor, authored production animations or packaged UE build. The AI may still get blocked on complex rooftop routes. Next priorities are actual browser/device capture and tuning, authored original characters/animations, and a compiled UE integration.
-
-## Files
-
-`dist/index.html`, `dist/style.css`, `dist/game.js`: title/appearance menus, game, HUD and controls.
-
-`dist/art/fighters.js`, `effects.js`, `islands.js`: original character geometry/pose animation, bounded VFX and Caribbean scenery.
-
-`dist/systems/kinematics.js`, `audio.js`: swept collision/camera queries and original synthesized sound.
-
-`tests/gameplay.cjs`: executable simulation suite. `.openai/hosting.json`: existing private static-site identity. `dist/vendor/three.min.js` and its MIT license are bundled locally; no runtime CDN is needed.
+`node tests/gameplay.cjs` passes **51 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
