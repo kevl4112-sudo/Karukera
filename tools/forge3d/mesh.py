@@ -4,7 +4,7 @@ with a rolled edge. The loader rebuilds the triangles of all three detail levels
 Axes and units as in kit.py: +x is side A, the face looks to -z, a fighter is about 2.1 tall."""
 from paint import *
 import body as _b
-BONES=_b.BONES+[n+q for q in 'AB' for n in ('tha','thb','ixa','ixb','fgb','tw','tail','cord','ear')]+['sash1','hair3']
+BONES=_b.BONES+[n+q for q in 'AB' for n in ('tha','thb','ixa','ixb','fgb','tw','tail','cord','ear')]+['sash1','hair3','gear0','gear1','gear2','gear3']
 IX={b:i for i,b in enumerate(BONES)};_b.BONES=BONES;_b.IX=IX  # the anatomy's weight functions now write the longer list
 MAT=dict(skin=0,cloth=1,leather=2,metal=3,hair=4,glow=5)
 norm=lambda a:a/(np.linalg.norm(a,axis=-1,keepdims=True)+1e-9)
@@ -183,7 +183,7 @@ class Forge3:
     # ---- file
     def save(s,path,name,q=84):
         Vs=[];Us=[];Ns=[];Ws=[];G=[];o=0
-        for p in s.parts: J,I=p['P'].shape[:2];Vs.append(p['P'].reshape(-1,3));Ns.append(p['N'].reshape(-1,3));Us.append(s.atlas(p['cid'],p['uv']).reshape(-1,2));Ws.append(p['W']);G.append([I,J,int(p['flip']),p['low']]);o+=I*J
+        for p in s.parts: J,I=p['P'].shape[:2];Vs.append(p['P'].reshape(-1,3)-V(p.get('off',0.),0,0));Ns.append(p['N'].reshape(-1,3));Us.append(s.atlas(p['cid'],p['uv']).reshape(-1,2));Ws.append(p['W']);G.append([I,J,int(p['flip']),p['low']]);o+=I*J
         v=np.vstack(Vs);n=np.vstack(Ns);uv=np.vstack(Us);W=np.vstack(Ws);assert len(v)<65536,len(v);sc=float(np.abs(v).max()/32000);top=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,top,1);w/=w.sum(1,keepdims=True)+1e-12;wi=np.floor(w*255).astype(int);wi[:,0]+=255-wi.sum(1);top[wi==0]=0
         raw=[np.round(v/sc).astype('<i2').tobytes(),np.round(np.clip(uv,0,1)*65535).astype('<u2').tobytes(),np.round(np.clip(n,-1,1)*127).astype('i1').tobytes(),top.astype('u1').tobytes(),wi.astype('u1').tobytes()];tr=sum((g[0]-1)*(g[1]-1)*2 for g in G)
         d=dict(v=3,nv=len(v),scale=sc,bones=BONES,joints={k:[round(float(x),4) for x in p] for k,p in s.J.items()},place={k:[p[0],[round(float(x),4) for x in p[1]],round(float(p[2]),4) if len(p)>2 else 0] for k,p in s.place.items()},grids=G,height=round(float(v[:,1].max()),3));d.update(s.meta)

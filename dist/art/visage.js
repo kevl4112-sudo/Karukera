@@ -23,8 +23,8 @@ function handOf(f,i,curl){
  const c=f.castPose,u=f.ultimatePose;
  if(u&&u.age<.80)return u.age<.42?HAND.seal:HAND.wings;
  if(c&&c.age<.155)return c.age<.085?HAND.seal:HAND.wings;
- if(c&&c.pose===0&&i===1&&c.age>.16&&c.age<.5)return HAND.open;
- if(f.grips&&f.grips[i]&&curl>.45)return HAND.grip;return null;}
+ if(f.grips&&f.grips[i])return HAND.grip;
+ if(c&&c.pose===0&&i===1&&c.age>.16&&c.age<.5)return HAND.open;return null;}
 const mixed=new Float32Array(7);
 function pose(curl){const k=clamp(curl/1.35,0,1),a=k<.42?HAND.open:HAND.relax,b=k<.42?HAND.relax:HAND.fist,t=k<.42?k/.42:sm((k-.42)/.5);for(let j=0;j<7;j++)mixed[j]=lerp(a[j],b[j],t);return mixed;}
 // ---- hanging things: one weighted point each, held at a fixed length, kept out of the thighs and the ground

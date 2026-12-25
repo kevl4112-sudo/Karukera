@@ -58,6 +58,32 @@ def crystalp(col=0x22b87c,hi=0xc8ffe6,lo=0x0c5a44,glow=0.):
     def f(q):
         k=np.floor(q['u']*5+1e-4)%5;j=np.floor(q['v']*3+.12*k);z=hsh(k*3+j,4);o=lerpc(q,mul(lo,1.25),col,ss(.05,.55,z));o=mix(o,lerp(C(col),C(hi),.55),z>.78);b=np.abs((q['u']*5)%1-.5)*2;o=mix(o,hi,(b>.90)*.85);r=dict(rgb=o*(1. if not glow else .8),spec=.95);return dict(r,mat=np.full(len(b),5)) if glow else r
     return f
+def blooms(pal=(0xc8323a,0x3a3a9a),heart=0xf0c050,leafc=0x3a3a9a,sz=.11,r=.042,seed=1,when=None):
+    """flowers embroidered here and there, each with a pair of leaves; an over= hook"""
+    rs=np.random.RandomState(seed);n=int(1.6/sz)+2;g=np.stack(np.meshgrid(np.arange(-n,n),np.arange(-3,n)),-1).reshape(-1,2).astype(float);g[:,0]+=.5*(g[:,1]%2);g=(g+rs.uniform(-.18,.18,g.shape))*sz;t=cKDTree(g);cs=np.array([C(c) for c in pal]);an=rs.rand(len(g))*6.28;kr=r*(.72+.45*rs.rand(len(g)))
+    def f(q,o):
+        X=np.stack([q['x'],q['t']],1);_,i=t.query(X);d=X-g[i];c,s=np.cos(an[i]),np.sin(an[i]);u=(d[:,0]*c+d[:,1]*s)/kr[i];v=(-d[:,0]*s+d[:,1]*c)/kr[i];w=1. if when is None else when(q)
+        for sg in (1,-1): a=u*.75+v*sg*.66;b=np.abs(-u*sg*.66+v*.75)*1.;o=mix(o,leafc,aaw((np.abs(a*sg-1.18)/.42+b/.20-1)*kr[i]*.25,q)*w)
+        p,h,l=hibiscus(u,v,1.);k=np.clip(p,0,1)*w;o=o*(1-k[:,None])+cs[(hsh(i,seed)*len(pal)).astype(int)]*k[:,None];return mix(o,heart,np.clip(np.maximum(h,l*.5),0,1)*w)
+    return f
+def sides(paint,w,line=None,lw=.0022,which=(1,1)):
+    """a printed band down the two open edges (u=0 and u=1) of a cloth"""
+    def f(q,o):
+        for k,d in ((0,q['s']),(1,q['Lu']-q['s'])):
+            if not which[k]: continue
+            b=paint(dict(q,t=d,s=q['t'],x=q['t'],Lv=w));m=aaw(d-w,q);o=o*(1-m[:,None])+b*m[:,None]
+            if line is not None: o=mix(o,line,aaw(np.abs(d-w)-lw,q))
+        return o
+    return f
+def ripple(base,line,sz=.050,w=.0022):
+    """rows of curling waves, in metres"""
+    def f(q,o):
+        x,y=q['s']/sz,(q['Lv']-q['t'])/sz;j=np.floor(y);x=x+.5*(j%2);dx=(x%1)-.5;dy=(y%1)-.30;r=np.hypot(dx,dy);t=np.arctan2(dy,dx)/(2*np.pi);d=np.where(r<.42,np.abs(((r/.16-t)%1)-.5)*.16,.2);return mix(o,line,aaw(d*sz-w,q))
+    return f
+def lacep(base=0xf0e9dd,hole=0x8c84a4,sz=.026):
+    def f(q):
+        x,y=(q['s']/sz)%1-.5,(q['t']/sz)%1-.5;r=np.hypot(x,y);a=np.arctan2(y,x);o=fill(len(x),base);o=mix(o,hole,(r<.12+.10*np.cos(a*4)**2)*.55);return mix(o,mul(base,.86),np.abs(np.abs(x)+np.abs(y)-.48)<.045)
+    return f
 class Armour:
     def tasset(s,a,w,y1,h,out,flare,paint,W=None,nu=6,nv=4,thick=.011,bw=.008,rise=.0035,name='tasset',mirror=False,cut=.0,wave=0.,**k):
         """a hip plate that hangs from the belt; it swings out with the thigh"""
@@ -123,6 +149,10 @@ class Extras(Armour):
         ax=np.array(ax,float);cp=steel(cap,mul(cap,1.3),.002,wear=0)
         for i in range(n):
             q=np.array(p,float)+ax*dx*(i-(n-1)/2);s.tube([q+V(0,y,0) for y in (h,h*.98,h*.55,h*.5)],[r*.8,r*1.12,r*1.12,r],cp,W,8,'metal',caps=(.5,0),name='tincap',low=2);s.tube([q+V(0,h*.5,0),q-V(0,h*.8,0),q-V(0,h,0)],[r,r,r*.55],fab(col,folds=0,stitch=False,mat=2,over=lambda q_,o:mix(o,mul(col,.5),np.abs(q_['v']-.45)<.07)),W,8,'leather',name='tin',low=2)
+        return s
+    def snugrope(s,col,y,r,off,wob=.004,W=None,n=48,turns=2):
+        """a rope that lies on the waist itself, wound more than once"""
+        for k in range(turns): a=np.linspace(-np.pi,np.pi,n+1);P=s.tor(a,y+k*r*1.8+wob*np.sin(a*2+k),off)[0];P[-1]=P[0];s.rope(P,r,col,s.hipw(y) if W is None else W,raw=True,name='ropebelt',nu=6)
         return s
     def flagcloth(s,name,a,w,y1=1.23,y0=.80,out=.02,flare=.05,fr=None,trim=None,flip=True,**k):
         f=flag(name);k.setdefault('lining',fab(0x3a3238,folds=.4));return s.panel(fab(uvp3(flipu(f) if flip else f),trim=trim,tw=.008,folds=.8,stitch=trim is not None,seed=int(a*10)+3),a,w,y1,y0,out,flare,fringe=fr,name='flag',**k)

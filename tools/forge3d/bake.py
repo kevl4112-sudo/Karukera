@@ -7,8 +7,14 @@ def recipe(n):
         except ModuleNotFoundError as e:
             if e.name!=m: raise
             continue
-        if n in C: return m,C[n]
+        if n in C: return m,lambda:armed(n,C[n]())
+def armed(n,s): # what they carry
+    from gear import CARRY
+    for name,build,copies in CARRY.get(n,()): s.gear(name,build,copies)
+    return s
 def one(n):
+    if n=='toussaint':
+        import hero_toussaint as h;s=h.build();s.paint();s.visage.finish();print(n,s.save(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../dist/art/models/toussaint.js'),n),flush=True);return
     m,f=recipe(n);f().bake(n,cls={'founders':'attack'}.get(m,m))
 if __name__=='__main__':
     L=sys.argv[1:]

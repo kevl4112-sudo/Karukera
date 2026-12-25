@@ -3,6 +3,7 @@ hairstyle or trinket. Every garment is a grid laid on the body it covers, so it 
 Conventions: angles around the body are 0 in front and grow towards side A; h is a height that keeps climbing over the shoulders after 1.62."""
 from garb import *
 from extras import *
+from gear import Gear
 import body as _b
 I2=np.interp
 g=lambda *a:(lambda d:I2(np.abs(d),a[0],a[1]))        # a profile that is the same on both sides
@@ -34,7 +35,7 @@ def flames(base,hi,top=None,at=.45,k=1.,seed=0,amp=1.,swirl=True):
 def ghost(q,cx,cy,k,col,eye,flip=1):
     """the spirit flame with two eyes, as a signed mask"""
     x,y=(q['x']-cx)/k*flip,(cy-q['t'])/k if 1 else 0;b=poly_sd(x,y,[(0,-1.05),(-.34,-.78),(-.52,-.35),(-.40,.02),(-.14,.30),(-.10,.62),(-.30,1.05),(.12,.86),(.30,.48),(.24,.14),(.44,.22),(.50,.46),(.62,.05),(.54,-.40),(.30,-.80)],70)*k;e=np.minimum(poly_sd(x,y,[(-.32,-.28),(-.10,-.44),(-.13,-.56),(-.28,-.50)]),poly_sd(x,y,[(.32,-.28),(.10,-.44),(.13,-.56),(.28,-.50)]))*k;return b,e
-class Suit(Extras,Garb):
+class Suit(Gear,Extras,Garb):
     def __init__(s,skin,hair=0x1f191c,iris=0x6b3f1f,vis=None,face=None,browc=None,line=None,**fig):
         f=_b.Fig(skin,**dict(dict(head=1.10),**fig));super().__init__(f);s.skin=skin;s.hair=hair;f.K=s;s.fem=f.fem;s.T=T=f.t_all;s.Ar=f.arm['A'];s.Lg=f.leg['A'];J=s.J;s.bank={};s.hh=f.hs*V(s.slim,1,1);s.hc=f.hc
         def stub(P,q,k,to): t=(P-J['shoulder'+q])@(f.u*[k,1,1]);return np.maximum(f.arm[q](P),t-to)
@@ -93,7 +94,7 @@ class Suit(Extras,Garb):
     ink_=None      # tattoos and body paint: f(q,rgb,part)
     def bust(s,lo=1.10,hi=1.785,nu=36,nv=24,sdf=None):
         sdf=sdf or s.Ut
-        h=np.linspace(lo,hi,nv);a=np.linspace(np.pi,3*np.pi,nu+1);P,D=s.tor(a[None],h[:,None],0.,sdf);P[:,-1]=P[:,0];N=s.sdfn(sdf,P)
+        h=np.linspace(lo,hi,nv);a=np.linspace(np.pi,3*np.pi,nu+1);P,D=s.tor(a[None],h[:,None],0.,sdf);N=s.sdfn(sdf,P);P=P-D*(.011*ss(.70,.86,np.abs(P[...,0])/s.fig.sw)*ss(1.50,1.58,P[...,1]))[...,None];P[:,-1]=P[:,0]
         def W(P): w=s.fig.torso(P);t=ss(1.86,1.93,P[:,1])[:,None]*w[:,IX['neck']][:,None];w[:,IX['neck']]-=t[:,0];w[:,IX['head']]+=t[:,0];return w
         return s.surf(P,lambda q:s.anat(q,'torso'),W,D,'skin',wrap=True,name='bust',N=N,dens=.75,ink=.8)
     def throat(s,lo=1.70): return s.bust(lo,1.79,30,7,s.T)      # what a closed collar leaves visible
@@ -104,7 +105,11 @@ class Suit(Extras,Garb):
         return s.on(q,f)
     def shoulder(s,sdf,ts,nu,off):
         """rings around the arm that sink into the chest instead of running across it"""
-        am=s.fig.am;P,D=s.arm(sdf,ts,nu,off);c=s.J['shoulderA']+s.hu*ts[:,None];d=((P-c[:,None])*D).sum(-1);cap=I2(ts,[-.05,0,.05,.10,.25,.45],[.060*am,.080*am,.094*am,.104*am,.088*am,.080*am])[:,None]+off;return c[:,None]+D*np.minimum(d,cap)[...,None],D
+        am=s.fig.am;P,D=s.arm(sdf,ts,nu,off);c=s.J['shoulderA']+s.hu*ts[:,None];d=((P-c[:,None])*D).sum(-1);cap=I2(ts,[-.05,0,.05,.10,.25,.45],[.060*am,.080*am,.094*am,.104*am,.088*am,.080*am])[:,None]+off;d=np.where(d<cap*1.06,d,np.nan);n=d.shape[1]-1
+        for r in d: # where the ray runs into the chest, carry the ring on between its two free ends
+            bad=np.isnan(r[:n])
+            if bad.any() and not bad.all(): i=np.arange(n);g_=i[~bad];r[:n]=np.where(bad,np.interp(i,np.r_[g_-n,g_,g_+n],np.tile(r[g_],3))+.006,r[:n]);r[n]=r[0]
+        return c[:,None]+D*np.where(np.isnan(d),cap,d)[...,None],D
     def legr(s,ys,a,off,sdf=None,q='A'):
         ys=np.asarray(ys,float);P,D=s.around(sdf or s.Lg,s.legc(ys),a,off,0.,.3);P[...,0]=np.maximum(P[...,0],.0006);return P,D
     def calves(s,q='AB',y0=.075,y1=.70,nu=16,nv=14): # bare legs up to y1
@@ -362,7 +367,7 @@ class Suit(Extras,Garb):
         g_=s.fig.capew(y0,y1);T=s.fig.torso;arm=s.fig.armw
         def f(P): # the front edges stay with the chest, the shoulders lift their share of the cloth
             k=(.30+.70*ss(-.07,.05,P[:,2]))[:,None];o=g_(P)*k+T(P)*(1-k)
-            for q,sg in (('A',1),('B',-1)): t=(P-s.J['shoulder'+q])@(s.fig.u*[sg,1,1]);r=np.linalg.norm(P-s.J['shoulder'+q]-(s.fig.u*[sg,1,1])*t[:,None],axis=1);a=(lift*ss(-.04,t1,t)*ss(r0,r1,r)*ss(.02,.10,sg*P[:,0]))[:,None];o=o*(1-a)+arm(q)(P)*a
+            for q,sg in (('A',1),('B',-1)): t=(P-s.J['shoulder'+q])@(s.fig.u*[sg,1,1]);r=np.linalg.norm(P-s.J['shoulder'+q]-(s.fig.u*[sg,1,1])*t[:,None],axis=1);a=(lift*ss(-.04,t1,t)*ss(r0,r1,r)*ss(0,.08,sg*P[:,0]-.03-1.6*np.clip(s.J['shoulder'+q][1]-.03-P[:,1],0,.13)))[:,None];o=o*(1-a)+arm(q)(P)*a
             return o
         return f
     # ================================================================== trinkets
@@ -559,7 +564,7 @@ class Suit(Extras,Garb):
         s.on(q,f);return s
     # ================================================================== finishing
     def bake(s,name,out=None,**meta):
-        import time;t=time.time();s.meta=dict(dict(look=name),**meta);s.paint();s.visage.finish();out=out or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../dist/art/models',name+'.js');r=s.save(out,name);lod=[sum(_lod(p,k) for p in s.parts) for k in (1,2)];print(name,r,'lod',lod,f'{time.time()-t:.1f}s',flush=True);return r
+        import time;t=time.time();s.meta=dict(s.meta,look=name,**meta);s.paint();s.visage.finish();out=out or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../dist/art/models',name+'.js');r=s.save(out,name);lod=[sum(_lod(p,k) for p in s.parts) for k in (1,2)];print(name,r,'lod',lod,f'{time.time()-t:.1f}s',flush=True);return r
 def _lod(p,k):
     I,J=p['P'].shape[1],p['P'].shape[0]
     if p['low']<=k: return 0

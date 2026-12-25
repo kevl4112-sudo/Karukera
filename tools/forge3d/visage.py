@@ -17,7 +17,8 @@ class Visage:
         e((0,.035,.018),(.094,.103,.112),k=0);e((0,-.011 if f else -.018,-.034),(o['jaw']*.90 if f else o['jaw'],.084 if f else .092,.080),k=.030)
         cy,cr=(-.1015,.0185) if f else (-.106,.0235);H.cone((-o['chin'],cy,-.070),(o['chin'],cy,-.070),cr,cr,k=.042 if f else .050)
         for x in (-1,1):
-            H.cone((x*(.068 if f else .0745),-.026,.0),(x*(o['chin']+(.005 if f else .012)),-.089 if f else -.096,-.056),.017 if f else .021,.0145 if f else .019,k=.040);e((x*.052,-.020,-.080),(.030,.024*o['cheek'],.024),k=.030)
+            H.cone((x*(.068 if f else .0745),-.026,.0),(x*(o['chin']+(.005 if f else .012)),-.089 if f else -.096,-.056),.017 if f else .021,.0145 if f else .019,k=.040);e((x*(.049 if f else .052),-.022,-.078),((.028,.026*o['cheek'],.023) if f else (.030,.024*o['cheek'],.024)),k=.034)
+            H.cone((x*(.046 if f else .050),-.036,-.064),(x*(.024 if f else .030),-.080,-.074),.030 if f else .024,.021 if f else .019,k=.030) # the cheek runs down to the chin in one line
             H.cone((x*.018,.026,-.1010),(x*.058,.030,-.0830),.0105,.0085,k=.022) # brow ridge
         H.cone((0,.018,-.1080),(0,-.034,-.1235),o['bridge'],o['bridge']*1.18,k=.014);e((0,-.0395,-.1245),(o['nose'][0],.0082,.0105),k=.010)
         for x in (-1,1): e((x*o['nose'][1],-.0425,-.1130),(.0072,.0066,.0100),k=.009)
@@ -117,7 +118,7 @@ class Visage:
         def add(P,U,N,F,morph,ci):
             Vv.append(P);Un.append((ci,U));Nn.append(N);Ff.append(np.asarray(F)+off[0]);off[0]+=len(P)
             for m in s.MORPHS: q=morph(m);Mm[m].append(np.zeros_like(P) if q is None else q-P)
-        def soft(P,k=.72): # one clean shadow: the face is lit like a simple egg, the nose and jaw keep a little of their own shape
+        def soft(P,k=.86 if s.o['fem'] else .76): # one clean shadow: the face is lit like a simple egg, the nose and jaw keep a little of their own shape
             g=s.normal0(P,.010);e=norm((P-V(0,-.010,.030))/np.array([.100,.150,.135])**2);e=norm(e*[1.,.62,1.]);k=k*ss(-.112,-.092,P[:,1]);return norm(e*k[:,None]+g*(1-k[:,None]))
         rest=s.pose(s.Q,s.tag);T=s.T.copy();a=rest[T];fl=(np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0])*s.normal0(a.mean(1))).sum(1)<0;T[fl]=T[fl][:,::-1];add(rest,uv0(s.Q),soft(rest),T,lambda m:s.pose(s.Q,s.tag,m),cid)
         # the inner edge of the lids

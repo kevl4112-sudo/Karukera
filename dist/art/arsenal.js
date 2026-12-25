@@ -78,28 +78,32 @@ A.drawShape=function(k,outline=true){const s=shapeOf(k);if(!s)return null;const 
 A.spinShape=(g,t)=>{const k=g.userData.shape&&g.userData.shape.spin;if(k==='roll')g.rotation.z=t*14;else if(k==='wheel')g.rotation.x=-t*22;else if(k==='disc'){g.rotation.y=t*18;g.rotation.z=.25;}else if(k==='tumble'){g.rotation.x=t*7;g.rotation.y=t*5;}else if(k==='sway')g.rotation.z=Math.sin(t*12)*.4;};
 // ---- carried weapons. back: worn on the chest, drawn into the hand while striking; hands: always held; float: drift around the fighter
 const GEAR={
- fans:[{s:'fan',hand:'A',p:[0,-.09,-.02],r:[-.25,0,.35],k:.62},{s:'fan',hand:'B',p:[0,-.09,-.02],r:[-.25,0,-.35],k:.62}],
- knives:[{s:'knife',hand:'A',p:[0,-.075,-.02],r:[0,0,0],k:.8},{s:'knife',hand:'B',p:[0,-.075,-.02],r:[0,PI,0],k:.8}],
- hammer:[{s:'hammer',back:[[-.02,.02,.27],[H-.12,.0,.62],.88],hand:'A',p:[0,-.08,-.45],r:[0,0,0],k:1.05}],
- spear:[{s:'spear',back:[[.02,-.12,.24],[H,0,.55],.92],hand:'A',p:[0,-.08,-.30],r:[0,0,0],k:.98}],
- coralstaff:[{s:'coralstaff',back:[[.0,-.10,.27],[H,0,-.5],.86],hand:'A',p:[0,-.08,-.18],r:[-.9,0,0],k:.92}],
- bamboo:[{s:'bamboo',back:[[.02,-.12,.26],[H,0,-.55],.90],hand:'A',p:[0,-.08,-.22],r:[-.6,0,0],k:.95}],
- crescentstaff:[{s:'crescentstaff',back:[[.02,-.10,.27],[H,0,-.5],.90],hand:'A',p:[0,-.08,-.22],r:[-.9,0,0],k:.95}],
- bow:[{s:'bow',back:[[-.02,-.02,.30],[0,H,-.55],.80],hand:'B',p:[0,-.08,-.03],r:[-H,0,0],k:.95}],
- machete:[{s:'machete',back:[[-.02,-.10,.20],[-H+.05,.1,.6],.82],hand:'A',p:[0,-.08,-.06],r:[0,0,0],k:.95}],
+ fans:[{s:'fan',hand:'A',at:.05,r:[-.25,0,.35],k:.62},{s:'fan',hand:'B',at:.05,r:[-.25,0,-.35],k:.62}],
+ knives:[{s:'knife',hand:'A',at:-.085,r:[0,0,0],k:.8},{s:'knife',hand:'B',at:-.085,r:[0,PI,0],k:.8}],
+ hammer:[{s:'hammer',back:[[.02,-.16,.30],[-H+.06,.0,.72],.84],hand:'A',at:-.62,r:[0,0,0],k:1.05}],
+ spear:[{s:'spear',back:[[.02,-.12,.24],[H,0,.55],.92],hand:'A',at:-.45,r:[0,0,0],k:.98}],
+ coralstaff:[{s:'coralstaff',back:[[.0,-.10,.27],[H,0,-.5],.86],hand:'A',at:-.10,r:[-.38,0,0],k:.92}],
+ bamboo:[{s:'bamboo',back:[[.02,-.12,.26],[H,0,-.55],.90],hand:'A',at:-.05,r:[-.30,0,0],k:.95}],
+ crescentstaff:[{s:'crescentstaff',back:[[.02,-.10,.27],[H,0,-.5],.90],hand:'A',at:-.10,r:[-.38,0,0],k:.95}],
+ bow:[{s:'bow',back:[[-.02,-.02,.30],[0,H,-.55],.80],hand:'B',at:0,r:[-H,0,0],k:.95}],
+ machete:[{s:'machete',back:[[-.02,-.10,.20],[-H+.05,.1,.6],.82],hand:'A',at:-.10,r:[0,0,0],k:.95}],
  mirrors:[-1,1,-1,1].map((q,i)=>({s:'mirror',orbit:{r:i>1?.78:1.0,y:i>1?2.32:1.78,a:q*(i>1?.42:1.15),w:0,face:true},k:i>1?.50:.62})),
  sunring:[{s:'disc',halo:{p:[0,2.02,.36],tilt:H},k:1.12}],
  orbs:[{s:'water',orbit:{r:.80,y:1.95,a:0,w:1.1},k:.85},{s:'water',orbit:{r:.80,y:1.35,a:2.6,w:1.1},k:.62},{s:'water',orbit:{r:.74,y:1.65,a:4.4,w:1.1},k:.45}],
- pans:[{s:'pan',orbit:{r:.82,y:1.18,a:PI+.95,w:0,sway:.5},k:.86},{s:'pan',orbit:{r:.86,y:1.24,a:PI-.95,w:0,sway:.5},k:.86},{s:'mallet',hand:'A',p:[0,-.07,-.02],r:[0,0,0],k:1},{s:'mallet',hand:'B',p:[0,-.07,-.02],r:[0,0,0],k:1}],
+ pans:[{s:'pan',orbit:{r:.82,y:1.18,a:PI+.95,w:0,sway:.5},k:.86},{s:'pan',orbit:{r:.86,y:1.24,a:PI-.95,w:0,sway:.5},k:.86},{s:'mallet',hand:'A',at:-.01,r:[0,0,0],k:1},{s:'mallet',hand:'B',at:-.01,r:[0,0,0],k:1}],
  masks:[{s:'smallmask',orbit:{r:.92,y:1.95,a:.8,w:.55,face:true},k:.95},{s:'smallmask',orbit:{r:.92,y:1.7,a:3.9,w:.55,face:true},k:.8}],
- needles:[0,1,2].map(i=>({s:'needle',orbit:{r:.62,y:1.5+i*.16,a:i*2.1,w:2.2},k:.8})),gusts:[]};
-A.gearKinds=Object.keys(GEAR);
-A.equip=function(hero,bones,J,root){const list=[];for(const name of hero.gear||[])for(const d of GEAR[name]||[]){const g=A.drawShape(d.s);if(!g)continue;list.push({d,g,drawn:null,k:0});if(d.orbit||d.halo)root.add(g);else if(!d.back){hold({d,g},true);}}
- function hold(w,inHand){const d=w.d,b=inHand?bones['hand'+d.hand]:bones.chest;if(!b)return;b.add(w.g);const [p,r,k]=inHand?[d.p,d.r,d.k]:d.back;w.g.position.set(...p);w.g.rotation.set(...r);w.g.scale.setScalar(k);}
+ needles:[0,1,2].map(i=>({s:'needle',orbit:{r:.62,y:1.5+i*.16,a:i*2.1,w:2.2},k:1.05})),gusts:[]};
+const FIST=new T.Vector3();A.gearKinds=Object.keys(GEAR);
+// Fighters of the third format carry forged objects: they are part of the fighter's own mesh and hang on the bones gear0..3.
+A.equip=function(hero,bones,J,root,forged){const list=[],free=(forged||[]).slice();for(const name of hero.gear||[])for(const d of GEAR[name]||[]){const own=free.indexOf(d.s),g=own<0?A.drawShape(d.s):bones['gear'+own];if(own>=0)free[own]=null;if(!g)continue;list.push({d,g,drawn:null,k:0});if(d.orbit||d.halo)root.add(g);else if(!d.back){hold({d,g},true);}}
+ // `at` is the point along the object where the fist closes; the fist's centre is measured from the hand's own knuckles
+ function hold(w,inHand){const d=w.d,g=w.g,b=inHand?bones['hand'+d.hand]:bones.chest;if(!b)return;b.add(g);if(!inHand){g.position.set(...d.back[0]);g.rotation.set(...d.back[1]);g.scale.setScalar(d.back[2]);return;}
+  const kn=bones['fing'+d.hand],l=kn?Math.abs(kn.position.y):.1;g.rotation.set(...d.r);g.scale.setScalar(d.k);g.position.set(0,0,d.at*d.k).applyEuler(g.rotation).add(FIST.set((d.hand==='A'?-1:1)*l*.31,-l*.80,-l*.05));}
  if(!list.length)return null;let spin=0,busy=0,seen=true;
- return {list,near(v){for(const w of list)w.g.traverse(o=>{if(o.userData.ink)o.visible=v;});},show(v){if(v!==seen){seen=v;for(const w of list)w.g.visible=v;}},
-  update(f,time,dt){const act=!!(f.attack||f.castPose||f.ultimatePose);busy+=((act?1:0)-busy)*Math.min(1,dt*9);spin+=dt*(1+busy*7);
-   for(const w of list){const d=w.d,g=w.g;if(d.back){const want=!!(f.attack&&(f.attack.heavy||d.s==='machete')||f.castPose&&f.castPose.kind!=='summon'||f.ultimatePose);if(want!==w.drawn){w.drawn=want;hold(w,want);}}
+ return {list,near(v){for(const w of list)w.g.traverse(o=>{if(o.userData.ink)o.visible=v;});},show(v){if(v!==seen){seen=v;for(const w of list)if(!w.g.isBone)w.g.visible=v;}},
+  update(f,time,dt){const act=!!(f.attack||f.castPose||f.ultimatePose);busy+=((act?1:0)-busy)*Math.min(1,dt*9);spin+=dt*(1+busy*7);const grip=f.grips||(f.grips=[false,false]);grip[0]=grip[1]=false; // a hand closes round what it holds; it lets go while it makes a sign
+   for(const w of list){const d=w.d,g=w.g;if(d.back){const want=!!(f.attack&&(f.attack.heavy||d.s==='machete')||f.castPose&&f.castPose.kind!=='summon'&&f.castPose.age>=.15||f.ultimatePose&&f.ultimatePose.age>=.80);if(want!==w.drawn){w.drawn=want;hold(w,want);}if(want)grip[d.hand==='A'?1:0]=true;}
+    else if(d.hand){const side=d.hand==='A'?1:0;grip[side]=!(f.castPose&&f.castPose.age<.15||f.ultimatePose&&f.ultimatePose.age<.80);if(w.g.isBone)w.g.scale.setScalar(grip[side]||d.k<.01?d.k:.001);}
     else if(d.orbit){const o=d.orbit,a=o.a+(o.w?spin*o.w:Math.sin(time*1.3+o.a)*.08),r=o.r*(1+busy*.18);g.position.set(Math.sin(a)*r,o.y+Math.sin(time*1.9+o.a*2)*.06,Math.cos(a)*r*(o.sway?1:.9));g.scale.setScalar(d.k*(1+busy*.12));if(o.face)g.rotation.set(0,a+PI,Math.sin(time*1.4+o.a)*.12);else if(o.sway)g.rotation.set(.28,a,Math.sin(time*2+o.a)*.06);else g.rotation.set(0,a+H,0);}
     else if(d.halo){const h=d.halo;g.position.set(h.p[0],h.p[1]+Math.sin(time*1.6)*.03,h.p[2]);g.rotation.set(h.tilt,spin*.55,0,'XYZ');g.scale.setScalar(d.k*(1+busy*.14));}}}};};
 A.disposeProjectile=A.disposeProjectile||(g=>{});

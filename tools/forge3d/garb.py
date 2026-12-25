@@ -18,7 +18,7 @@ def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.
         if folds:
             a,b=dirs;w=x*b+y*a;l=y*b-x*a;s=np.zeros(n)
             for i,(fr,am) in enumerate(((11,1.),(19,.7),(33,.45))): s+=am*np.sin(w*fr*2*np.pi/ .62+seed*1.7+i*2.1+1.6*np.sin(l*(5+3*i)+seed+i))
-            t=ss(.86,.93,s/1.75+.22*np.sin(l*9+seed));u=ss(1.02,1.09,s/1.75+.22*np.sin(l*9+seed));o=o*(1-.20*folds*t-.13*folds*u)[:,None];h=ss(-1.02,-1.10,s/1.75);o=o+(1-o)*(.045*folds*h)[:,None]
+            t=ss(.86,.93,s/1.75+.22*np.sin(l*9+seed));u=ss(1.02,1.09,s/1.75+.22*np.sin(l*9+seed));lt=1-.42*ss(.70,.92,o.mean(1));o=o*(1-(.20*folds*t+.13*folds*u)*lt)[:,None];h=ss(-1.02,-1.10,s/1.75);o=o+(1-o)*(.045*folds*h)[:,None]
         if over: o=over(q,o)
         e=np.minimum(q['v'],1-q['v'])*q['Lv'] if ends else q['e']
         if trim is not None:
