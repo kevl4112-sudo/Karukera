@@ -28,7 +28,7 @@ function handOf(f,i,curl){
 const mixed=new Float32Array(7);
 function pose(curl){const k=clamp(curl/1.35,0,1),a=k<.42?HAND.open:HAND.relax,b=k<.42?HAND.relax:HAND.fist,t=k<.42?k/.42:sm((k-.42)/.5);for(let j=0;j<7;j++)mixed[j]=lerp(a[j],b[j],t);return mixed;}
 // ---- hanging things: one weighted point each, held at a fixed length, kept out of the thighs and the ground
-const v=new T.Vector3(),w=new T.Vector3(),anchor=new T.Vector3(),goal=new T.Vector3(),p0=new T.Vector3(),p1=new T.Vector3(),q=new T.Quaternion(),q2=new T.Quaternion(),DOWN=new T.Vector3(0,-1,0),I=new T.Quaternion(),E=new T.Euler();
+const v=new T.Vector3(),w=new T.Vector3(),anchor=new T.Vector3(),goal=new T.Vector3(),p0=new T.Vector3(),p1=new T.Vector3(),q=new T.Quaternion(),q2=new T.Quaternion(),DOWN=new T.Vector3(0,-1,0),I=new T.Quaternion(),E=new T.Euler(),qx=new T.Quaternion(),XAX=new T.Vector3(1,0,0);
 const HANG=[['earA',.05,.10,.90,1.1,0],['earB',.05,.10,.90,1.1,0],['hair3',.22,.30,.86,.42,0],['cordA',.26,.05,.93,1.5,1],['cordB',.20,.08,.93,1.3,1],['tailA',.40,.05,.93,1.4,1],['tailB',.40,.05,.93,1.4,1]];
 function pendulums(f){const L=[];for(const [n,len,stiff,keep,max,hit] of HANG){const b=f.tails[n];if(b&&f.used[n])L.push({b,len,stiff,keep,max,hit,tip:new T.Vector3(),old:new T.Vector3(),set:false});}return L;}
 function hang(f,n,h,steps,wind){const M=n.b.parent.matrixWorld,sc=f.root.scale.y||1,len=n.len*sc;anchor.copy(n.b.position).applyMatrix4(M);goal.copy(DOWN).transformDirection(M);
@@ -56,6 +56,8 @@ A.enliven=function(f,s,time,dt,x){
  let a0=-.03,yy=P.y,zz=P.z;for(;a0<1.32;a0+=.07)if(clear(yy-Math.cos(a0)*l1*.55,zz-Math.sin(a0)*l1*.55,.050)&&clear(yy-Math.cos(a0)*l1,zz-Math.sin(a0)*l1,.055))break;yy-=Math.cos(a0)*l1;zz-=Math.sin(a0)*l1;
  let a1=Math.max(-.05,a0-1.0);for(;a1<Math.min(1.5,a0+.5);a1+=.07)if(clear(yy-Math.cos(a1)*.14,zz-Math.sin(a1)*.14,.06)&&clear(yy-Math.cos(a1)*.30,zz-Math.sin(a1)*.30,.05))break;
  const lay=f.hp<=0?.3:1;tab[0]+=(a0*lay-tab[0])*(1-Math.exp(-step*(a0>tab[0]?48:13)));tab[1]+=(a1*lay-tab[1])*(1-Math.exp(-step*(a1>tab[1]?48:10)));f.sash.rotation.set(tab[0]+breeze*.6,0,s.hz*.12);if(f.tails.sash1)f.tails.sash1.rotation.set(tab[1]-tab[0]+breeze+s.cl*.12,0,s.hz*.16);
+ // long hair lies on the back: whatever head and chest do, it never swings through the body
+ if(f.tails&&f.used.hair0){q.copy(B.neck.quaternion).multiply(B.head.quaternion);for(let i=0;i<2;i++){const b=f.locs[i];if(!b||i&&!f.used.hair1)break;v.copy(DOWN).applyQuaternion(q2.copy(q).multiply(b.quaternion));const lean=Math.atan2(v.z,-v.y),least=i?-.02:-.06;if(lean<least&&lean>-2.6){qx.setFromAxisAngle(XAX,lean-least);b.quaternion.premultiply(q2.copy(q).invert().multiply(qx).multiply(q));}q.multiply(b.quaternion);}}
  // cords, locks and earrings
  if(near){if(!L.pend){f.root.updateMatrixWorld(true);L.pend=pendulums(f);}const n=clamp(Math.ceil(step/.0168),1,3),wind=Math.sin(time*1.7)*.7+Math.sin(time*4.1)*.35;for(const k of L.pend)hang(f,k,step/n,n,wind);}
  // eyes and head look at the opponent

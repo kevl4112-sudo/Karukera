@@ -36,7 +36,39 @@ def fullbeard(up=0.,cheek=0.):
         my,mw=vis.o['mouth'];jag=.0013*np.sin(ax*1500+3*np.sin(y*500))+.0009*np.sin(ax*3100);yb=np.interp(ax,[0,.010,.0225,.0290,.0350,.050,.064,.074,.080,.1],[my-.0125,my-.0118,my-.0075,my+.0040,my+.0090,my+.008+cheek,my+.022+cheek,.004,.012,.012]);col=mix(col,hr*1.25,A(y-yb+jag-up));col=mix(col,hr*2.0,A(y-yb+jag+.004)*((np.sin(ax*900+y*300)>.93))*.5)
         return mix(col,hr*1.25,A(stroke(ax,y,[(.0030,my+.0096),(.0130,my+.0098),(.0240,my+.0050),(.0305,my-.0040)],.0026,.0016)+jag*.4))
     return f
-class Extras:
+def cellmap(sz,seed=1,squash=1.):
+    """a scattered lattice on the chart, in metres: distance to the nearest border, cell number"""
+    rs=np.random.RandomState(seed);n=int(1.6/sz)+2;g=np.stack(np.meshgrid(np.arange(-n,n),np.arange(-4,n)),-1).reshape(-1,2).astype(float);g[:,0]+=.5*(g[:,1]%2);g=(g+rs.uniform(-.22,.22,g.shape))*[sz,sz*.88*squash];t=cKDTree(g)
+    def f(q): X=np.stack([q.get('x',q['s']),q['t']],1);d,i=t.query(X,k=2);w=np.linalg.norm(g[i[:,0]]-g[i[:,1]],axis=1);return (d[:,1]**2-d[:,0]**2)/(2*w+1e-9),i[:,0],d[:,0]
+    return f
+def slabs(cols=(0x3a9a9e,0x2f878e,0x4aaeb0,0x2a7680),line=0x18363c,sz=.075,seed=1,fleck=0xd8a85a,lw=.0022):
+    """weathered blue stone: cracked blocks, lit upper edges, flecks of gold sand. An art hook for steel() or fab(over=…)"""
+    c=cellmap(sz,seed);p=np.array([C(x) for x in cols])
+    def f(q,o):
+        e,i,_=c(q);o=p[(hsh(i)*len(cols)).astype(int)]*(.94+.12*hsh(i,2))[:,None]*(1.06-.14*q['v'])[:,None];k=noise(q['P'],46,seed);o=mix(o,o*1.22,(k>.66)*.8);o=mix(o,o*.80,(k<.26)*.8);o=mix(o,o*1.35,aaw(e-lw*2.2,q)*.55);o=mix(o,line,aaw(e-lw,q));return mix(o,fleck,(noise(q['P'],210,seed+5)>.86)*.8) if fleck else o
+    return f
+def scute(cols=(0x3f6e3c,0x35602f,0x4c7e46),rim=0xc9bb84,sz=.075,seed=1,lw=.0030):
+    """turtle shell: pale seams, growth rings that follow each scute, a light heart"""
+    c=cellmap(sz,seed);p=np.array([C(x) for x in cols])
+    def f(q,o):
+        e,i,d=c(q);o=p[(hsh(i)*len(cols)).astype(int)]*(1.05-.12*q['v'])[:,None];r=e/(sz*.44);o=mix(o,o*.74,(tri(r*3.2)<.30)*(r<.9));o=mix(o,o*1.30,ss(.62,.80,r));o=mix(o,mul(cols[0],.42),aaw(e-lw*2.1,q));return mix(o,rim,aaw(e-lw,q))
+    return f
+def crystalp(col=0x22b87c,hi=0xc8ffe6,lo=0x0c5a44,glow=0.):
+    """cut stone: every facet one flat tone, one bright edge"""
+    def f(q):
+        k=np.floor(q['u']*5+1e-4)%5;j=np.floor(q['v']*3+.12*k);z=hsh(k*3+j,4);o=lerpc(q,mul(lo,1.25),col,ss(.05,.55,z));o=mix(o,lerp(C(col),C(hi),.55),z>.78);b=np.abs((q['u']*5)%1-.5)*2;o=mix(o,hi,(b>.90)*.85);r=dict(rgb=o*(1. if not glow else .8),spec=.95);return dict(r,mat=np.full(len(b),5)) if glow else r
+    return f
+class Armour:
+    def tasset(s,a,w,y1,h,out,flare,paint,W=None,nu=6,nv=4,thick=.011,bw=.008,rise=.0035,name='tasset',mirror=False,cut=.0,wave=0.,**k):
+        """a hip plate that hangs from the belt; it swings out with the thigh"""
+        WT=W or s.flapw(1.22,.16)
+        def at(U,Q,lift): d=(U-.5)*2;t=a+d*w;y=y1-h*(1-Q)*(1-cut*np.abs(d)**2);k_=(y1-y);r=out+flare*k_+lift+.010*(1-d*d);return s.E(t,r,y)
+        return s.on('AB' if mirror else 'A',s.plate,at,2*w*.17,h,nu,nv,thick,paint,WT,np.zeros((nv+4,nu+4,3))+V(math.sin(a),0,-math.cos(a)),bw=bw,rise=rise,name=name,**k)
+    def shard(s,p,d,l,r,paint,W,i=0,m=4,key='shard',nu=5,tw=0.,low=2):
+        """one crystal: a waist, a shoulder, a cut point"""
+        p=np.array(p,float);d=norm(np.array(d,float));u=norm(np.cross(d,V(math.sin(i*1.7+tw),.3,math.cos(i*1.7+tw))))
+        return s.shared(key,i,m,lambda **k:s.tube([p-d*l*.12,p+d*l*.18,p+d*l*.62,p+d*l*.88,p+d*l],[r*.62,r*.95,r*1.0,r*.52,r*.03],paint,W,nu,'leather',flat=.72,up=u,name='shard',low=low,dens=.9,**k))
+class Extras(Armour):
     # ---- head
     def kerchief(s,paint,y=.074,h=.021,tilt=.10,at=2.75,tails=(.26,.20),off=.020,bulge=.004,knot=True,lining=None):
         """a cloth tied around the brow, its knot and tails at the back"""
@@ -102,6 +134,6 @@ class Extras:
     def legties(s,y,col,out=.05):
         def f(): c=s.legc(np.array([y]))[0];p=c+V(out+.02,0,-.02);[s.ribbon(p,V(.6,e,z),.075,col,s.w1(kneeA=1)) for e,z in ((-.7,-.4),(-.5,.5))];s.solid_box(p,(.010,.012,.010),rot(.3,.4,0),col if callable(col) else fab(col,folds=0,stitch=False),s.w1(kneeA=1),'cloth',low=1)
         s.on('AB',f);return s
-CARVED=lambda kind='butterfly',base=0x8a5a34,line=0x3a2416,rim=0xc08a54:steel(base,rim,.006,wear=0,dark=.6,streak=.6,art=lambda q,o:_carve(q,o,kind,line))
-def _carve(q,o,kind,line): # emblems in chart coordinates
+CARVED=lambda kind='butterfly',base=0x8a5a34,line=0x3a2416,rim=0xc08a54:steel(base,rim,.006,wear=0,dark=.6,streak=.6,art=lambda q,o:carve(q,o,kind,line))
+def carve(q,o,kind,line): # emblems in chart coordinates
     x=dict(P=np.stack([q['x'],-(q['t']-q['Lv']*.5),0*q['x']],1),N=np.zeros((len(q['x']),3))+V(0,0,1));return crest(o,x,kind,line,(0,0),min(q['Lu'],q['Lv'])*.36,True,1.)

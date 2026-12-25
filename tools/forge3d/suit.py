@@ -185,6 +185,9 @@ class Suit(Extras,Garb):
     def strip(s,pts,w,paint,off=.020,thick=.006,W=None,n=14,mat='cloth',name='strapline',sdf=None,nw=3,low=2,**k):
         """a band laid on the torso through points (angle, h)"""
         c=curve([(a,h,0) for a,h in pts],n)[:,:2];e=c*[.17,1];d=norm(np.gradient(e,axis=0));m=np.stack([-d[:,1],d[:,0]],1);x=np.linspace(-1,1,nw);w=np.broadcast_to(w,(n+1,));Q=e[:,None]+m[:,None]*(x[None,:]*w[:,None])[...,None];P,D=s.tor(Q[...,0]/.17,Q[...,1],off,sdf or s.T);return s.sheet(P,thick,paint if callable(paint) else fab(paint,folds=0),(s.fig.torso if W is None else W),D,mat,name=name,inner=False,dens=k.pop('dens',.9),low=low,**k)
+    def yoke(s,x,w,paint,off=.016,thick=.008,f0=-.55,f1=.62,x0=None,x1=None,W=None,n=14,mat='leather',sdf=None,name='strap',q='AB',y=1.60,**k):
+        """a strap that runs over the shoulder: from the chest (f0) over the top to the back (f1), in quarter turns"""
+        t=np.linspace(f0,f1,n+1)*np.pi/2;v=np.linspace(0,1,n+1);cx=curve([(x if x0 is None else x0,0,0),(x,0,0),(x,0,0),(x if x1 is None else x1,0,0)],n)[:,0];O=np.stack([np.stack([cx+d*w,0*cx+y,0*cx+.006],1) for d in (-1,0,1)],1);D=np.repeat(np.stack([0*t+.10*np.cos(t),np.cos(t),np.sin(t)],1)[:,None],3,1);P=cast(sdf or s.Us,O,D,.36,off,.002);return s.on(q,s.sheet,P,thick,paint if callable(paint) else fab(paint,folds=0),(s.fig.torso if W is None else W),D,mat,name=name,inner=False,dens=.9,low=2,**k)
     def tplate(s,c,w,ytop,ybot,off,nu,nv,thick,paint,W=None,ridge=0.,sdf=None,mirror=False,**k):
         """an armour plate on the chest, back or belly"""
         k.setdefault('inner',False);ytop,ybot=fn(ytop),fn(ybot);sdf=sdf or s.B
@@ -355,11 +358,11 @@ class Suit(Extras,Garb):
         for v in np.linspace(0,1,nv-1)[1:]:
             y=mid+(Y0-mid)*v;t=c+U*sp(y);kk=np.clip((mid-y)/1.0,0,2);f_=fold*(np.sin(t*n+1.2*np.sin(kk*3)+seed)*ss(0,.35,kk)+.45*np.sin(t*n*2.1+seed*2)*ss(.1,.6,kk));r=r1*(1+flare*kk**.85)+f_+out*kk;rows.append(np.stack([np.sin(t)*r,y,.010-np.cos(t)*r],1))
         P=np.array(rows);return s.sheet(P,thick,paint,(s.capew() if W is None else W),P-V(0,1.5,.01)*[0,1,1]*[1,0,1]-np.stack([0*P[...,0],np.minimum(P[...,1],1.55),0*P[...,0]],-1),name=name,lining=lining,ldens=k.pop('ldens',.4),**dict(dict(fine=True),**k))
-    def capew(s,y0=1.66,y1=1.05):
+    def capew(s,y0=1.66,y1=1.05,lift=.50,t1=.16,r0=.27,r1=.09):
         g_=s.fig.capew(y0,y1);T=s.fig.torso;arm=s.fig.armw
         def f(P): # the front edges stay with the chest, the shoulders lift their share of the cloth
             k=(.30+.70*ss(-.07,.05,P[:,2]))[:,None];o=g_(P)*k+T(P)*(1-k)
-            for q,sg in (('A',1),('B',-1)): t=(P-s.J['shoulder'+q])@(s.fig.u*[sg,1,1]);r=np.linalg.norm(P-s.J['shoulder'+q]-(s.fig.u*[sg,1,1])*t[:,None],axis=1);a=(.50*ss(-.04,.16,t)*ss(.27,.09,r)*ss(.02,.10,sg*P[:,0]))[:,None];o=o*(1-a)+arm(q)(P)*a
+            for q,sg in (('A',1),('B',-1)): t=(P-s.J['shoulder'+q])@(s.fig.u*[sg,1,1]);r=np.linalg.norm(P-s.J['shoulder'+q]-(s.fig.u*[sg,1,1])*t[:,None],axis=1);a=(lift*ss(-.04,t1,t)*ss(r0,r1,r)*ss(.02,.10,sg*P[:,0]))[:,None];o=o*(1-a)+arm(q)(P)*a
             return o
         return f
     # ================================================================== trinkets
