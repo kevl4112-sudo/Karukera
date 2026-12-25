@@ -10,7 +10,7 @@ R0=.10;YA,YB=-.070,.060
 def smin(a,b,k): h=np.maximum(k-np.abs(a-b),0)/k;return np.minimum(a,b)-h*h*k*.25
 def smax(a,b,k): return -smin(-a,-b,k)
 DEF=dict(ex=.0425,ey=.0065,ew=.0215,eh=(.0088,.0072),tilt=.0045,inner=-.0040,peak=.40,iris=.0092,lash=.0032,wing=.0050,   # eyes
- brow=(.0150,.0125,.0440,.0335,.0690,.0265),browh=.0084,nose=(.0105,.0125),bridge=.0088,mouth=(-.0700,.0235),frown=.0022,lips=(.0016,.0024),jaw=.080,chin=.024,cheek=1.,fem=False)
+ brow=(.0150,.0125,.0440,.0335,.0690,.0265),browh=.0084,nose=(.0105,.0125),bridge=.0088,mouth=(-.0700,.0235),frown=.0022,lips=(.0016,.0024),jaw=.080,chin=.024,cheek=1.,slim=.93,fem=False)
 class Visage:
     def __init__(s,**o):
         s.o=dict(DEF,**o);o=s.o;f=o['fem'];H=Prims();e=H.ell
@@ -113,7 +113,7 @@ class Visage:
         """adds the head to a Forge3 model; K.fig gives size and place"""
         h=K.fig.hs;c=K.fig.hc;at=K.place['head'][1] if 'head' in K.place else V(0,K.J['neck'][1]+.07,0);Vv=[];Un=[];Nn=[];Ff=[];Mm={m:[] for m in s.MORPHS};off=[0]
         X=np.linspace(-.205,.205,150);Y=np.linspace(-.168,.142,120);G=np.stack(np.meshgrid(X,Y),-1).reshape(-1,2);PG=s._rest(G);NG=s.normal0(PG,.006);sh=(120,150);s.pg=PG;my,mw=s.o['mouth'];mx=np.linspace(-mw*1.7,mw*1.7,400);myy=np.linspace(my-.020,my+.020,240);s.mg=(-mw*1.7,my-.020,s._rest(np.stack(np.meshgrid(mx,myy),-1).reshape(-1,2)).reshape(240,400,3))
-        cid=K.chart((PG*h+c).reshape(sh+(3,)),NG.reshape(sh+(3,)),lambda q:paint(s,q),'skin',facedens,name='face',edge=False,ink=.35);uv0=lambda Q:np.stack([(Q[:,0]+.205)/.41,(Q[:,1]+.168)/.31],1)
+        hv=V(h*s.o['slim'],h,h);cid=K.chart((PG*hv+c).reshape(sh+(3,)),NG.reshape(sh+(3,)),lambda q:paint(s,q),'skin',facedens,name='face',edge=False,ink=.35);uv0=lambda Q:np.stack([(Q[:,0]+.205)/.41,(Q[:,1]+.168)/.31],1)
         def add(P,U,N,F,morph,ci):
             Vv.append(P);Un.append((ci,U));Nn.append(N);Ff.append(np.asarray(F)+off[0]);off[0]+=len(P)
             for m in s.MORPHS: q=morph(m);Mm[m].append(np.zeros_like(P) if q is None else q-P)
@@ -175,9 +175,9 @@ class Visage:
             if m=='jaw': al=.235;c0=V(0,-.022,.012);r=p-c0;p=np.stack([r[:,0],r[:,1]*math.cos(al)+r[:,2]*math.sin(al),-r[:,1]*math.sin(al)+r[:,2]*math.cos(al)],1)+c0+V(0,.003,0)
             return p
         tgc=K.chart(*s._swatch(.012),lambda q:dict(rgb=fill(len(q['P']),0xa8494c),ink=0.),'skin',1.,name='tongue',ink=0.);p=Tg(None);F_=[(j*5+i,j*5+i+1,j*5+5+i) for j in range(3) for i in range(4)]+[(j*5+i+1,j*5+6+i,j*5+5+i) for j in range(3) for i in range(4)];N_=np.repeat(norm(V(0,.8,-.6))[None],20,0);s._fix(p,F_,N_);add(p,np.full((20,2),.5),N_,F_,Tg,tgc)
-        s.K=K;s.raw=(Vv,Un,Nn,Ff,Mm,ec,iris);K.solid.append(PG[(np.abs(PG[:,0])<.09)]*h+c);K.visage=s
+        s.K=K;s.raw=(Vv,Un,Nn,Ff,Mm,ec,iris);K.solid.append(PG[(np.abs(PG[:,0])<.09)]*hv+c);K.visage=s
     def finish(s):
-        Vv,Un,Nn,Ff,Mm,ec,iris=s.raw;K=s.K;h=K.fig.hs;c=K.fig.hc;at=np.array(K.headat);v=np.vstack(Vv)*h+c-at;K.face=dict(v=v,uv=np.vstack([K.atlas(ci,u) for ci,u in Un]),n=np.vstack(Nn),f=np.vstack(Ff),morphs={m:np.vstack(x)*h for m,x in Mm.items()},eye=ec,at=at,iris=dict(c='#%06x'%iris,r=round(s.o['iris']/.027,4),dy=0))
+        Vv,Un,Nn,Ff,Mm,ec,iris=s.raw;K=s.K;h=K.fig.hs*V(s.o['slim'],1,1);c=K.fig.hc;at=np.array(K.headat);v=np.vstack(Vv)*h+c-at;K.face=dict(v=v,uv=np.vstack([K.atlas(ci,u) for ci,u in Un]),n=np.vstack(Nn),f=np.vstack(Ff),morphs={m:np.vstack(x)*h for m,x in Mm.items()},eye=ec,at=at,iris=dict(c='#%06x'%iris,r=round(s.o['iris']/.027,4),dy=0))
     def _swatch(s,l): return np.stack(list(np.meshgrid(np.linspace(0,l,2),np.linspace(0,l,2)))+[np.zeros((2,2))],-1),np.zeros((2,2,3))+V(0,0,-1)
     @staticmethod
     def _fix(p,F_,N_): # wind the triangles to agree with the normals
@@ -200,7 +200,7 @@ def face_paint(o,hair,beard=(),scars=(),lip=None,blush=(.62,.27,.22),stubble=0.,
     """o: the Visage options. Flat skin with a few warm painted passages; no light is baked in."""
     o=dict(DEF,**o)
     def f(vis,q):
-        h=vis.K0.fig.hs;c=vis.K0.fig.hc;L=(q['P']-c)/h;XY=np.stack([-.205+.41*q['u'],-.168+.31*q['v']],1);my_,mw_=o['mouth'];nm=np.where((np.abs(XY[:,0])<mw_*1.7)&(np.abs(XY[:,1]-my_)<.020))[0]
+        h=vis.K0.fig.hs;c=vis.K0.fig.hc;L=(q['P']-c)/(h*V(o['slim'],1,1));XY=np.stack([-.205+.41*q['u'],-.168+.31*q['v']],1);my_,mw_=o['mouth'];nm=np.where((np.abs(XY[:,0])<mw_*1.7)&(np.abs(XY[:,1]-my_)<.020))[0]
         if len(nm): L=L.copy();g=np.stack([(XY[nm,1]-vis.mg[1])/.040*239,(XY[nm,0]-vis.mg[0])/(-2*vis.mg[0])*399]);L[nm]=np.stack([nd.map_coordinates(vis.mg[2][...,k],g,order=1,mode='nearest') for k in range(3)],1)
         x,y,z=L.T;ax=np.abs(x);sk=C(vis.K0.skin);n=len(x);col=fill(n,sk);px=dict(px=q['px']*h);fr=z<.02;my,mw=o['mouth'];ex,ey=o['ex'],o['ey'];A=lambda d,k=1.:aaw(d,px,k)*fr
         ln=lambda col,d,a,k=.42:mix(col,sk*[k,k*.80,k*.82],A(d)*a)
@@ -241,8 +241,8 @@ def goatee(top=1.):
     """moustache drawn in two strokes, a soul patch and a squared chin"""
     def f(vis,x,y,z,ax,col,A,hr,sk):
         my,mw=vis.o['mouth'];jag=.0011*np.sin(x*2100+3*np.sin(y*700))+.0008*np.sin(x*3900);fall=np.minimum(0,0)
-        chin=poly_sd(ax,y,[(0,-.0905),(.0058,-.0890),(.0100,-.0925),(.0165,-.0985),(.0240,-.0960),(.0290,-.0850),(.0318,-.0760),(.0345,-.0800),(.0355,-.0960),(.0330,-.1130),(.0240,-.1290),(0,-.1360)]);col=mix(col,hr*1.35,A(chin+jag-.0004)*(z<.0));col=mix(col,hr*2.0,A(chin+jag+.0028)*((np.sin(x*1500+y*500)>.90))*.5)
-        patch=poly_sd(ax,y,[(0,-.0812),(.0078,-.0806),(.0050,-.0850),(.0030,-.0915),(0,-.0915)]);col=mix(col,hr*1.3,A(patch+jag*.6))
+        chin=poly_sd(ax,y,[(-.004,-.0880),(.0060,-.0885),(.0095,-.0915),(.0140,-.0930),(.0195,-.0905),(.0245,-.0845),(.0285,-.0745),(.0322,-.0740),(.0345,-.0860),(.0335,-.1050),(.0290,-.1210),(.0200,-.1310),(-.004,-.1360)]);col=mix(col,hr*1.35,A(chin+jag-.0004)*(z<.0));col=mix(col,hr*2.0,A(chin+jag+.0028)*((np.sin(x*1500+y*500)>.90))*.5)
+        patch=poly_sd(ax,y,[(-.004,-.0812),(.0082,-.0806),(.0064,-.0850),(.0050,-.0915),(-.004,-.0915)]);col=mix(col,hr*1.3,A(patch+jag*.6))
         if top:
             for d in (stroke(ax,y,[(.0035,my+.0092),(.0130,my+.0090),(.0235,my+.0045),(.0290,my-.0030),(.0305,my-.0110)],.0017,.0008),): col=mix(col,hr*1.3,A(d+jag*.45))
         return col

@@ -69,7 +69,8 @@ class Forge3:
         t=np.broadcast_to(np.asarray(thick,float),P.shape[:2])[...,None]*.5;w=W(P.reshape(-1,3)) if callable(W) else W
         if np.ndim(w)==1: w=np.repeat(w[None],P.shape[0]*P.shape[1],0)
         a=s.surf(P+N*t,paint,w,N,mat,dens,name,wrap,ink=ink,low=low,N=N)
-        if inner: s.surf(P-N*t,lining or paint,w,-N,lmat or mat,ldens,name+'/in',wrap,ink=ink,low=low,N=-N,cid=None if lining is not None else a['cid'])
+        if inner: # the hidden side makes do with every second row and column
+            J,I=P.shape[:2];half=lambda n:np.unique(np.round(np.linspace(0,n-1,max(2,(n-1+1)//2+1))).astype(int));jj,ii=half(J),half(I);Q=(P-N*t*1.45)[jj][:,ii];wq=w.reshape(J,I,-1)[jj][:,ii].reshape(len(jj)*len(ii),-1);s.surf(Q,lining or paint,wq,-N[jj][:,ii],lmat or mat,ldens,name+'/in',wrap,ink=ink,low=low,N=-N[jj][:,ii])
         J,I=P.shape[:2];w=w.reshape(J,I,-1);uv=a['uv'];edges=[]
         if wrap: edges=[[(0,i) for i in range(I)],[(J-1,i) for i in range(I-1,-1,-1)]]
         else: edges=[[(0,i) for i in range(I)]+[(j,I-1) for j in range(1,J)]+[(J-1,i) for i in range(I-2,-1,-1)]+[(j,0) for j in range(J-2,-1,-1)]]
@@ -78,7 +79,7 @@ class Forge3:
             pv=P[np.clip(j+(bv<0)*0-(bv>0)*1,0,J-1),i]-P[np.clip(j+(bv<0)*1,0,J-1),i];pu=P[j,np.clip(i-(bu>0)*1,0,I-1)]-P[j,np.clip(i+(bu<0)*1,0,I-1)]
             dv=norm(P[np.clip(j,0,J-1),i]-P[np.clip(j-bv,0,J-1),i])*np.abs(bv)[:,None];du=norm(P[j,i]-P[j,np.clip(i-bu,0,I-1)])*np.abs(bu)[:,None];b=norm(dv+du);n=N[j,i];p=P[j,i];h=t[j,i] if t.shape[1]>1 else t[j,0]
             R=np.stack([p+n*h,p+n*h*.55+b*h*roll,p-n*h*.55+b*h*roll,p-n*h]);RN=np.stack([norm(n+b*.8),norm(b+n*.45),norm(b-n*.45),norm(-n+b*.8)])
-            uu=np.repeat(np.clip(uv[j,i],.004,.996)[None],4,0);s.surf(R,None,np.repeat(w[j,i][None],4,0).reshape(-1,len(BONES)),RN,mat,name=name+'/rim',N=RN,cid=a['cid'],uv=uu,low=low)
+            m=4 if inner else 3;R=R[:m];RN=RN[:m];uu=np.repeat(np.clip(uv[j,i],.004,.996)[None],m,0);s.surf(R,None,np.repeat(w[j,i][None],m,0).reshape(-1,len(BONES)),RN,mat,name=name+'/rim',N=RN,cid=a['cid'],uv=uu,low=low)
         return a
     # ---- both sides of the body share one painted rectangle
     def sym(s,fn,*a,**k):

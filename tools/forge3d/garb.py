@@ -43,7 +43,7 @@ def madras3(a=0x7d2036,b=0x1c1a24,c=0xe3b24a,d=0xd9cdb8,s=1.):
     return f
 class Garb(Forge3):
     def __init__(s,fig):
-        super().__init__(fig);J=s.J;s.headat=V(0,J['neck'][1]+.07,0);s.f_hand()
+        super().__init__(fig);J=s.J;s.headat=V(0,J['neck'][1]+.07,0);s.slim=.93;s.f_hand()
     def both(s,n,parent,p,ang=0.):
         for q,g in (('A',1),('B',-1)): s.place[n+q]=(parent+q if parent+q in IX else parent,V(p[0]*g,p[1],p[2]),ang*g)
     # ---- rays around the body
@@ -76,7 +76,7 @@ class Garb(Forge3):
         H.ell(h(.058,.000,.002),(.0170*hz,.052*hz,.0440*hz),R,k=.016);H.ell(h(.046,.026,-.010),(.0150*hz,.034*hz,.018*hz),R,k=.014);H.ell(h(.050,-.022,-.009),(.0135*hz,.036*hz,.016*hz),R,k=.014)
         for n in('ix','mi','ri','pi'): H.cone(h(.055,{'ix':.027,'mi':.009,'ri':-.010,'pi':-.027}[n],.004),s.fing[n][0],.0125*hz,.0118*hz,k=.010)
         H.cone(s.fing['th'][0],s.fing['th'][1],.0150*hz,.0130*hz,k=.014);s.palm=H
-        s.rad={'ix':.0100,'mi':.0104,'ri':.0098,'pi':.0086,'th':.0122}
+        s.rad={'ix':.0100,'mi':.0104,'ri':.0098,'pi':.0086,'th':.0114}
     def fingw(s,n):
         a,b,root={'ix':('ixaA','ixbA','handA'),'th':('thaA','thbA','handA')}.get(n,('fingA','fgbA','handA'));p=s.fing[n];k0,k1=(1,2) if n=='th' else (0,1);d=norm(p[k0+1]-p[k0]);d2=norm(p[k1+1]-p[k1])
         def f(P): x=(P-p[k0])@d;y=(P-p[k1])@d2;i=ss(-.010,.004,x);j=ss(-.006,.007,y);o=np.zeros((len(P),len(BONES)));o[:,IX[root]]=1-i;o[:,IX[a]]=i*(1-j);o[:,IX[b]]=i*j;return o
@@ -122,7 +122,7 @@ class Garb(Forge3):
             s.tube(c,[r*.95,r*1.05,r*1.0,r*.86],tp,W,8,'skin',up=(0,1,0),caps=(0,.7),name='toe',ink=.55,dens=1.3)
     # ---- ear: a bowl with a folded rim
     def ear(s,skin,z=.004,y=-.004,k=1.):
-        h=s.fig.hs*k;c=s.fig.hc+V(.0905*s.fig.hs,y*s.fig.hs,z*s.fig.hs);a=np.linspace(0,2*np.pi,17);ox=np.cos(a)*(.0185+.0040*np.sin(a))+.003*np.sin(a);oy=np.sin(a)*.0315-.002*np.cos(a);tilt=.42;R=rot(0,-tilt,0)
+        h=s.fig.hs*k;c=s.fig.hc+V(.0905*s.fig.hs*s.slim,y*s.fig.hs,z*s.fig.hs);a=np.linspace(0,2*np.pi,17);ox=np.cos(a)*(.0185+.0040*np.sin(a))+.003*np.sin(a);oy=np.sin(a)*.0315-.002*np.cos(a);tilt=.42;R=rot(0,-tilt,0)
         rows=[]
         for r,d in ((.0,-.0010),(.38,-.0030),(.62,.0005),(.76,.0042),(.90,.0078),(1.0,.0070),(1.06,.0025),(1.0,-.0030),(.80,-.0080)):
             x=ox*r;yy=oy*r-.002*(1-r);rows.append(c+(R@np.stack([d+.0+0*x+.0022*(r>.3)*(r<.8)*np.cos(a*2+.6),yy,-x*1.0+.0085],0)).T*h)
@@ -139,7 +139,7 @@ class Garb(Forge3):
     def dirs(s,X,Y): t=X/R0;y0=np.clip(Y,YA,YB);el=(Y-y0)/R0;return np.stack([np.sin(t)*np.cos(el),np.sin(el),-np.cos(t)*np.cos(el)],-1),np.stack([0*X,y0,0*X],-1)
     def cap(s,vis,line,knot,rows,paint,off=.010,depth=.0045,nv=9,name='cap',ridge=4,W=None):
         """hair combed from the hairline to a knot in raised rows; line = hairline on the face plane from the forehead to the nape (one side)"""
-        h=s.fig.hs;c=s.fig.hc;L=np.array(line,float);d=np.hstack([0,np.cumsum(np.hypot(*np.diff(L,axis=0).T))]);n=rows*ridge;t=np.linspace(0,d[-1],n//2+1);Xh=np.interp(t,d,L[:,0]);Yh=np.interp(t,d,L[:,1]);X=np.hstack([Xh,-Xh[-2::-1]]);Y=np.hstack([Yh,Yh[-2::-1]]);D,O=s.dirs(X,Y);A=cast(vis.H,O,D,.2,.0006);C0=V(0,.02,.012);K=np.array(knot,float);kd=norm(K-C0);P=[];vv=np.linspace(0,1,nv)**1.15
+        h=s.fig.hs*V(s.slim,1,1);c=s.fig.hc;L=np.array(line,float);d=np.hstack([0,np.cumsum(np.hypot(*np.diff(L,axis=0).T))]);n=rows*ridge;t=np.linspace(0,d[-1],n//2+1);Xh=np.interp(t,d,L[:,0]);Yh=np.interp(t,d,L[:,1]);X=np.hstack([Xh,-Xh[-2::-1]]);Y=np.hstack([Yh,Yh[-2::-1]]);D,O=s.dirs(X,Y);A=cast(vis.H,O,D,.2,.0006);C0=V(0,.02,.012);K=np.array(knot,float);kd=norm(K-C0);P=[];vv=np.linspace(0,1,nv)**1.15
         for v in vv:
             q=norm(norm(A-C0)*(1-v)+kd*v*1.);
             if v>0:

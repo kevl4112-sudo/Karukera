@@ -1,11 +1,11 @@
 """TOUSSAINT, Gadyen Fò: the iron guardian. Black coat with a high collar and crimson borders, forged plates, a drum-rope belt over madras."""
 from garb import *
 import body as _b
-SKIN=0x8a604c;HAIR=0x1f191c;COAT=0x2c2a34;UNDER=0x211f29;CRIM=0x842840;STEEL=0x8d8994;EDGE=0xd3cbc9;GOLD=0xd8a23e;LEATH=0x2a262c
-VIS=dict(jaw=.084,chin=.027,lips=(.0014,.0024),frown=.0034,eh=(.0066,.0058),ew=.0212,tilt=.0050,inner=-.0030,peak=.46,iris=.0086,lash=.0036,brow=(.0128,.0098,.0420,.0268,.0690,.0232),browh=.0100)
+SKIN=0x8a6656;HAIR=0x1f191c;COAT=0x2c2a34;UNDER=0x211f29;CRIM=0x842840;STEEL=0x8d8994;EDGE=0xd3cbc9;GOLD=0xd8a23e;LEATH=0x2a262c
+VIS=dict(jaw=.0785,chin=.0255,lips=(.0014,.0024),frown=.0034,eh=(.0066,.0058),ew=.0212,tilt=.0050,inner=-.0030,peak=.46,iris=.0086,lash=.0036,brow=(.0122,.0092,.0420,.0272,.0700,.0236),browh=.0114)
 SCARS=[([(.050,-.0150),(.058,-.0215)],.0013,1.35),([(.0465,-.0190),(.0485,-.0290),(.0440,-.0400)],.0011,1.30),([(-.052,-.0120),(-.060,-.0180),(-.0575,-.0290)],.0010,1.28),([(-.0265,.0470),(-.0335,.0580)],.0012,1.32),([(-.0120,.0080),(-.0040,.0130),(.0060,.0110)],.0008,1.22)]
 def build():
-    fig=_b.Fig(SKIN,sw=.232,bulk=1.04,muscle=1.1,head=1.10);s=Garb(fig);s.skin=SKIN;fig.K=s;J=s.J;h=fig.hs;c=fig.hc
+    fig=_b.Fig(SKIN,sw=.232,bulk=1.04,muscle=1.1,head=1.10);s=Garb(fig);s.skin=SKIN;fig.K=s;J=s.J;h=fig.hs*V(s.slim,1,1);c=fig.hc
     skin=lambda q:dict(rgb=fill(len(q['P']),SKIN)*(1+.03*noise(q['P'],14))[:,None])
     # ---- head
     vis=Visage(**VIS);vis.K0=s;fp=face_paint(VIS,HAIR,beard=(goatee(),),scars=SCARS,stubble=.35);vis.build(s,lambda v,q:fp(v,q),hair=HAIR,iris=0x8a4a26)
@@ -33,12 +33,12 @@ def build():
             v=norm(v+V(.05,-.34*(j+.35)*(.62+.38*math.cos(el)),.045)+rs.normal(0,.045,3));q_=pts[-1]+v*st;e=(q_-c-V(0,.015,.012)*h)/(V(.126,.140,.142)*h);l=np.linalg.norm(e)
             if l<1: q_=c+V(0,.015,.012)*h+e/l*V(.126,.140,.142)*h
             pts.append(q_)
-        r=.0162*(1+.16*rs.rand());s.lock(pts,r,lp,hw,7,8,dens=.8)
+        r=.0176*(1+.16*rs.rand());s.lock(pts,r,lp,hw,7,8,dens=.8)
         if i in cuffs: s.cuff(pts,cuffs[i],r*1.02,met,hw,l=.022)
     a=np.linspace(0,2*np.pi,13);kn=norm(V(.12,.80,.55));e1=norm(np.cross(kn,V(1,0,0)));e2=np.cross(kn,e1);P=np.array([[K+kn*(o_+.004)+(e1*math.cos(x)+e2*math.sin(x))*r_ for x in a] for o_,r_ in ((-.012,.040),(-.010,.0445),(.010,.0425),(.012,.038))]);P[:,-1]=P[:,0];s.surf(P,met,s.w1(hair2=1),P-K,'metal',wrap=True,name='tie')
-    def front(P): t=ss(.02,.22,c[1]+.05*h-P[:,1]);o=np.zeros((len(P),len(BONES)));o[:,IX['head']]=1-t;o[:,IX['hair3']]=t;return o
+    def front(P): t=ss(.02,.22,c[1]+.05*fig.hs-P[:,1]);o=np.zeros((len(P),len(BONES)));o[:,IX['head']]=1-t;o[:,IX['hair3']]=t;return o
     for sg in (1,-1):
-        pts=[c+V(sg*.050,.079,-.072)*h,c+V(sg*.071,.070,-.066)*h,c+V(sg*.084,.030,-.050)*h,c+V(sg*.093,-.030,-.038)*h,c+V(sg*.098,-.090,-.036)*h,c+V(sg*.104,-.170,-.044)*h];s.lock(pts,.0062,lp,front,6,12,dens=.8);s.cuff(pts,.90,.0066,met,front,l=.020,nu=6)
+        pts=[c+V(sg*.046,.070,-.050)*h,c+V(sg*.070,.066,-.063)*h,c+V(sg*.084,.030,-.050)*h,c+V(sg*.093,-.030,-.038)*h,c+V(sg*.098,-.090,-.036)*h,c+V(sg*.104,-.170,-.044)*h];s.lock(pts,.0062,lp,front,6,12,dens=.8);s.cuff(pts,.90,.0066,met,front,l=.020,nu=6)
     s.both('ear','head',c+V(.098,-.034,.004)*h)
     def er(): p=c+V(.0985,-.040,.0045)*h;aa_=np.linspace(0,2*np.pi,9);s.tube([p+V(.002,-.0,0)+V(0,math.cos(t)*.0105,math.sin(t)*.0105) for t in np.linspace(-1.2,4.3,9)],.0042,gold,s.w1(earA=1),6,'metal',name='earring',up=(1,0,0),caps=(.8,.8),low=2)
     s.sym(er)

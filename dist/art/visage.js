@@ -35,7 +35,9 @@ function hang(f,n,h,steps,wind){const M=n.b.parent.matrixWorld,sc=f.root.scale.y
   if(n.hit){for(let i=0;i<2;i++){p0.setFromMatrixPosition(f.legs[i].matrixWorld);p1.setFromMatrixPosition(f.knees[i].matrixWorld).sub(p0);const t=clamp(w.copy(n.tip).sub(p0).dot(p1)/Math.max(1e-6,p1.lengthSq()),0,1);p0.addScaledVector(p1,t);w.copy(n.tip).sub(p0);const d=w.length(),r=.165*sc;if(d<r&&d>1e-5)n.tip.addScaledVector(w,(r-d)/d);}}
   n.tip.y=Math.max(n.tip.y,(f.root.position.y||0)+.03);v.copy(n.tip).sub(anchor);const d=v.length()||1;n.tip.copy(anchor).addScaledVector(v,len/d);}
  v.copy(n.tip).sub(anchor).normalize();q.setFromRotationMatrix(p0Mat.extractRotation(M)).invert();v.applyQuaternion(q);const a=Math.acos(clamp(-v.y,-1,1));q2.setFromUnitVectors(DOWN,v);if(a>n.max)q2.slerp(I,1-n.max/a);n.b.quaternion.copy(q2);}
-const p0Mat=new T.Matrix4();
+const p0Mat=new T.Matrix4(),hipJ=[new T.Vector3(),new T.Vector3()],kneeJ=[new T.Vector3(),new T.Vector3()],shin=[new T.Vector3(),new T.Vector3()];
+function away(x,y,z,a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(y-a.y)*dy+(z-a.z)*dz)/(dx*dx+dy*dy+dz*dz+1e-6),0,1);return Math.hypot(x-a.x-dx*t,y-a.y-dy*t,z-a.z-dz*t);}
+function clear(y,z,w){for(let i=0;i<2;i++)for(let s=-1;s<2;s++){if(away(s*w,y,z,hipJ[i],kneeJ[i])<.150||away(s*w,y,z,kneeJ[i],shin[i])<.125)return false;}return true;}
 A.enliven=function(f,s,time,dt,x){
  const L=s.life||(s.life={w:new Float32Array(9),hand:[new Float32Array(7),new Float32Array(7)],next:1+Math.random()*3,shut:0,gx:0,gy:0,dart:0,dx:0,dy:0,hy:0,hp:0,glow:0,flap:[new T.Quaternion(),new T.Quaternion()],pend:null}),B=f.bones,step=Math.min(dt,.05),near=f.detail<2;
  // forearm and wrist turn along their whole length; the palm looks where the clip asks
@@ -46,9 +48,12 @@ A.enliven=function(f,s,time,dt,x){
  // breath lifts the shoulders
  const tired=f.hp<(f.maxHp||100)*.3?1.8:1,br=Math.sin(time*1.9*tired)*.018*tired*(f.hp>0?1:0);f.clavs[0].rotation.z-=br;f.clavs[1].rotation.z+=br;
  // skirts lie on the thighs, the tabard rides over whichever knee is in front
- const ft=1-Math.exp(-step*34),breeze=Math.sin(time*2.3)*.022+Math.sin(time*3.7+1)*.014;for(let i=0;i<2;i++){const side=i?1:-1;q.copy(I).slerp(f.legs[i].quaternion,.90);q2.setFromEuler(E.set(breeze+s.cl*.3,0,side*(.02+Math.abs(s.cl)*.12)));q.multiply(q2);L.flap[i].slerp(q,ft);f.flaps[i].quaternion.copy(L.flap[i]);}
- let front=-.04;for(let i=0;i<2;i++){const side=i?1:-1;v.set(0,-1,0).applyQuaternion(f.legs[i].quaternion);const gap=.092+v.x*side*.34-.20,near_=1-clamp(gap/.10,0,1);front=Math.max(front,(Math.atan2(-v.z,Math.max(.02,-v.y))-.05)*near_);}
- L.tab=L.tab===undefined?front:front>L.tab?lerp(L.tab,front,1-Math.exp(-step*45)):lerp(L.tab,front,1-Math.exp(-step*9));f.sash.rotation.set(Math.min(1.9,L.tab)+breeze,0,s.hz*.14);if(f.tails.sash1)f.tails.sash1.rotation.set(-Math.max(0,L.tab)*.12+breeze*1.4+s.cl*.25,0,s.hz*.2);
+ const ft=1-Math.exp(-step*34),breeze=Math.sin(time*2.3)*.022+Math.sin(time*3.7+1)*.014;for(let i=0;i<2;i++){const side=i?1:-1;{const lq=f.legs[i].quaternion,an=2*Math.acos(clamp(Math.abs(lq.w),0,1));q.copy(I).slerp(lq,an>1.3?1.17/an:.90);}q2.setFromEuler(E.set(breeze+s.cl*.3,0,side*(.02+Math.abs(s.cl)*.12)));q.multiply(q2);L.flap[i].slerp(q,ft);f.flaps[i].quaternion.copy(L.flap[i]);}
+ // the tabard is laid over the thighs: each half of it opens just far enough to clear cloth, knee and greave
+ const P=B.sash.position,H0=B.hips,tab=L.tab||(L.tab=[0,0,0]),l1=f.tails.sash1?-f.tails.sash1.position.y:.32;for(let i=0;i<2;i++){hipJ[i].copy(f.legs[i].position);kneeJ[i].copy(f.knees[i].position).applyQuaternion(f.legs[i].quaternion).add(hipJ[i]);shin[i].copy(f.feet[i].position).applyQuaternion(f.knees[i].quaternion).applyQuaternion(f.legs[i].quaternion).add(kneeJ[i]);}
+ let a0=-.03,yy=P.y,zz=P.z;for(;a0<1.32;a0+=.07)if(clear(yy-Math.cos(a0)*l1*.55,zz-Math.sin(a0)*l1*.55,.050)&&clear(yy-Math.cos(a0)*l1,zz-Math.sin(a0)*l1,.055))break;yy-=Math.cos(a0)*l1;zz-=Math.sin(a0)*l1;
+ let a1=Math.max(-.05,a0-1.0);for(;a1<Math.min(1.5,a0+.5);a1+=.07)if(clear(yy-Math.cos(a1)*.14,zz-Math.sin(a1)*.14,.06)&&clear(yy-Math.cos(a1)*.30,zz-Math.sin(a1)*.30,.05))break;
+ const lay=f.hp<=0?.3:1;tab[0]+=(a0*lay-tab[0])*(1-Math.exp(-step*(a0>tab[0]?48:13)));tab[1]+=(a1*lay-tab[1])*(1-Math.exp(-step*(a1>tab[1]?48:10)));f.sash.rotation.set(tab[0]+breeze*.6,0,s.hz*.12);if(f.tails.sash1)f.tails.sash1.rotation.set(tab[1]-tab[0]+breeze+s.cl*.12,0,s.hz*.16);
  // cords, locks and earrings
  if(near){if(!L.pend){f.root.updateMatrixWorld(true);L.pend=pendulums(f);}const n=clamp(Math.ceil(step/.0168),1,3),wind=Math.sin(time*1.7)*.7+Math.sin(time*4.1)*.35;for(const k of L.pend)hang(f,k,step/n,n,wind);}
  // eyes and head look at the opponent

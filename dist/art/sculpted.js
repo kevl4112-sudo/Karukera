@@ -103,14 +103,14 @@ vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
  if(kMat<.5)return mix(vec3(.47,.29,.27),vec3(1.),smoothstep(-.05,.11,d));            // skin: soft edge, blood under the shadow
  if(kMat<1.5)return mix(vec3(.27,.28,.44),vec3(1.),smoothstep(-.012,.028,d));           // cloth: one crisp step into blue
  if(kMat<2.5)return mix(vec3(.30,.22,.30),vec3(.90),smoothstep(-.02,.03,d))+vec3(.34,.30,.24)*smoothstep(.60,.64,d);
- if(kMat<3.5)return mix(vec3(.20,.22,.34),vec3(.74,.75,.80),smoothstep(-.012,.012,d))+vec3(.44,.42,.36)*smoothstep(.52,.545,d);
+ if(kMat<3.5)return mix(vec3(.22,.23,.34),vec3(.66,.67,.72),smoothstep(-.012,.012,d))+vec3(.36,.35,.31)*smoothstep(.56,.585,d);
  return mix(vec3(.26,.24,.38),vec3(.95),smoothstep(.0,.05,d));}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
 kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffuseColor.a=opacity;
 #ifdef KFACE
  vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
  if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=ep-kGaze.xy;float r=length(c),w=fwidth(r)+.004,R=kIrisR;
-  vec3 e=mix(vec3(.86,.83,.82),vec3(.97,.95,.93),smoothstep(.16,-.12,ep.y));
+  vec3 e=mix(vec3(.62,.58,.58),vec3(.74,.71,.70),smoothstep(.16,-.12,ep.y));
   float t=smoothstep(-.8*R,.75*R,c.y);vec3 ir=mix(kIris*1.75+vec3(.03),kIris*.45,t);ir=mix(ir,kIris*2.3+vec3(.05),smoothstep(.30,.0,length(c-vec2(0.,-.55*R))/R)*.8);
   ir=mix(ir,kIris*.18,smoothstep(.80*R-w,.80*R+w,r));ir=mix(ir,vec3(.015,.01,.014),smoothstep(.43*R+w,.43*R-w,r));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
   e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.52,smoothstep(.02,.30,ep.y+.10*abs(ep.x)));                       // the lid's shadow
@@ -122,7 +122,7 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  #if NUM_DIR_LIGHTS>0
  vec3 L0=directionalLights[0].direction;float ndl=dot(normal,L0);
  if(kMat>2.5&&kMat<3.5){ // steel answers the sky above and the ground below in hard bands
-  vec3 rf=reflect(-V0,normal);float up=dot(rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float g=kM.g*.35;outgoingLight*=1.+.34*smoothstep(.30,.34,up+g)*smoothstep(.62,.58,up+g)-.22*smoothstep(-.12,-.16,up);outgoingLight+=diffuseColor.rgb*vec3(.16,.13,.10)*smoothstep(-.45,-.50,up)+vec3(.30,.29,.27)*smoothstep(.80,.83,up+g)*smoothstep(-.1,.0,ndl);}
+  vec3 rf=reflect(-V0,normal);float up=dot(rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float g=kM.g*.35;outgoingLight*=1.+.34*smoothstep(.30,.34,up+g)*smoothstep(.62,.58,up+g)-.22*smoothstep(-.12,-.16,up);outgoingLight+=diffuseColor.rgb*vec3(.16,.13,.10)*smoothstep(-.45,-.50,up)+vec3(.20,.20,.19)*smoothstep(.84,.87,up+g)*smoothstep(-.1,.0,ndl);}
  if(kMat>3.5&&kMat<4.5){ // a band of light across the locks, broken by the painted strands
   vec3 dp1=dFdx(-vViewPosition),dp2=dFdy(-vViewPosition);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);vec3 H=normalize(L0+V0*1.4);float h=dot(normal,H);float band=smoothstep(.80,.835,h+(kM.g-.5)*.22)*smoothstep(.985,.95,h+(kM.g-.5)*.10);outgoingLight+=(diffuseColor.rgb*1.2+vec3(.055,.05,.075))*band*step(.02,kM.g)*smoothstep(-.05,.1,ndl);}
  float rim=smoothstep(.70,.76,fr)*smoothstep(.02,.26,ndl)*far*(1.-kEyeOn);
@@ -175,7 +175,7 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  const pair=k=>[bones[k+'B'],bones[k+'A']],len=b=>b.position.length(),halves=[];for(const s of 'BA')halves.push([bones['shM_'+s],bones['arm'+s]],[bones['elM_'+s],bones['elbow'+s]],[bones['hiM_'+s],bones['leg'+s]],[bones['knM_'+s],bones['knee'+s]]);
  return {hero,heroIndex,sculpted:true,root,bones,halves,rig:bones.rig,hips:bones.hips,spine:bones.spine,chest:bones.chest,neck:bones.neck,headPivot:bones.head,torso:body,head:bones.head,cloth:material,bodymat:material,clavs:pair('clav'),arms:pair('arm'),elbows:pair('elbow'),hands:pair('hand'),fingers:pair('fing'),legs:pair('leg'),knees:pair('knee'),feet:pair('foot'),toes:pair('toe'),flaps:pair('flap'),sash:bones.sash,locs:[bones.hair0,bones.hair1,bones.hair2],cloak:bones.cape0?[bones.cape0,bones.cape1]:null,shadow,marker,body,ink,skeleton,arsenal:A.equip?A.equip(hero,bones,J,root):null,
   face,inks:faceInk?[ink,faceInk]:null,skinMat,levels:d.v3?d.levels:null,morphs:d.face?d.face.morphs:null,fine:d.v3?{tw:pair('tw'),tha:pair('tha'),thb:pair('thb'),ixa:pair('ixa'),ixb:pair('ixb'),fgb:pair('fgb')}:null,tails:d.v3?bones:null,used:d.v3?d.used:null,detail:-1,
-  setDetail(near){if(d.v3){const k=near===true?0:near===false?1:near|0;if(this.detail===k)return;this.detail=k;this.near=k===0;body.geometry=ink.geometry=d.levels[k];ink.visible=k<2;material.userData.u.kLine.value=k<2?.35:1;if(face){face.geometry=faceInk.geometry=k?d.face.low:d.face.geometry;faceInk.visible=k<1;}if(this.arsenal)this.arsenal.near(k===0);return;}if(near===2)near=false;else if(typeof near==='number')near=near===0;if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(this.arsenal)this.arsenal.near(near);},near:true,
+  setDetail(near){if(d.v3){const k=near===true?0:near===false?1:near|0;if(this.detail===k)return;this.detail=k;this.near=k===0;body.geometry=ink.geometry=d.levels[k];ink.visible=k<2;material.userData.u.kLine.value=k<2?.35:1;if(face){face.geometry=faceInk.geometry=k>1?d.face.low:d.face.geometry;faceInk.visible=k<1;}if(this.arsenal)this.arsenal.near(k===0);return;}if(near===2)near=false;else if(typeof near==='number')near=near===0;if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(this.arsenal)this.arsenal.near(near);},near:true,
   dims:{hip:hipY,chest:chestY,shoulder:(J.shoulderA[1]+J.shoulderB[1])/2,upper:len(bones.elbowA),fore:len(bones.handA),thigh:len(bones.kneeA),shin:len(bones.footA),ankle:J.ankleA[1],curl:-1},collisionHeight:2.34*(hero.scale?Math.min(1.1,hero.scale[1]):1)};
 };
 

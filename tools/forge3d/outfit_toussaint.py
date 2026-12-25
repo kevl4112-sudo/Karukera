@@ -1,36 +1,36 @@
 """What Toussaint wears, from the skin out."""
 from garb import *
-COAT=0x3b3744;UNDER=0x2a2732;CRIM=0x85283f;CRIM2=0x5c1a2e;STEEL=0x716d7a;EDGE=0xb3aaab;GOLD=0xd8a23e;LEATH=0x2a262c;WOOD=0x7a4a2c
+COAT=0x3b3744;UNDER=0x2a2732;CRIM=0x85283f;CRIM2=0x5c1a2e;STEEL=0x5e5a66;EDGE=0x958c8f;GOLD=0xd8a23e;LEATH=0x2a262c;WOOD=0x7a4a2c
 def dress(s,skin):
     fig=s.fig;J=s.J;T=fig.t_all;A=fig.arm['A'];Lg=fig.leg['A'];u=fig.u;S=J['shoulderA'];b,f=s.hb,s.hf;tw=fig.torso;aw=s.armw();mad=madras3();I2=np.interp
-    black=fab(UNDER,folds=.6,stitch=False,seed=1);coat=lambda **k:fab(COAT,trim=CRIM,tw=k.pop('tw',.020),line=0x9a93a0 if k.pop('pipe',0) else None,**k);st=lambda **k:steel(STEEL,EDGE,**k);small=steel(0x8a848d,EDGE,.0016,wear=0);dia=steel(0x989199,0xc9c0be,.0022,wear=.0,streak=.4)
-    lin=lambda q:dict(rgb=mad(q)*.80)
+    black=fab(UNDER,folds=.6,stitch=False,seed=1);coat=lambda **k:fab(COAT,trim=CRIM,tw=k.pop('tw',.020),line=0x9a93a0 if k.pop('pipe',0) else None,**k);st=lambda **k:steel(STEEL,EDGE,**dict(dict(wear=.45),**k));small=steel(0x7a747e,0xb3aaab,.0016,wear=0);dia=steel(0x868088,0xb9b0b0,.0022,wear=.0,streak=.4)
+    lin=lambda q:dict(rgb=mad(q)*.80);lin2=lambda q:dict(rgb=fill(len(q['P']),0x2a272f))
     # ---- 1. undershirt and its collar
-    ys=[1.06,1.12,1.18,1.25,1.32,1.40,1.48,1.56,1.62]+[1.62]*6;el=[0]*9+[.20,.42,.64,.84,1.00,1.13];C_=np.array([(0,y,.010) for y in ys]);a=np.linspace(np.pi,3*np.pi,33);P,D=s.around(T,C_,a,.008,el);P[:,-1]=P[:,0];s.surf(P,black,tw,D,wrap=True,name='undershirt',dens=.55)
+    ys=[1.06,1.12,1.18,1.25,1.32,1.40,1.48,1.56,1.62]+[1.62]*6;el=[0]*9+[.20,.42,.64,.84,1.00,1.13];C_=np.array([(0,y,.010) for y in ys]);a=np.linspace(np.pi,3*np.pi,33);P,D=s.around(T,C_,a,np.where(np.array(ys)<1.6,.008,.002)[:,None],el);P[:,-1]=P[:,0];s.surf(P,black,tw,D,wrap=True,name='undershirt',dens=.55)
     def colw(P): t=ss(1.785,1.85,P[:,1]);o=np.zeros((len(P),len(BONES)));o[:,IX['chest']]=1-t;o[:,IX['neck']]=t;return o
     a=np.linspace(.13,2*np.pi-.13,25);P=[]
-    for v in np.linspace(0,1,5): r=.083-.008*v;y=1.782+.082*v+(.010*np.cos(a)*-1)*v-.006*np.cos(a);P.append(np.stack([np.sin(a)*r*1.02,y,.020-.009*v-np.cos(a)*r],1))
+    for v in np.linspace(0,1,5): r=.083-.008*v;y=1.778+.066*v+(.010*np.cos(a)*-1)*v-.006*np.cos(a);P.append(np.stack([np.sin(a)*r*1.02,y,.020-.009*v-np.cos(a)*r],1))
     s.sheet(np.array(P),.0065,fab(0x2b2833,trim=0x3b3744,tw=.007,folds=.2,seed=3),colw,V(0,1.82,.015),name='collar',lining=black,ldens=.3)
     # ---- 2. sleeves gathered above the bracers
-    ts=np.array([-.055,-.02,.02,.06,.11,.16,.21,.26,.31,.345,.38,.41,.44,.465,.49,.515,.54,.565,.585,.592]);th_=np.linspace(-np.pi/2,1.5*np.pi,23);t=ts[:,None];puff=I2(t,[-.06,0,.2,.32,.42,.50,.56,.585,.592],[.012,.017,.017,.022,.034,.036,.026,.012,.002]);z=puff+.0075*np.sin(t*62+1.1*np.sin(th_*2+t*9))*ss(.30,.42,t)*ss(.592,.57,t)+.0065*np.sin(th_*3+7*t+1.2*np.sin(t*21))*ss(.02,.12,t)*ss(.45,.30,t);P,D=s.arm(A,ts,th_,z);P[:,-1]=P[:,0]
-    s.sym(s.surf,P,fab(COAT,folds=1.,stitch=False,dirs=(.95,.30),seed=5),aw,D,wrap=True,name='sleeve',dens=.9)
+    ts=np.array([-.030,-.008,.02,.06,.11,.16,.21,.26,.31,.345,.38,.41,.44,.465,.49,.515,.54,.565,.585,.592]);th_=np.linspace(-np.pi/2,1.5*np.pi,23);t=ts[:,None];puff=I2(t,[-.03,0.02,.2,.32,.42,.50,.56,.585,.592],[-.004,.014,.017,.022,.034,.036,.026,.012,.002]);z=puff+.0075*np.sin(t*50+1.1*np.sin(th_*2+t*9))*ss(.36,.46,t)*ss(.592,.56,t)+.0070*np.sin(th_*3+7*t+1.2*np.sin(t*21))*ss(.02,.12,t)*ss(.45,.30,t);P,D=s.arm(A,ts,th_,z);P[:,-1]=P[:,0]
+    s.sym(s.surf,P,fab(COAT,folds=1.25,stitch=False,dirs=(.95,.30),seed=5),aw,D,wrap=True,name='sleeve',dens=.9)
     # ---- 3. forearm wraps, bracer, straps, wrist ring, hand plate
     P,D=s.arm(A,np.linspace(.56,.79,8),14,.0055);
     def wraps(q): k=q['v']*9+.35*np.sin(q['u']*2*np.pi);o=fill(len(k),0x29262f);o=mix(o,0x17151b,tri(k)<.16);return dict(rgb=mix(o,0x3a3642,tri(k)>.86))
     s.sym(s.surf,P,wraps,aw,D,wrap=True,name='forearm',dens=.8)
     def aplate(c,w,ta,tb,off,nu,nv,thick,paint,W,sdf=A,rho=None,ridge=0.,**k):
         def at(U,Q,lift):
-            d=(U-.5)*2;th0=c+d*w;t=ta(np.abs(d))*(1-Q)+tb(np.abs(d))*Q;D=f*np.cos(th0)[...,None]+b*np.sin(th0)[...,None];o=off+lift+ridge*np.exp(-(d/.13)**2)
+            d=(U-.5)*2;th0=c+d*w;t=ta(np.abs(d))*(1-Q)+tb(np.abs(d))*Q;D=f*np.cos(th0)[...,None]+b*np.sin(th0)[...,None];o=(off(t) if callable(off) else off)+lift+ridge*np.exp(-(d/.13)**2)
             if rho is not None: return S+u*t[...,None]+D*(rho(t,d)+lift)[...,None]
             return cast(sdf,S+u*t[...,None],D,.2,o,.001)
         m=at(np.array([[.5]]),np.array([[.5]]),np.zeros((1,1)))[0,0];r=np.linalg.norm(m-S-u*((m-S)@u));return s.sym(s.plate,at,2*w*r,abs(float(tb(np.zeros(1))[0]-ta(np.zeros(1))[0])),nu,nv,thick,paint,W,np.zeros((nv+4,nu+4,3))+b,**k)
     fore=s.w1(elbowA=.45,twA=.55);HP=np.pi/2
     def fret(q,o): # iron fretwork, as on the balconies of Pointe-à-Pitre
         x,y=q['x'],q['t'];c=q['Lv']*.60;d=np.abs(np.hypot(np.abs(x)-.016,y-c)-.0115)-.0011;d=np.minimum(d,np.abs(np.hypot(np.abs(x)-.007,y-c-.021)-.0068)-.0010);d=np.minimum(d,np.abs(np.hypot(np.abs(x)-.007,y-c+.021)-.0068)-.0010);d=np.minimum(d,np.maximum(np.abs(x)-.0009,np.abs(y-c)-.034));o=mix(o,mul(STEEL,.50),aaw(d-.0007,q));return mix(o,mul(STEEL,1.42),aaw(d+.0004,q)*.55)
-    aplate(HP,1.05,lambda d:I2(d,[0,.42,.55,1],[.470,.548,.555,.590]),lambda d:I2(d,[0,1],[.775,.760]),.0165,7,7,.0070,st(art=fret,seed=1),fore,name='bracer',ridge=.0040,inner=False)
-    c=cast(A,(S+u*.532)[None],b[None],.2,.030)[0];s.sym(s.gem,c,b,-u,.021,.034,.0062,dia,dia,fore)
-    def ring(t0,t1,off,thick,paint,W,mat='cloth',nu=18,name='strap',sdf=A,**k): P,D=s.arm(sdf,[t0,(t0+t1)/2,t1],nu,off);P[:,-1]=P[:,0];s.sym(s.sheet,P,thick,paint,W,D,mat,name=name,wrap=True,inner=False,dens=.8,**k)
-    cr=fab(CRIM,trim=CRIM2,tw=.003,folds=0,stitch=False);ring(.583,.606,.0215,.0060,cr,fore);ring(.690,.706,.0105,.0045,fab(0x3b3744,folds=0),fore);ring(.768,.796,.0150,.0075,small,s.w1(twA=.45,handA=.55),'metal')
+    aplate(HP,1.05,lambda d:I2(d,[0,.42,.55,1],[.492,.552,.560,.592]),lambda d:I2(d,[0,1],[.775,.760]),lambda t:I2(t,[.49,.53,.575,.61],[.052,.046,.030,.0165]),7,7,.0070,st(art=fret,seed=1),fore,name='bracer',ridge=.0040,inner=False)
+    c=cast(A,(S+u*.545)[None],b[None],.2,.050)[0];s.sym(s.gem,c,b,-u,.021,.034,.0062,dia,dia,fore)
+    def ring(t0,t1,off,thick,paint,W,mat='cloth',nu=14,name='strap',sdf=A,**k): P,D=s.arm(sdf,[t0,(t0+t1)/2,t1],nu,off);P[:,-1]=P[:,0];s.sym(s.sheet,P,thick,paint,W,D,mat,name=name,wrap=True,inner=False,dens=.8,**k)
+    cr=fab(CRIM,trim=CRIM2,tw=.003,folds=0,stitch=False);ring(.580,.603,.0110,.0060,cr,fore);ring(.690,.706,.0105,.0045,fab(0x3b3744,folds=0),fore);ring(.768,.796,.0150,.0075,small,s.w1(twA=.45,handA=.55),'metal')
     aplate(HP,.86,lambda d:.795+0*d,lambda d:I2(d,[0,1],[.880,.852]),.0085,5,4,.0050,st(bw=.006,seed=2,wear=.5),s.w1(handA=1),sdf=s.palm,name='handplate',inner=False,bw=.006,rise=.0022)
     # ---- 4. cuirass
     B=Prims().ell((0,1.55,.012),(.200,.215,.128),k=0).ell((0,1.38,.004),(.152,.18,.108),k=.10).ell((0,1.20,.006),(.162,.11,.114),k=.08).ell((0,1.69,.018),(.200,.075,.095),k=.06);B0=B
@@ -53,7 +53,7 @@ def dress(s,skin):
     s.sym(s.rivets,riv,tw,small)
     # ---- 5. the long coat: yoke and back, high collar, armhole rings
     n=41;fr=np.array([.60,.60,.62,.66,.72,.80,.92,1.06,1.20,1.32]);yy=np.array([1.62]*6+[1.57,1.51,1.46,0]);el=np.array([1.06,.86,.66,.46,.27,.12,0,0,0,0]);edge=lambda a:I2(np.abs(a),[0,.30,.46,.95,1.95],[1.292,1.338,1.402,1.432,1.440]);U=np.linspace(-1,1,n);U=np.sign(U)*np.abs(U)**.92;TH=np.pi+U[None]*(np.pi-fr)[:,None];Y=np.repeat(yy[:,None],n,1);v=np.linspace(0,1,10)
-    bot=edge(U*(np.pi-1.32));Y[6:]=np.array([lerp(1.60,bot,k) for k in (.18,.45,.74,1.)]);C_=np.stack([0*Y,Y,0*Y+.010],-1);E=np.repeat(el[:,None],n,1);D=np.stack([np.sin(TH)*np.cos(E),np.sin(E),-np.cos(TH)*np.cos(E)],-1);body=lambda P:np.minimum(T(P),B(P)-.004);fold=.0050*np.sin(TH*5+Y*9)*ss(1.66,1.5,Y);P=cast(body,C_,D,.5,.0265+fold,.002)
+    bot=edge(U*(np.pi-1.32));Y[6:]=np.array([lerp(1.60,bot,k) for k in (.18,.45,.74,1.)]);C_=np.stack([0*Y,Y,0*Y+.010],-1);E=np.repeat(el[:,None],n,1);D=np.stack([np.sin(TH)*np.cos(E),np.sin(E),-np.cos(TH)*np.cos(E)],-1);body=lambda P:np.minimum(T(P),B(P)-.004);fold=.0050*np.sin(TH*5+Y*9)*ss(1.66,1.5,Y);P=cast(body,C_,D,.5,.0265+fold+.0060*(np.arange(10)<6)[:,None],.002)
     def emblem(q,o): # his own mark: a forged butterfly between two chevrons
         k=.105;x,y=q['P'][:,0]/k,(q['P'][:,1]-1.560)/k;i=np.where((np.abs(x)<1.25)&(np.abs(y)<1.25)&(q['P'][:,2]>.06))[0]
         if not len(i): return o
@@ -88,7 +88,7 @@ def dress(s,skin):
     for y,g_,ph in ((1.268,1.155,0.),(1.234,1.175,1.)):
         a=np.linspace(0,2*np.pi,49);c_=E0(a,g_,y+.004*np.sin(a*2+ph));c_[-1]=c_[0];s.tube(c_,.0155,rpaint,hip,7,up=(0,1,0),shape=tw3,twist=60.,name='rope',dens=.9)
     fz=lambda x,y,o:V(x,y,.006-.140*1.175*math.sqrt(max(0,1-(x/(.176*1.175))**2))-o)
-    s.gem(fz(0,1.252,.022),V(0,0,-1),V(0,1,0),.050,.058,.0125,dia,steel(0x857f88,0xc9c0be,.001,wear=0,streak=.3),hip,frame=.36)
+    s.gem(fz(0,1.252,.022),V(0,0,-1),V(0,1,0),.050,.058,.0125,dia,steel(0x77717c,0xb9b0b0,.001,wear=0,streak=.3),hip,frame=.36)
     kx=.078;kp=fz(kx,1.246,.022);nn=norm(V(kx*1.2,0,-.16));sx=V(-nn[2],0,nn[0])*-1;s.place['cordA']=('hips',kp+V(0,-.01,0));s.place['cordB']=('hips',V(-.165,1.205,-.085))
     loop=[kp+sx*x+V(0,y,0)+nn*z for x,y,z in ((-.030,.002,-.004),(-.022,.026,.006),(.004,.030,.016),(.024,.012,.016),(.018,-.018,.010),(-.008,-.024,.016),(-.026,-.006,.014),(-.010,.016,.022),(.016,.010,.022),(.020,-.012,.012))]
     s.tube(curve(loop,26),.0125,rpaint,hip,8,shape=tw3,twist=26.,name='knot',caps=(.7,.7),dens=.9)
@@ -104,18 +104,19 @@ def dress(s,skin):
     s.tube([dc+ax*y for y in (-.043,-.036,-.012,.016,.036,.043)],[.0235,.0255,.0300,.0305,.0285,.0265],drum,dw,14,'cloth',name='ka',caps=(.05,.05),dens=1.2)
     s.tube(curve([dc+ax*.040+V(.004,0,0),dc+ax*.075+V(.010,0,-.004),V(-.170,1.225,-.098)],6),.0042,rpaint,dw,6,name='kacord',low=2)
     # ---- 8. skirts of the coat, tassets, tabard, tail
-    s.both('flap','hips',V(.150,1.205,-.02));s.place['sash']=('hips',V(0,1.20,-.165));s.place['sash1']=('sash',V(0,.88,-.185));s.place['cape0']=('hips',V(0,1.215,.140));s.place['cape1']=('cape0',V(0,.84,.185));s.both('tail','hips',V(.12,1.21,.09))
+    s.both('flap','hips',J['hipA']);s.place['sash']=('hips',V(0,1.20,-.165));s.place['sash1']=('sash',V(0,.88,-.185));s.place['cape0']=('hips',V(0,1.215,.140));s.place['cape1']=('cape0',V(0,.84,.185));s.both('tail','hips',V(.12,1.21,.09))
     E1=s.ell(.182,.146)
     def skirt(t0,t1,y1,ybot,nu,nv,fl,folds,thick,paint,W,lining,out=0.,name='skirt',pw=.9,**k):
         U=np.linspace(0,1,nu);Vv=np.linspace(0,1,nv)[:,None];t=t0+(t1-t0)*U[None];y=y1+(ybot(U)[None]-y1)*Vv;k_=(y1-y)/.5;g=1+out+fl*np.maximum(k_,0)**pw;fo=folds*np.sin((t-t0)*9.5+.6*np.sin(k_*4))*ss(.05,.5,k_)+folds*.45*np.sin((t-t0)*21+2)*ss(.2,.9,k_);P=E1(np.repeat(t,nv,0),g+fo,y);return s.sheet(P,thick,paint,W,P-V(0,1.0,.006)*[0,0,1]-np.stack([0*y,y,0*y],-1)*1.,name=name,lining=lining,ldens=.45,**k)
-    fw=s.hang('hips','flapA',1.215,1.06)
+    fw=s.hang('hips','flapA',1.222,1.11)
     s.sym(skirt,.34,2.36,1.222,lambda U:I2(U,[0,.16,.18,.55,.86,1],[.700,.672,.672,.620,.600,.640]),21,10,.50,.030,.0090,coat(seed=16,tw=.024,pipe=1),fw,lin,.005)
     def chev(q,o): x,y=q['x'],q['t'];y=q['Lv']-y;d=np.minimum(np.abs(y-.105+np.abs(x)*.78)-.0085,np.abs(y-.165+np.abs(x)*.78)-.0060);d=np.maximum(d,np.abs(x)-q['wid']*.5+.024);dd=np.abs(np.abs(x)+np.abs(y-.250)*.8-.026)-.0050;d=np.minimum(d,dd);o=mix(o,mul(COAT,.45),aaw(d-.0024,q));return mix(o,0xaaa2a8,aaw(d,q))
     tailw=s.hang('hips','cape0',1.235,1.12,('cape1',.90,.74))
     skirt(np.pi-.66,np.pi+.66,1.238,lambda U:.505-.055*(1-np.abs(U-.5)*2),17,13,.50,.020,.0095,coat(seed=17,tw=.026,over=chev,pipe=1),tailw,lin,.030,name='tail')
-    for i,(y1,y0,o0,o1) in enumerate(((.915,.735,.215,.375),(1.070,.892,.135,.285),(1.222,1.045,.060,.200))):
-        def at(U,Q,lift,y1=y1,y0=y0,o0=o0,o1=o1): t=1.22+(U-.5)*2*.56;y=lerp(y1,y0,Q)-.012*(1-np.abs(U-.5)*2)*Q;g=1+lerp(o0,o1,Q**.9);P=E1(t,g,y);n=norm(np.stack([np.sin(t)*.8,0*t+.12,-np.cos(t)],-1));return P+n*lift[...,None]
-        W=s.w1(hips=(.0,.12,.45)[i],flapA=(1.,.88,.55)[i]);s.sym(s.plate,at,.23,.18,8,5,.0090,st(seed=20+i,bw=.010),W,np.zeros((9,12,3))+V(math.sin(1.22),0,-math.cos(1.22)),name='tasset',bw=.010,rise=.0038);rv=[]
+    sk=lambda y:1.075+.50*max(0,(1.222-y)/.5)**.9
+    for i,(y1,y0,o0,o1) in enumerate(((.905,.735,sk(.905)-.010,sk(.735)+.020),(1.062,.888,sk(1.062)-.005,sk(.888)+.045),(1.226,1.045,1.150,sk(1.045)+.060))):
+        def at(U,Q,lift,y1=y1,y0=y0,o0=o0,o1=o1): t=1.22+(U-.5)*2*.56;y=lerp(y1,y0,Q)-.012*(1-np.abs(U-.5)*2)*Q;g=lerp(o0,o1,Q);P=E1(t,g,y);n=norm(np.stack([np.sin(t)*.8,0*t+.12,-np.cos(t)],-1));return P+n*lift[...,None]
+        W=fw;s.sym(s.plate,at,.23,.18,7,4,.0090,st(seed=20+i,bw=.010),W,np.zeros((8,11,3))+V(math.sin(1.22),0,-math.cos(1.22)),name='tasset',bw=.010,rise=.0038,lining=lin2,ldens=.12);rv=[]
         for uu in (.13,.87):
             for vv in ((.86,) if i<2 else (.14,.86)): p=at(np.array([[uu]]),np.array([[vv]]),np.array([[.0052]]))[0,0];t=1.22+(uu-.5)*1.12;rv.append((p,V(math.sin(t),0,-math.cos(t))))
         s.sym(s.rivets,rv,W,small)
@@ -123,12 +124,12 @@ def dress(s,skin):
         x,y=q['x'],q['Lv']-q['t'];e=np.minimum(q['wid']*.5-np.abs(x),y);o=lerpc(q,CRIM2,CRIM,ss(.1,.75,q['v']));o=o*(1+.03*np.where((np.floor(x*230)+np.floor(y*230))%2>0,1,-1))[:,None];s1=np.sin(x*60+3*np.sin(y*6));o=o*(1-.16*(s1>.90))[:,None];d=np.minimum(np.abs(y-.105-np.abs(x)*.95)-.0065,np.maximum(np.abs(np.abs(x)+np.abs(y-.185)*.92-.054)-.0060,-(y-.180)));d=np.minimum(d,np.abs(x)+np.abs(y-.172)-.017);d=np.maximum(d,.013-e);o=mix(o,mul(CRIM2,.55),aaw(d-.0022,q));o=mix(o,0xb7aeb1,aaw(d,q));m=e<.0115;o=mix(o,0xb9b0b2,aaw(e-.0115,q));o=mix(o,0xe8e0dc,aaw(e-.0022,q));o=mix(o,0x2a1a22,aaw(np.abs(e-.0122)-.0009,q));return dict(rgb=o,mat=np.where(m|(d<0),3,1),spec=.5*m)
     U=np.linspace(-1,1,11);Vv=np.linspace(0,1,14)[:,None];y=1.222+((.605-.085*(1-np.abs(U)))[None]-1.222)*Vv;k_=(1.222-y);w_=.082+.014*Vv;P=np.stack([U[None]*w_,y,-.176-.050*k_**.8-.0060*np.sin(U*3.2+k_*5)*ss(.05,.4,k_)+.055*np.abs(U[None]*w_)**2*8],-1);s.sheet(P,.0105,tab,s.hang('hips','sash',1.215,1.12,('sash1',.95,.78)),np.zeros(P.shape)+V(0,0,-1),name='tabard',lining=lin,ldens=.4)
     # ---- 9. trousers, gathered under the knee
-    lw=fig.legw('A');ys=np.array([1.205,1.15,1.09,1.03,.96,.89,.82,.76,.71,.665,.63,.60,.57,.545,.525,.508,.500]);R_=I2(ys[::-1],[.50,.508,.525,.56,.62,.70,.82,.96,1.1,1.205],[.060,.071,.092,.119,.128,.124,.117,.112,.108,.100])[::-1];a=np.linspace(np.pi/2+np.pi,np.pi/2+3*np.pi,23);C_=s.legc(ys);Y=ys[:,None];fo=.0085*np.sin(Y*46+1.4*np.sin(a*2+.5))*ss(.86,.70,Y)*ss(.500,.54,Y)+.0085*np.sin(a*4+Y*5+1.5*np.sin(Y*13))*ss(1.1,.9,Y)*ss(.50,.57,Y);r=R_[:,None]+fo;D=np.stack([np.sin(a),0*a,-np.cos(a)],-1);P=C_[:,None]+D[None]*r[...,None]*[1,1,1.04];P[:,-1]=P[:,0];D=np.repeat(D[None],len(ys),0)
+    lw=fig.legw('A');ys=np.array([1.205,1.15,1.09,1.03,.96,.89,.82,.76,.71,.665,.63,.60,.57,.545,.525,.508,.500]);R_=I2(ys[::-1],[.50,.508,.525,.56,.62,.70,.82,.96,1.1,1.205],[.060,.071,.092,.119,.128,.124,.112,.096,.084,.076])[::-1];a=np.linspace(np.pi/2+np.pi,np.pi/2+3*np.pi,23);C_=s.legc(ys);Y=ys[:,None];fo=.0085*np.sin(Y*46+1.4*np.sin(a*2+.5))*ss(.86,.70,Y)*ss(.500,.54,Y)+.0085*np.sin(a*4+Y*5+1.5*np.sin(Y*13))*ss(1.1,.9,Y)*ss(.50,.57,Y);r=R_[:,None]+fo;D=np.stack([np.sin(a),0*a,-np.cos(a)],-1);P=C_[:,None]+D[None]*r[...,None]*[1,1,1.04];P[:,-1]=P[:,0];D=np.repeat(D[None],len(ys),0)
     s.sym(s.surf,P,fab(0x2b2831,folds=1.,stitch=False,dirs=(.25,1.),seed=21),lw,D,wrap=True,name='trousers',dens=.8)
     kw=s.w1(kneeA=1);lrow=lambda ys,a,off:s.around(Lg,s.legc(ys),a,off,0.,.3)
     # ---- 10. calves, greaves, shoes
     a=np.linspace(np.pi/2,np.pi/2+2*np.pi,17);P,D=lrow(np.array([.53,.47,.41,.34,.27,.20,.14,.095,.070]),a,.0075);P[:,-1]=P[:,0];s.sym(s.surf,P,wraps,lw,D,wrap=True,name='calf',dens=.8)
-    for y1,y0,o,pt in ((.520,.494,.0185,cr),(.452,.424,.0175,cr),(.262,.238,.0165,cr)): P,D=lrow(np.array([y1,(y1+y0)/2,y0]),a,o);P[:,-1]=P[:,0];s.sym(s.sheet,P,.0065,pt,kw,D,name='legstrap',wrap=True,inner=False,dens=.8)
+    for y1,y0,o,pt in ((.520,.494,.0185,cr),(.452,.424,.0175,cr),(.262,.238,.0165,cr)): P,D=lrow(np.array([y1,(y1+y0)/2,y0]),np.linspace(np.pi/2,np.pi/2+2*np.pi,14),o);P[:,-1]=P[:,0];s.sym(s.sheet,P,.0065,pt,kw,D,name='legstrap',wrap=True,inner=False,dens=.8)
     def lplate(w,ytop,ybot,off,nu,nv,thick,paint,W,ridge=0.,**k):
         k.setdefault('inner',False)
         def at(U,Q,lift): d=(U-.5)*2;t=d*w;y=ybot(d)*(1-Q)+ytop(d)*Q;C_=s.legc(y.ravel()).reshape(y.shape+(3,));D=np.stack([np.sin(t),0*t,-np.cos(t)],-1);return cast(Lg,C_,D,.3,off+lift+ridge*np.exp(-(d*w/.16)**2),.002)
