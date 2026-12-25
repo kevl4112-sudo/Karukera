@@ -4,7 +4,7 @@
 'use strict';const T=global.THREE,motion=global.KarukeraMotion,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(dt,k)=>1-Math.exp(-dt*k);
 global.KarukeraCamera=function(camera,solids){
  const focus=new T.Vector3(),pos=new T.Vector3(),want=new T.Vector3(),pivot=new T.Vector3(),v=new T.Vector3();
- const s={focus:new T.Vector3(),flip:1,staged:false,dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false,aim:0,climb:0,wide:0};const A1=new T.Vector3(),A2=new T.Vector3(),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+ const s={focus:new T.Vector3(),flip:1,staged:false,dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false,aim:0,climb:0,wide:0,heat:0};const A1=new T.Vector3(),A2=new T.Vector3(),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
  const api={state:s,
   snap(){s.ready=false;s.punch=s.punchV=s.lens=s.lensV=s.trauma=0;s.shot='';},
   // power 0..1.5. The lens dives toward the hit, then springs past neutral and settles.
@@ -22,7 +22,7 @@ global.KarukeraCamera=function(camera,solids){
    camera.position.copy(pos);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(s.focus);camera.rotateZ(roll*s.flip+q*.03*Math.sin(t*1.3));camera.rotateX(q*.03*Math.sin(t*1.7+1));camera.rotateY(q*.03*Math.sin(t*1.5+4));s.ready=true;s.staged=true;},
   update(dt,c){
    if(c.started&&!c.calm&&c.player.ultimatePose&&!c.player.ultimatePose.burst&&c.player.hp>0)return api.stage(dt,c);
-   const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.8,fov=58,side=.6,lift=.34,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0,steep=0,elev=0;
+   const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.25,fov=57,side=.62,lift=.22,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0,steep=0,elev=0;
    height=p.wallRun?.55:1.4;pivot.set(P.x,P.y+height,P.z);want.copy(pivot);
    const cine=!c.calm;
    if(!c.started){dist=4.5;want.x-=1.25;want.y-=.22;}
@@ -37,17 +37,19 @@ global.KarukeraCamera=function(camera,solids){
     else if(p.vault&&p.vault.zip){dist=6.4;fov=78;lift=.6;speed=6;}
     else if(p.wallRun||p.vault){const w=p.wallRun;dist=5.1;fov=72;speed=6;if(w){want.addScaledVector(w.normal,1.15);tilt=-.30*clamp(w.dir.y,0,1);v.set(Math.cos(c.yaw),0,-Math.sin(c.yaw));roll=clamp(-v.dot(w.normal),-1,1)*.13;side=0;lift=.25;}}
     else if(A&&A.heavy){dist=A.hit?6.1:3.9;fov=A.hit?72:43;speed=A.hit?18:13;side=.85;}
-    else if(A){dist=4.7;fov=55;side=.8;speed=12;}
-    else if(C){const k=C.pose??C.slot;dist=[4.5,4.6,7.2,6,5.6,5.2][k]||5;fov=[54,52,72,76,64,60][k]||60;side=.8;}
-    else if(p.block){dist=4.6;fov=54;side=.75;}
+    else if(A){dist=3.95;fov=54;side=.8;speed=12;}
+    else if(C){const k=C.pose??C.slot;dist=[4.1,4.2,6.8,5.6,5.2,4.8][k]||4.7;fov=[54,52,72,76,64,60][k]||60;side=.8;}
+    else if(p.block){dist=4;fov=54;side=.75;}
     else if(p.dash>0){dist=6;fov=74;speed=14;}
-    else if(p.moveSpeed>9){dist=5.3;fov=69;speed=5;}
+    else if(p.moveSpeed>9){dist=4.9;fov=69;speed=5;}
     else if(!p.ground){const rush=clamp((Math.abs(p.vy)-12)/12,0,1);dist=5.5+rush*1.6;fov=64+rush*12;tilt=p.vy>12?-.10*rush:p.vy<-14?.16*rush:0;}
-    if(c.locked&&e.hp>0){v.copy(E).sub(P);const len=v.length(),flat=Math.hypot(v.x,v.z);elev=Math.atan2(v.y,Math.max(.6,flat));steep=smooth(.14,.62,Math.abs(elev))*smooth(1.6,4,Math.abs(v.y));
+    // an exchange of blows draws the camera in and round to the side, so both bodies are seen giving and taking
+   s.heat+=(((p.attack||p.reel>0||e.reel>0)&&cine&&shot===''?1:0)-s.heat)*(p.attack||p.reel>0||e.reel>0?ease(dt,7):ease(dt,1.6));
+   if(c.locked&&e.hp>0){v.copy(E).sub(P);const len=v.length(),flat=Math.hypot(v.x,v.z);elev=Math.atan2(v.y,Math.max(.6,flat));steep=smooth(.14,.62,Math.abs(elev))*smooth(1.6,4,Math.abs(v.y));
      // the higher the rival, the lower the camera sinks behind the player; the deeper the rival, the higher it rises
      tilt-=elev>0?elev*.42*steep:elev*.62*steep;if(motion.firstHit(pivot,new T.Vector3(E.x,E.y+1.5,E.z),solids)===null){
       // Two-shot: both fighters stay readable, the player never hides the rival.
-      want.addScaledVector(v,(len>20?.12:len>9?.2:.32)*(1-steep*.72));if(elev<0){side+=steep*1.5;dist+=steep*1.2;}dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(2.6,Math.abs(v.y)*.2);side+=clamp(1.15-len*.06,.15,.8);tilt+=.05;bias=.42*clamp((8-len)/4.5,0,1);}}
+      want.addScaledVector(v,(len>20?.12:len>9?.2:.32)*(1-steep*.72));if(elev<0){side+=steep*1.5;dist+=steep*1.2;}dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(2.6,Math.abs(v.y)*.2);side+=clamp(1.15-len*.06,.15,.8);const h=clamp((5-len)/2.5,0,1)*s.heat;dist-=h*.35;tilt-=h*.07;bias=(.42+h*.26)*clamp((8-len)/4.5,0,1);}}
    }
    if(p.updraft>0&&!c.locked){ // rising in a narrow shaft: look along it, where there is room
     let best=-1;for(const o of [0,.7,-.7,1.3,-1.3]){const a=c.yaw+o,h=motion.firstHit(focus,v.set(focus.x+Math.sin(a)*6,focus.y+.6,focus.z+Math.cos(a)*6),solids,{x:.24,y:.24,z:.24}),r=(h===null?1:h)-Math.abs(o)*.12;if(r>best){best=r;bias=o;}}}
@@ -59,7 +61,7 @@ global.KarukeraCamera=function(camera,solids){
    // Springs for impact zoom and lens.
    s.punchV+=(-s.punch*190-s.punchV*17)*Math.min(dt,.03);s.punch+=s.punchV*Math.min(dt,.03);s.lensV+=(-s.lens*170-s.lensV*15)*Math.min(dt,.03);s.lens+=s.lensV*Math.min(dt,.03);
    const blocked=motion.firstHit(pivot,focus,solids,{x:.12,y:.12,z:.12});if(blocked!==null)focus.copy(pivot);
-   const angle=clamp(c.pitch+.1+s.tilt,c.locked?-.34:-.55,1.22),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
+   const angle=clamp(c.pitch+.06+s.tilt,c.locked?-.34:-.55,1.22),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
    pos.set(focus.x+Math.sin(yaw)*flat+Math.cos(yaw)*s.side,focus.y+Math.sin(angle)*len+s.lift,focus.z+Math.cos(yaw)*flat-Math.sin(yaw)*s.side);
    const full=pos.distanceTo(focus),hit=motion.firstHit(focus,pos,solids,{x:.24,y:.24,z:.24});let room=hit===null?full:Math.max(.35,full*hit-.08);
    // Pull in at once when something blocks the view, ease back out afterwards.

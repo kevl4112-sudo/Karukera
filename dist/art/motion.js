@@ -124,7 +124,11 @@ const LAND=P(GUARD,{hip:[0,-.66,-.02],hr:[.62,.35,0],tor:[.45,.2,0],head:[-.62,-
 const SKID=P(GUARD,{hip:[0,-.42,-.22],hr:[-.05,-.7,.05],tor:[.2,-.2,0],L:[-.5,-.2,.32,.4,.6,.5],R:[.56,-.1,-.2,.4,.6,.6],FL:[-.2,0,.55,.9,-.1],FR:[.26,0,-.4,-.5,.5]});
 const HURT=[P(GUARD,{hip:[0,-.18,-.2],hr:[-.3,.35,.1],tor:[-.32,.5,.12],head:[-.5,.55,.2],L:[-.42,-.3,.3,.6,.4,.5],R:[.48,-.18,.2,.6,.4,.6],FL:[-.16,0,.2,.1,-.2],FR:[.22,0,-.5,-.6,.3]}),
  P(GUARD,{hip:[0,-.18,-.2],hr:[-.3,-.6,-.1],tor:[-.3,-.5,-.12],head:[-.45,-.6,-.2],L:[-.48,-.18,.2,.6,.4,.6],R:[.42,-.34,.28,.6,.4,.5],FL:[-.16,0,.15,.1,-.2],FR:[.22,0,-.52,-.6,.4]}),
- P(GUARD,{hip:[0,-.12,-.34],hr:[.62,0,0],tor:[.6,0,0],head:[.5,0,0],L:[-.3,-.42,.62,.5,.4,.3],R:[.3,-.42,.62,.5,.4,.3],FL:[-.18,.05,.32,.1,-.35],FR:[.2,.05,.2,-.1,-.3]})];
+ P(GUARD,{hip:[0,-.12,-.34],hr:[.62,0,0],tor:[.6,0,0],head:[.5,0,0],L:[-.3,-.42,.62,.5,.4,.3],R:[.3,-.42,.62,.5,.4,.3],FL:[-.18,.05,.32,.1,-.35],FR:[.2,.05,.2,-.1,-.3]}),
+ // chin up, legs swept, struck from behind
+ P(GUARD,{hip:[0,-.06,-.1],hr:[-.34,.12,0],tor:[-.72,.18,.08],head:[-1.0,.1,.12],L:[-.56,-.05,.22,.4,.4,.7],R:[.6,.05,.1,.4,.4,.7],FL:[-.18,.02,.24,.1,.25],FR:[.24,0,-.4,-.5,.55]}),
+ P(GUARD,{hip:[.05,-.36,-.12],hr:[.3,.3,.32],tor:[.34,.3,.34],head:[.1,-.2,-.2],L:[-.62,-.1,.3,.3,.4,.8],R:[.5,.12,.34,.3,.4,.7],FL:[-.34,.16,.44,.2,.1],FR:[.16,0,-.42,-.5,.6]}),
+ P(GUARD,{hip:[0,-.16,.26],hr:[-.36,.1,0],tor:[-.6,-.16,.1],head:[-.72,.1,.1],L:[-.6,-.2,-.24,.4,.4,.7],R:[.62,-.12,-.3,.4,.4,.7],FL:[-.14,0,.34,.1,-.1],FR:[.2,.05,-.46,-.4,.7]})];
 const FLUNG=P(GUARD,{hip:[0,0,0],hr:[.5,0,0],tor:[.5,.15,0],head:[.42,0,0],L:[-.34,.05,.66,.4,.4,.5],R:[.3,-.05,.7,.4,.4,.5],FL:[-.2,.45,.72,.1,.2],FR:[.2,.25,.62,-.1,.3],body:[-.75,0,.12,.1]});
 const LAUNCHED=P(GUARD,{hip:[0,0,0],hr:[-.4,.2,0],tor:[-.55,.1,.1],head:[-.6,0,0],L:[-.6,.15,-.12,.3,.4,.7],R:[.62,.0,-.2,.3,.4,.7],FL:[-.2,.3,.1,.1,.9],FR:[.2,.5,-.3,-.2,1.2],body:[-.9,0,.25,.2]});
 const DOWN=P(GUARD,{hip:[0,-.02,0],hr:[0,.1,0],tor:[-.08,.1,.1],head:[-.1,.35,.1],L:[-.62,-.12,.05,.4,.4,.7],R:[.5,-.4,.12,.5,.4,.6],FL:[-.26,.05,.02,.4,.5],FR:[.18,.42,-.02,-.1,.2],body:[-1.52,0,0,0]});
@@ -174,7 +178,7 @@ function target(f,time,s){const p=s.want,speed=f.moveSpeed||0;
  if(f.substitute>0){p.set(TUCK);s.k=40;}
  if(f.ultimatePose){const u=f.ultimatePose;if(s.ult!==u){s.ult=u;s.from.set(s.x);}play(p,ULT,u.age,s.from);if(u.age>.5&&u.age<.85||u.burst){const j=.008;p[0]+=Math.sin(time*71)*j;p[2]+=Math.sin(time*63)*j;}s.k=50;}
  if(f.victory&&f.ground&&!f.attack){p.set(WIN);p[C.R+1]+=Math.sin(time*5)*.03;s.k=9;}
- if(f.hurt>0){const h=HURT[f.hurtSide||0];mix(p,h,sm(f.hurt/.14));s.k=48;}
+ {const r=Math.max((f.hurt||0)/.14,f.attack||f.castPose||f.dash>0?0:(f.reel||0)/.24);if(r>0){mix(p,HURT[f.hurtSide||0],sm(Math.min(1,r)));s.k=f.hurt>0?52:20;}}
  if(f.kbTime>0){p.set(FLUNG);p[38]+=Math.sin(time*12)*.1;s.k=40;}else if(f.tumble>0&&!f.ground){p.set(LAUNCHED);p[36]-=(.7-f.tumble)*1.2;s.k=22;}
  if(f.vault&&f.vault.zip){p.set(HANG);p[36]+=Math.sin(time*3)*.12;s.k=26;}else if(f.vault&&f.vault.leap&&!f.flip){p.set(FALL);s.k=20;}
  if(f.flip&&!f.attack){p.set(TUCK);const t=f.flip.age/f.flip.dur;if(t>.62)mix(p,FALL,sm((t-.62)/.38));s.k=34;}
@@ -235,9 +239,13 @@ A.animateBody=function(f,time,dt){
  if(f.flip){const q=f.flip;q.age+=dt;const t=clamp(q.age/q.dur,0,1);pitch=-q.dir*PI*2*(t*t*(3-2*t));roll=q.roll?Math.sin(t*PI)*q.roll:0;if(t>=1){f.flip=null;pitch=0;}}
  R.quaternion.setFromEuler(E.set(pitch,x[37],roll,'YXZ'));v1.set(0,c,0).applyQuaternion(R.quaternion);R.position.set(-v1.x,c-v1.y+lift-s.wall*.36,-v1.z);
  if(f.hp<=0&&f.ground){const lay=sm(Math.abs(pitch)/1.5);R.position.y=lerp(R.position.y,.17,lay);}
- if(f.jolt>0){f.jolt-=dt;}
+ if(f.reel>0)f.reel-=dt;
  dress(f,s,time,dt,x);if(f.arsenal)f.arsenal.update(f,time,dt);
 };
+// The struck body answers before the picture freezes: it is thrown into the blow at once, then rattles while time holds.
+A.impact=function(f,time,big,guarded){const s=f.sim;if(!f.sculpted||!s)return;if(guarded){s.v_[2]-=big?5:3;s.v_[6]-=big?9:5;s.v_[9]+=4;f.rattle=null;return;}
+ f.reel=big?.46:.34;A.animateBody(f,time,.055);const k=big?1.5:1;s.v_[9]*=.4;s.v_[10]*=.4;s.v_[2]-=2*k;f.rattle={at:f.bones.rig.position.clone(),power:big?.07:.042};};
+A.rattle=function(f,time){const r=f.rattle;if(!r)return;const w=r.power;r.power*=.93;f.bones.rig.position.set(r.at.x+Math.sin(time*170)*w,r.at.y+Math.sin(time*131+1)*w*.35,r.at.z+Math.cos(time*149)*w*.6);};
 // ---- hair, tabard and coat: springs fed by the body's real motion
 function dress(f,s,time,dt,x){const P=f.root.position,h=Math.max(dt,.004),ca=Math.cos(f.angle),sa=Math.sin(f.angle),vx=(P.x-s.ox)/h,vy=(P.y-s.oy)/h,vz=(P.z-s.oz)/h;s.ox=P.x;s.oy=P.y;s.oz=P.z;
  const fwd=clamp(-vx*sa-vz*ca,-26,26),side=clamp(vx*ca-vz*sa,-14,14),lift=clamp(-vy*.05,-.35,.9),step=Math.min(dt,.033),breeze=Math.sin(time*2.3)*.03+Math.sin(time*3.7+1)*.02,lean=x[9];

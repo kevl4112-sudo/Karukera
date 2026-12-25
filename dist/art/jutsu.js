@@ -138,8 +138,8 @@ A.makeJutsu=function(scene,fx,gradient){
   else if(a.style===3){const p=part(f.elbows[1]);J.thrust(f,k,p,1.1,.42);}
   else J.thrust(f,k,part(f.hands[a.side?1:0]),a.side?1.7:1.3,a.side?.34:.28);};
  // ---- contact: what the blow does to the air around it
- J.contact=(at,kind,power=1,dir)=>{J.flare(at,kind,.95+power*1.25,.16+power*.07,power>1?34:22);J.ring(at,dir||Y,kind,.8+power*.9,.24+power*.05);J.light(at,kind,.5+power*.5,.22+power*.1);if(power>1){J.ring(at,v.set(.3,1,.2),'wind',1.5*power,.34,.7);J.shell(at,kind,.55*power,1.35*power,.24);}
-  const n=reduced?4:6+Math.round(power*4);for(let i=0;i<n;i++){const d=new T.Vector3(rnd(-1,1),rnd(-.6,1),rnd(-1,1));if(dir)d.addScaledVector(dir,1.1);d.normalize();const L=rnd(.8,1.8)*(.6+power*.4),w=.04*power+.022,m=add(needle,energy(kind,{tile:[1,1],scroll:[0,-2],ends:[0,0],sides:[.05,.5],bias:.34,halo:.1}),rnd(.18,.32),(m,t,u)=>{m.position.copy(at).addScaledVector(d,.25+out(t)*L*1.7);m.scale.set(w*(1-t),L*(1-t*.6),w*(1-t));u.erode.value=t*.5;});m.quaternion.setFromUnitVectors(Y,d);}};
+ J.contact=(at,kind,power=1,dir)=>{J.flare(at,kind,power>1?.95+power*1.25:1.02,power>1?.16+power*.07:.13,power>1?34:22);J.ring(at,dir||Y,kind,.8+power*.9,.24+power*.05);J.light(at,kind,power>1?.5+power*.42:.42,.22+power*.1);if(power>1){J.ring(at,v.set(.3,1,.2),'wind',1.5*power,.34,.7);J.shell(at,kind,.55*power,1.35*power,.24);}
+  const n=reduced?4:8+Math.round(power*4);for(let i=0;i<n;i++){const d=new T.Vector3(rnd(-1,1),rnd(-.6,1),rnd(-1,1));if(dir)d.addScaledVector(dir,power>1?1.1:1.7);d.normalize();const L=rnd(.8,1.8)*(.6+power*.4),w=.04*power+.022,m=add(needle,energy(kind,{tile:[1,1],scroll:[0,-2],ends:[0,0],sides:[.05,.5],bias:.34,halo:.1}),rnd(.18,.32),(m,t,u)=>{m.position.copy(at).addScaledVector(d,.25+out(t)*L*1.7);m.scale.set(w*(1-t),L*(1-t*.6),w*(1-t));u.erode.value=t*.5;});m.quaternion.setFromUnitVectors(Y,d);}};
  J.shell=(at,kind,r0,r1,life)=>add(shell,energy(kind,{tile:[3,1.6],scroll:[.3,.9],ends:[0,0],sides:[.02,.02],rim:.95,bias:-.26}),life,(m,t,u)=>{m.scale.setScalar(lerp(r0,r1,out(t)));u.erode.value=Math.pow(t,1.5);},at);
  // the standing body of an element. Every element has its own.
  let turnstile=0;const BODY=[
@@ -217,7 +217,9 @@ A.makeJutsu=function(scene,fx,gradient){
  // ---- replace the older cards with these
  fx.slash=f=>J.strike(f);fx.eruption=J.eruption;fx.heal=J.heal;let last=null,lastAt=-1;fx.lightning=p=>{if(clock.value-lastAt>.2)last=null;J.flash(p,last);last=p.clone();lastAt=clock.value;};
  fx.flash=()=>{}; // the flare in J.contact takes the place of the drawn star
- const hit=fx.hitSpark;fx.hitSpark=(p,big,f,dir)=>{hit(p,big);const at=p.clone();at.y+=1.15;J.contact(at,f?A.elementOf(f):'gold',big?1.6:.42,dir);};
+ const hit=fx.hitSpark;// the blow lights up where fist or foot really lands, not in the middle of the body
+ const limb=f=>{const a=f.attack;if(!a||!f.hands||!f.feet)return null;return a.heavy?f.hands[1]:a.kick||a.style===1||a.style===2||a.style===6||a.style===7?f.feet[1]:a.style===3&&f.elbows?f.elbows[1]:f.hands[a.side?1:0];};
+ fx.hitSpark=(p,big,f,dir)=>{hit(p,big);const at=p.clone();at.y+=1.15;const l=f&&limb(f);if(l){l.updateWorldMatrix(true,false);const w=l.getWorldPosition(new T.Vector3());w.y=clamp(w.y,p.y+.35,p.y+1.85);const d=w.clone().sub(at);d.y*=.6;if(d.length()<1.5)at.copy(w).lerp(new T.Vector3(p.x,w.y,p.z),.25);}J.contact(at,f?A.elementOf(f):'gold',big?1.6:.42,dir&&dir.clone().negate());};
  J.add=add;J.mine=mine;return J;};
 A.jutsuKit={energy,crescent,column,tube,shell,disc,INK,STYLE,noise,soften,build,tongues,geyser,helix,threads,stoneGeo,chipGeo,stoneMat};
 // ---- projectile: a soucouyant's flame, with burning eyes and a tail of twisting fire
