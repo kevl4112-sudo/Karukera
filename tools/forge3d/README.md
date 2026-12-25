@@ -13,7 +13,7 @@ Needs `pip install numpy scipy numba opencv-python-headless xatlas fast-simplifi
 
 **Menu pictures**, from the running game on `http://localhost:8765`
 
-- `node portraits.js <folder>` then `python3 portraits.py <folder>`: standing picture and face of each fighter, and where the head is for the cut-in.
+- `node portraits.js <folder>` then `python3 portraits.py <folder>`: standing picture and face of each fighter. Angle, light, expression and pose of each face are in the `FACE` table; `FACES=1` renders only the faces.
 - `node icons.js <from> <to> <folder>`: six button pictures per fighter.
 
 **Spirits and ground**

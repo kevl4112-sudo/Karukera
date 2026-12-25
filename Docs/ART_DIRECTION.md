@@ -36,4 +36,7 @@ Still short of a big-studio game after this pass: faces do not lip-sync or chang
 - **Twenty-four carved spirits** (`dist/art/spirits`, `summons.js`): one blow, on the field for 1.5 to 4 seconds.
 - **Destruction** (`dist/art/ruins.js`): about 180 breakable things on the island and 280 in the valley. All restored on a rematch.
 - **Arenas**: repainted textures, a market street, carts, lanterns, canoes, scaffolds; warm low sun, light shafts and sea haze (`anime-post.js`).
+- **Attacks as events**: each element has its own body (flame tongues, water sheets, carved stone, branching bolts), lights the ground and people around it, and goes through gather, release, contact and aftermath (`jutsu.js`, `rites.js`). Ultimates are staged: eyes, hands, the spirit rising, the burst, the strike.
+- **Blows with weight**: the struck body is thrown into its reaction before the picture freezes, then rattles while time holds. Seven strikes, six reactions. The camera closes in and slides round to the side while blows are traded.
+- **Drawn faces**: eyes, brows, jaw and head size follow drawn proportions, not a scan's; the paintings on the select screen are rendered from the same models.
 - **Interface**: 144 illustrated buttons rendered from the real 3D models (`dist/art/icons`), a poster-style select screen, new fight HUD, ultimate cut-in with the fighter's own art, new pause and result screens, separate layouts for phones held sideways and upright.

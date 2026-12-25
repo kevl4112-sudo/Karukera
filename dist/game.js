@@ -236,7 +236,7 @@ function updateFighter(f,dt){
  if(f.attack){const a=f.attack;a.age+=dt;if(!a.hit&&f.lunge&&f.lunge.to&&a.age>=(a.heavy?.29:.12)&&dist(f,f.lunge.to)>2.1)a.age-=dt;if(!a.hit&&a.age>=(a.heavy?.29:.12)){
   a.hit=true;moveXZ(f,forward(f).x*.18,forward(f).z*.18);
   const connected=hitArea(f,a.air?3.6:(a.heavy?3.2:2.65),a.techDmg||(a.heavy?26:(f.combo===3?18:11)),0,a.heavy),prey=f.lastHit;
-  fx.slash(f,a.heavy);if(connected&&a.heavy&&f===player&&f.ground&&!prey.block&&!prey.ground&&prey.vy>0){f.vy=8.8;f.recovery=Math.min(f.recovery,.2);f.ground=false;f.jumps=1;toast(`LAUNCH · ${pad&&pad.active?pad.name('x'):'J'} TO FOLLOW UP`,1.2);}
+  fx.slash(f,a.heavy);if(connected&&a.heavy&&f===player&&f.ground&&!prey.block&&!prey.ground&&prey.vy>0){f.vy=8.8;f.recovery=Math.min(f.recovery,.2);f.ground=false;f.jumps=1;toast(`LAUNCH · ${pad&&pad.active?pad.name('x'):document.body.classList.contains('touch')?'HIT':'J'} TO FOLLOW UP`,1.2);}
   if(connected&&a.air){f.vy=Math.max(f.vy,2.5);const target=prey;if(!target.spiked&&!(target.kbTime>0)){target.vy=Math.max(target.vy,2);target.airHang=.38;}if(f===player)toast('AERIAL CHAIN',.8);}
  }if(a.age>(a.heavy?.7:.32))f.attack=null;}
  if(f.lunge){const l=f.lunge,h=Math.min(dt,l.time);

@@ -2,9 +2,9 @@
 
 Original Caribbean anime action **browser prototype**, inspired by the movement and combat rhythm of the supplied reference clip. It runs without Unreal installation and remains separate from the UE5 source project at `/workspace/Karukera`.
 
-Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty-four fighters, then start. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, gamepad sticks and touch dragging.
+Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty-four fighters, then start. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, a controller and touch dragging.
 
-| Action | Keyboard / mouse | Standard gamepad |
+| Action | Keyboard / mouse | Controller (Xbox names) |
 | --- | --- | --- |
 | Move / camera | WASD / mouse | Left / right stick |
 | Jump / double jump / wall jump | Space | A |
@@ -15,14 +15,16 @@ Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty-
 | Dodge | Ctrl | B |
 | Lock target | Tab | R3 |
 | Next / previous target (4V4) | X or wheel / Z | Flick right stick while locked |
-| Call your spirit | 6 | Back |
-| Four powers | 1 / 2 / 3 / 4 | D-pad up / right / down / left |
+| Call your spirit | 6 | View, or hold RB and press RT |
+| Four powers | 1 / 2 / 3 / 4 | Hold RB and press X / Y / B / A, or D-pad up / right / down / left |
 | 3D aerial pursuit | E | RT |
 | Dorlis escape | F | LT |
-| Ultimate | 5 | RB |
+| Ultimate | 5 | LB + RB |
 | Switch fighter / restart (1V1 only) / sound / pause | C / R / M / P | Pause via Menu |
 
 Start with **Tab → E → K → J**: lock on, close the gap, launch, then follow up in the air. Use **F** when hit to escape. Two escape charges regenerate individually.
+
+**Controller:** plug one in or pair it, then press any button. It drives everything, menus included: the stick or D-pad moves the focus, A chooses, B goes back, LB/RB change fighter, X previews a technique, the right stick turns the fighter. Button pictures follow the pad (Xbox, PlayStation, Nintendo). Vibration, inverted camera and camera speed are in the pause menu. Unplugging it pauses the fight. Code: `dist/systems/pad.js`.
 
 ## Modes, arenas, destruction and the twenty-four fighters
 
@@ -31,7 +33,8 @@ Start with **Tab → E → K → J**: lock on, close the gap, launch, then follo
 - **Twenty-four fighters** (`dist/art/roster.js`) in four classes of six: attack, defense, ranged, heal. Each has its own sculpted body, weapon, four techniques, spirit and ultimate. Clothes with thickness, living faces, five-finger hands and gripped weapons, three detail levels. Models are built by `tools/forge3d` and load only when picked (`dist/boot.js`). `index.html?viewer=1` shows them one by one. [What changed, numbers and known flaws](Docs/character-upgrade.md); [how to take a fighter to Blender and back](Docs/fighter-modelling-spec.md).
 - **Destruction** (`dist/art/ruins.js`): walls, houses, bridges, trees, masts, stalls and props crack, burst and leave rubble. Fighters thrown hard enough go through walls. A rematch restores everything.
 - **Techniques** (`dist/systems/techniques.js`, looks in `dist/art/rites.js` and `arsenal.js`): shots, waves, sky strikes, fields, twisters, bindings, wards, pulls, doubles, blinks, heals and boosts. **Spirits** (`dist/art/summons.js`) arrive, land one blow and leave within four seconds.
-- **Interface** (`dist/index.html`, `style.css`, `systems/interface.js`): poster-style select screen, illustrated buttons (`dist/art/icons`). See [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
+- **Interface** (`dist/index.html`, `style.css`, `systems/interface.js`): poster-style select screen with the real fighter standing in it, who performs a technique when you pick it (`systems/showcase.js`; upright phones show the painting), illustrated buttons (`dist/art/icons`). See [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
+- **Blows:** every technique has a wind-up in the hands, a release and a hit, and a blow during the wind-up breaks it. Struck bodies react to the strike that lands: head snapped aside, folded over a knee, chin up, legs swept, arched from behind.
 - **AI** (`dist/systems/brain.js`): spreads over targets, leaps and wall-runs to reach them, guards, dodges, casts, summons and uses ultimates.
 - **Camera:** when locked on, it tilts up at rivals above you and down at rivals below.
 - **Endurance:** a wall run costs about 2 stamina a second, so a full breath lasts over half a minute.
@@ -81,4 +84,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **104 checks and gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
+`node tests/gameplay.cjs` passes **109 checks and gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.

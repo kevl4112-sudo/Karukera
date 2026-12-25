@@ -49,7 +49,7 @@ global.KarukeraCamera=function(camera,solids){
      // the higher the rival, the lower the camera sinks behind the player; the deeper the rival, the higher it rises
      tilt-=elev>0?elev*.42*steep:elev*.62*steep;if(motion.firstHit(pivot,new T.Vector3(E.x,E.y+1.5,E.z),solids)===null){
       // Two-shot: both fighters stay readable, the player never hides the rival.
-      want.addScaledVector(v,(len>20?.12:len>9?.2:.32)*(1-steep*.72));if(elev<0){side+=steep*1.5;dist+=steep*1.2;}dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(2.6,Math.abs(v.y)*.2);side+=clamp(1.15-len*.06,.15,.8);const h=clamp((5-len)/2.5,0,1)*s.heat;dist-=h*.35;tilt-=h*.07;bias=(.42+h*.26)*clamp((8-len)/4.5,0,1);}}
+      {const push=Math.min((len>9?.2:.32)*len,1.55)/Math.max(len,.01);want.x+=v.x*push*(1-steep*.72);want.z+=v.z*push*(1-steep*.72);want.y+=v.y*(len>20?.12:len>9?.2:.32)*(1-steep*.72);}if(elev<0){side+=steep*1.5;dist+=steep*1.2;}dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(2.6,Math.abs(v.y)*.2);side+=clamp(1.15-len*.06,.15,.8);const h=clamp((5-len)/2.5,0,1)*s.heat;dist-=h*.35;tilt-=h*.07;bias=(.42+h*.26)*clamp((8-len)/4.5,0,1);}}
    }
    if(p.updraft>0&&!c.locked){ // rising in a narrow shaft: look along it, where there is room
     let best=-1;for(const o of [0,.7,-.7,1.3,-1.3]){const a=c.yaw+o,h=motion.firstHit(focus,v.set(focus.x+Math.sin(a)*6,focus.y+.6,focus.z+Math.cos(a)*6),solids,{x:.24,y:.24,z:.24}),r=(h===null?1:h)-Math.abs(o)*.12;if(r>best){best=r;bias=o;}}}
