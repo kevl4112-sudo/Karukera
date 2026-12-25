@@ -8,6 +8,8 @@ const NAMES=['blink','squint','wide','brow_down','brow_up','jaw','grit','smile',
 const face=o=>NAMES.map(n=>o[n]||0);
 const FACE={neutral:face({}),focused:face({brow_down:.5,squint:.3}),effort:face({brow_down:.85,squint:.25,grit:.85}),shout:face({jaw:1,brow_down:1,wide:.3}),hurt:face({blink:.72,brow_up:.9,grit:1,sad:.3}),
  ultimate:face({brow_down:1,grit:1,wide:.4}),victory:face({smile:.85,squint:.4}),ko:face({blink:1,jaw:.32,sad:.3}),blink:face({blink:1}),tired:face({brow_up:.35,jaw:.24,sad:.25,squint:.2})};
+// what a face does when nothing happens: some of them never stop grinning
+const LADY={brow_down:-.30,squint:.12,smile:.10},TEMPER={leo:{smile:.62,squint:.10},kwame:{smile:.55},anya:{smile:.70,brow_down:-.45},rafael:{smile:.34},zaria:{smile:.30,squint:.15,brow_down:-.1},kalina:{brow_down:-.1,squint:.2},makoa:{brow_down:.25},jabari:{brow_down:.2}};
 function mood(f){
  if(f.expression)return f.expression;if(f.hp<=0)return 'ko';if(f.victory)return 'victory';if(f.hurt>0||f.guardBroken>0||f.kbTime>.2)return 'hurt';
  const u=f.ultimatePose;if(u)return u.age>.86&&u.age<1.7||u.burst&&u.age<1.6?'shout':'ultimate';
@@ -63,7 +65,7 @@ A.enliven=function(f,s,time,dt,x){
  if(!f.morphs||!near)return;
  if((L.dart-=step)<0){L.dart=.35+Math.random()*1.3;L.dx=(Math.random()-.5)*.10;L.dy=(Math.random()-.5)*.05;}
  const gk=1-Math.exp(-step*26);L.gx+=(clamp(ex*.62+L.dx,-.36,.36)-L.gx)*gk;L.gy+=(clamp(ey*.40+L.dy,-.13,.15)-L.gy)*gk;
- const m=mood(f),W=FACE[m]||FACE.neutral,fast=m==='hurt'||m==='shout'?30:15,k=1-Math.exp(-step*fast);for(let j=0;j<9;j++)L.w[j]+=(W[j]-L.w[j])*k;
+ const m=mood(f),W=FACE[m]||FACE.neutral,ease=(m==='neutral'||m==='focused')&&f.hero&&(TEMPER[f.hero.id]||f.hero.female&&LADY)||null,fast=m==='hurt'||m==='shout'?30:15,k=1-Math.exp(-step*fast);for(let j=0;j<9;j++)L.w[j]+=(W[j]+(ease&&ease[NAMES[j]]||0)-L.w[j])*k;
  let lid=0;if(m!=='ko'&&m!=='shout'&&m!=='ultimate'&&m!=='hurt'&&!f.expression){if((L.next-=step)<0){L.shut=.19;L.next=Math.random()<.16?.24:1.6+Math.random()*3.6;}}if(L.shut>0){L.shut-=step;const t=1-L.shut/.19;lid=t<.36?t/.36:1-sm((t-.42)/.58);}
  const inf=f.face.morphTargetInfluences;for(let j=0;j<9;j++){const n=f.morphs.indexOf(NAMES[j]);if(n>=0)inf[n]=L.w[j];}
  const bi=f.morphs.indexOf('blink');if(bi>=0)inf[bi]=clamp(Math.max(inf[bi],lid)+Math.max(0,-L.gy-.06)*.8,0,1);

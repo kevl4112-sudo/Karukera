@@ -14,14 +14,14 @@ DEF=dict(ex=.0425,ey=.0065,ew=.0215,eh=(.0088,.0072),tilt=.0045,inner=-.0040,pea
 class Visage:
     def __init__(s,**o):
         s.o=dict(DEF,**o);o=s.o;f=o['fem'];H=Prims();e=H.ell
-        e((0,.035,.018),(.094,.103,.112),k=0);e((0,-.018,-.034),(o['jaw'] if not f else o['jaw']*.93,.092,.080),k=.030)
-        H.cone((-o['chin'],-.106,-.070),(o['chin'],-.106,-.070),.0235,.0235,k=.050)
+        e((0,.035,.018),(.094,.103,.112),k=0);e((0,-.011 if f else -.018,-.034),(o['jaw']*.90 if f else o['jaw'],.084 if f else .092,.080),k=.030)
+        cy,cr=(-.1015,.0185) if f else (-.106,.0235);H.cone((-o['chin'],cy,-.070),(o['chin'],cy,-.070),cr,cr,k=.042 if f else .050)
         for x in (-1,1):
-            H.cone((x*.0745,-.028,.0),(x*(o['chin']+.012),-.096,-.056),.021,.019,k=.040);e((x*.052,-.020,-.080),(.030,.024*o['cheek'],.024),k=.030)
+            H.cone((x*(.068 if f else .0745),-.026,.0),(x*(o['chin']+(.005 if f else .012)),-.089 if f else -.096,-.056),.017 if f else .021,.0145 if f else .019,k=.040);e((x*.052,-.020,-.080),(.030,.024*o['cheek'],.024),k=.030)
             H.cone((x*.018,.026,-.1010),(x*.058,.030,-.0830),.0105,.0085,k=.022) # brow ridge
         H.cone((0,.018,-.1080),(0,-.034,-.1235),o['bridge'],o['bridge']*1.18,k=.014);e((0,-.0395,-.1245),(o['nose'][0],.0082,.0105),k=.010)
         for x in (-1,1): e((x*o['nose'][1],-.0425,-.1130),(.0072,.0066,.0100),k=.009)
-        e((0,-.066,-.1005),(.027,.017,.0115),k=.020);e((0,-.108,-.0905),(.019,.014,.0125),k=.018)
+        e((0,-.066,-.1005),(.027,.017,.0115),k=.020);e((0,cy-.002,-.0905),(.014,.0115,.0115) if f else (.019,.014,.0125),k=.018)
         S=Prims()
         for x in (-1,1): S.ell((x*o['ex'],o['ey']+.001,-.1190),(.0285,.0165,.0235),k=0)
         s.H=H;s.sock=S;s.base=lambda P:smax(H(P),-S(P),.012);s.contours();s.solve()
@@ -228,8 +228,8 @@ def face_paint(o,hair,beard=(),scars=(),lip=None,blush=(.62,.27,.22),stubble=0.,
         # lips
         l=vis.ml(np.clip(x,-mw,mw));u=np.clip(1-(x/mw)**2,0,1);lipc=C(lip) if lip is not None else sk*V(.80,.60,.60);top=l+.0068*u**.55-.0016*np.exp(-(x/.0042)**2);bot=l-.0088*u**.62
         # the mouth is cut open on the sheet: use the unrolled height so both lips keep their paint
-        yy=y;col=mix(col,lipc*.88,A(np.maximum(yy-top,l-yy-.0008))*(ax<mw)*.92);col=mix(col,lipc*1.06,A(np.maximum(bot-yy,yy-l))*(ax<mw)*.80);col=mix(col,np.clip(lipc*1.42,0,1),A(stroke(x,y,[(-.0075,my-.0040),(0,my-.0044),(.0085,my-.0038)],.0011,.0003))*.5)
-        col=ln(col,np.abs(yy-l)-.0010*(1-.4*(x/mw)**2)+9*(ax>mw*1.04),1,.13);col=ln(col,stroke(x,y,[(-.0110,my-.0126),(0,my-.0136),(.0110,my-.0126)],.0009,.0002),.65,.48)
+        yy=y;col=mix(col,lipc*.88,A(np.maximum(yy-top,l-yy-.0008))*(ax<mw)*.92);col=mix(col,lipc*1.06,A(np.maximum(bot-yy,yy-l))*(ax<mw)*(XY[:,1]-my>-.0098)*.80);col=mix(col,np.clip(lipc*1.42,0,1),A(stroke(x,y,[(-.0075,my-.0040),(0,my-.0044),(.0085,my-.0038)],.0011,.0003))*.5)
+        col=ln(col,np.abs(yy-l)-.0010*(1-.4*(x/mw)**2)+9*(ax>mw*1.04),1,.13);col=ln(col,stroke(x,y,[(-.0110,my-.0126),(0,my-.0136),(.0110,my-.0126)],.0009,.0002),.65*(not o['fem']),.48)
         for m in beard: col=m(vis,x,y,z,ax,col,A,C(hair),sk)
         for (pts,wd,tone) in scars: d=stroke(x,y,pts,wd,wd*.25);col=mix(col,sk*V(.52,.38,.38),A(d-.0007)*.65);col=mix(col,np.clip(sk*tone,0,1),A(d))
         if marks: col=marks(x,y,z,col,A)

@@ -1,10 +1,18 @@
 """The wardrobe of the second generation: hands, feet, ears, hair and garments cut from grids around the anatomy of body.py."""
 from visage import *
 # ------------------------------------------------------------------ paint
-def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.035,over=None,seed=0,grad=0.,hem=None,mat=1):
-    """anime cloth: a flat colour, long tapering fold shadows with a hard edge, a fine weave, a folded trim with stitches"""
+def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.035,over=None,seed=0,grad=0.,hem=None,mat=1,ends=False):
+    """anime cloth: a flat colour (or a painted print), long tapering fold shadows with a hard edge, a fine weave, a folded trim with stitches.
+    ends=True keeps the trim to the two short ends (hem and cuff) of an open sheet"""
     def f(q):
-        x,y,P=q['x'],q['t'],q['P'];n=len(x);o=fill(n,base)
+        x,y,P=q['x'],q['t'],q['P'];n=len(x);glow=None;m_=None
+        if callable(base):
+            o=base(q)
+            if isinstance(o,tuple): o,glow=o
+            if isinstance(o,dict): m_=o.get('mat');o=o['rgb']
+            o=np.array(o,float)
+        else: o=fill(n,base)
+        dk=lambda k:mul(base,k) if not callable(base) else o*k
         if weave: o=o*(1+weave*(np.where((np.floor(x*230)+np.floor(y*230))%2>0,1,-1)*.5))[:,None]
         if grad: o=o*(1-grad*(q['v']-.4))[:,None]
         if folds:
@@ -12,12 +20,15 @@ def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.
             for i,(fr,am) in enumerate(((11,1.),(19,.7),(33,.45))): s+=am*np.sin(w*fr*2*np.pi/ .62+seed*1.7+i*2.1+1.6*np.sin(l*(5+3*i)+seed+i))
             t=ss(.86,.93,s/1.75+.22*np.sin(l*9+seed));u=ss(1.02,1.09,s/1.75+.22*np.sin(l*9+seed));o=o*(1-.20*folds*t-.13*folds*u)[:,None];h=ss(-1.02,-1.10,s/1.75);o=o+(1-o)*(.045*folds*h)[:,None]
         if over: o=over(q,o)
+        e=np.minimum(q['v'],1-q['v'])*q['Lv'] if ends else q['e']
         if trim is not None:
-            e=q['e'];m=aaw(e-tw,q);tc=(trim(q) if callable(trim) else fill(n,trim));tc=tc*(1+.14*ss(tw*.62,tw*.95,e)-.10*ss(tw*.30,0,e))[:,None];o=o*(1-m[:,None])+tc*m[:,None];o=mix(o,mul(base,.40),aaw(np.abs(e-tw)-.0011,q))
+            m=aaw(e-tw,q);tc=(trim(q) if callable(trim) else fill(n,trim));tc=tc*(1+.14*ss(tw*.62,tw*.95,e)-.10*ss(tw*.30,0,e))[:,None];d_=dk(.40);o=o*(1-m[:,None])+tc*m[:,None];o=mix(o,d_,aaw(np.abs(e-tw)-.0011,q))
             if line is not None: o=mix(o,line,aaw(np.abs(e-tw-.0052)-.0011,q))
             if stitch: o=mix(o,mul(trim,1.55) if not callable(trim) else 0xe8dcc0,aaw(np.abs(e-tw*.80)-.0006,q)*((q['s']+q['t'])*110%1<.62)*.7)
-        elif stitch: o=mix(o,mul(base,1.7),aaw(np.abs(q['e']-.0075)-.0006,q)*((q['s']+q['t'])*110%1<.6)*.55)
-        return dict(rgb=o,mat=np.full(n,mat))
+        elif stitch: o=mix(o,np.clip(dk(1.7),0,1),aaw(np.abs(e-.0075)-.0006,q)*((q['s']+q['t'])*110%1<.6)*.55)
+        r=dict(rgb=o,mat=np.full(n,mat) if m_ is None else m_)
+        if glow is not None: r['mat']=np.where(glow>.25,5,r['mat'])
+        return r
     return f
 def steel(base=0x8f8b96,rim=0xcfc7c6,bw=.0095,art=None,wear=1.,seed=0,dark=.70,mat=3,streak=1.):
     """hand painted plate: brushed bands, a bright bevel, chipped edges, an engraved line inside the border"""
@@ -155,7 +166,7 @@ class Garb(Forge3):
     def rows(s,n,b,L): b=min(b/L,.24);return np.hstack([0,b*.86,b*1.12,np.linspace(b*1.12,1-b*1.12,n)[1:-1],1-b*1.12,1-b*.86,1])
     def plate(s,at,lu,lv,nu,nv,thick,paint,W,out,bw=.0095,rise=.0035,name='plate',**k):
         """at(u,v,lift) -> points; a raised border runs all the way round"""
-        us=s.rows(nu,bw,lu);vs=s.rows(nv,bw,lv);U,Q=np.meshgrid(us,vs);J,I=U.shape;j,i=np.mgrid[0:J,0:I];bd=(np.minimum(np.minimum(i,I-1-i),np.minimum(j,J-1-j))<=1);return s.sheet(at(U,Q,np.where(bd,rise,0.)),thick,paint,W,out,'metal',name=name,**k)
+        us=s.rows(nu,bw,lu);vs=s.rows(nv,bw,lv);U,Q=np.meshgrid(us,vs);J,I=U.shape;j,i=np.mgrid[0:J,0:I];bd=(np.minimum(np.minimum(i,I-1-i),np.minimum(j,J-1-j))<=1);return s.sheet(at(U,Q,np.where(bd,rise,0.)),thick,paint,W,out,k.pop('mat','metal'),name=name,**k)
     def gem(s,c,n,up,w,h,d,paint,core,W,frame=.26,name='gem',core_mat='metal'):
         """a forged diamond: a bevelled frame around a faceted stud, flat on each of its four sides"""
         n=norm(np.array(n,float));y=np.array(up,float);y=norm(y-n*(y@n));x=np.cross(y,n);k=[(0,1),(1,0),(0,-1),(-1,0)];rows=[(1.0,-.6),(1.0,.55),(.90,1.),(1-frame+.06,1.),(1-frame,.35)];co=[(1-frame-.02,.30),(0.,1.55)]
