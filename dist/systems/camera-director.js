@@ -4,14 +4,14 @@
 'use strict';const T=global.THREE,motion=global.KarukeraMotion,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(dt,k)=>1-Math.exp(-dt*k);
 global.KarukeraCamera=function(camera,solids){
  const focus=new T.Vector3(),pos=new T.Vector3(),want=new T.Vector3(),pivot=new T.Vector3(),v=new T.Vector3();
- const s={dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false};
+ const s={dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false,aim:0,climb:0,wide:0};const A1=new T.Vector3(),A2=new T.Vector3(),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
  const api={state:s,
   snap(){s.ready=false;s.punch=s.punchV=s.lens=s.lensV=s.trauma=0;s.shot='';},
   // power 0..1.5. The lens dives toward the hit, then springs past neutral and settles.
   hit(power){const w=power>=1?1.35:1;s.punchV+=power*15*w;s.lensV-=power*150*w;s.trauma=Math.min(1,s.trauma+power*.55);},
   kick(fov){s.lensV+=fov*9;},shake(n){s.trauma=Math.min(1,Math.max(s.trauma,n));},
   update(dt,c){
-   const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.8,fov=58,side=.6,lift=.34,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0;
+   const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.8,fov=58,side=.6,lift=.34,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0,steep=0,elev=0;
    height=p.wallRun?.55:1.4;pivot.set(P.x,P.y+height,P.z);want.copy(pivot);
    const cine=!c.calm;
    if(!c.started){dist=4.5;want.x-=1.25;want.y-=.22;}
@@ -26,14 +26,16 @@ global.KarukeraCamera=function(camera,solids){
     else if(p.wallRun||p.vault){const w=p.wallRun;dist=5.1;fov=72;speed=6;if(w){want.addScaledVector(w.normal,1.15);tilt=-.30*clamp(w.dir.y,0,1);v.set(Math.cos(c.yaw),0,-Math.sin(c.yaw));roll=clamp(-v.dot(w.normal),-1,1)*.13;side=0;lift=.25;}}
     else if(A&&A.heavy){dist=A.hit?6.1:3.9;fov=A.hit?72:43;speed=A.hit?18:13;side=.85;}
     else if(A){dist=4.7;fov=55;side=.8;speed=12;}
-    else if(C){dist=[4.5,4.3,7.2,6][C.slot];fov=[54,50,72,76][C.slot];side=.8;}
+    else if(C){const k=C.pose??C.slot;dist=[4.5,4.6,7.2,6,5.6,5.2][k]||5;fov=[54,52,72,76,64,60][k]||60;side=.8;}
     else if(p.block){dist=4.6;fov=54;side=.75;}
     else if(p.dash>0){dist=6;fov=74;speed=14;}
     else if(p.moveSpeed>9){dist=5.3;fov=69;speed=5;}
     else if(!p.ground){const rush=clamp((Math.abs(p.vy)-12)/12,0,1);dist=5.5+rush*1.6;fov=64+rush*12;tilt=p.vy>12?-.10*rush:p.vy<-14?.16*rush:0;}
-    if(c.locked&&e.hp>0){v.copy(E).sub(P);const len=v.length();if(motion.firstHit(pivot,new T.Vector3(E.x,E.y+1.5,E.z),solids)===null){
+    if(c.locked&&e.hp>0){v.copy(E).sub(P);const len=v.length(),flat=Math.hypot(v.x,v.z);elev=Math.atan2(v.y,Math.max(.6,flat));steep=smooth(.14,.62,Math.abs(elev))*smooth(1.6,4,Math.abs(v.y));
+     // the higher the rival, the lower the camera sinks behind the player; the deeper the rival, the higher it rises
+     tilt-=elev>0?elev*.42*steep:elev*.62*steep;if(motion.firstHit(pivot,new T.Vector3(E.x,E.y+1.5,E.z),solids)===null){
       // Two-shot: both fighters stay readable, the player never hides the rival.
-      want.addScaledVector(v,len>20?.12:len>9?.2:.32);dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(4.5,Math.abs(v.y)*.35);side+=clamp(1.15-len*.06,.15,.8);tilt+=.05;bias=.42*clamp((8-len)/4.5,0,1);}}
+      want.addScaledVector(v,(len>20?.12:len>9?.2:.32)*(1-steep*.72));if(elev<0){side+=steep*1.5;dist+=steep*1.2;}dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(2.6,Math.abs(v.y)*.2);side+=clamp(1.15-len*.06,.15,.8);tilt+=.05;bias=.42*clamp((8-len)/4.5,0,1);}}
    }
    if(p.updraft>0&&!c.locked){ // rising in a narrow shaft: look along it, where there is room
     let best=-1;for(const o of [0,.7,-.7,1.3,-1.3]){const a=c.yaw+o,h=motion.firstHit(focus,v.set(focus.x+Math.sin(a)*6,focus.y+.6,focus.z+Math.cos(a)*6),solids,{x:.24,y:.24,z:.24}),r=(h===null?1:h)-Math.abs(o)*.12;if(r>best){best=r;bias=o;}}}
@@ -41,17 +43,22 @@ global.KarukeraCamera=function(camera,solids){
    const cut=s.shot!==shot&&(shot==='ult'||shot==='burst'||shot==='ko'||s.shot==='ult'||s.shot==='ko');s.shot=shot;const hard=!s.ready||cut,k=hard?1:ease(dt,speed);
    s.dist+=(dist-s.dist)*k;s.fov+=(fov-s.fov)*(hard?1:ease(dt,speed*.8));s.side+=(side-s.side)*(hard?1:ease(dt,5));s.lift+=(lift-s.lift)*(hard?1:ease(dt,6));s.tilt+=(tilt-s.tilt)*(hard?1:ease(dt,5));s.roll+=(roll-s.roll)*(hard?1:ease(dt,5));
    if(hard)focus.copy(want);else{const h=ease(dt,p.chase>0?20:15);focus.x+=(want.x-focus.x)*h;focus.z+=(want.z-focus.z)*h;focus.y+=(want.y-focus.y)*ease(dt,p.chase>0||p.wallRun?14:9+clamp((Math.abs(p.vy)-9)*2.5,0,24));}
+   s.aim+=((shot===''&&c.locked&&e.hp>0?steep:0)-s.aim)*(hard?1:ease(dt,5));s.wide+=(s.aim*16-s.wide)*(hard?1:ease(dt,4));
    // Springs for impact zoom and lens.
    s.punchV+=(-s.punch*190-s.punchV*17)*Math.min(dt,.03);s.punch+=s.punchV*Math.min(dt,.03);s.lensV+=(-s.lens*170-s.lensV*15)*Math.min(dt,.03);s.lens+=s.lensV*Math.min(dt,.03);
    const blocked=motion.firstHit(pivot,focus,solids,{x:.12,y:.12,z:.12});if(blocked!==null)focus.copy(pivot);
-   const angle=clamp(c.pitch+.1+s.tilt,-.42,1.15),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
+   const angle=clamp(c.pitch+.1+s.tilt,c.locked?-.34:-.55,1.22),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
    pos.set(focus.x+Math.sin(yaw)*flat+Math.cos(yaw)*s.side,focus.y+Math.sin(angle)*len+s.lift,focus.z+Math.cos(yaw)*flat-Math.sin(yaw)*s.side);
    const full=pos.distanceTo(focus),hit=motion.firstHit(focus,pos,solids,{x:.24,y:.24,z:.24});let room=hit===null?full:Math.max(.35,full*hit-.08);
    // Pull in at once when something blocks the view, ease back out afterwards.
    if(hard)s.clear=room;else s.clear=room<s.clear?room:s.clear+(room-s.clear)*ease(dt,5);
-   if(s.clear<full){pos.sub(focus).multiplyScalar(s.clear/full).add(focus);}if(pos.y<.3)pos.y=.3;
-   camera.position.copy(pos);camera.fov=clamp(s.fov+clamp(s.lens,-19,16),32,96);camera.updateProjectionMatrix();
-   camera.lookAt(v.set(focus.x+Math.cos(yaw)*s.side*.55,focus.y,focus.z-Math.sin(yaw)*s.side*.55));
+   if(s.clear<full){pos.sub(focus).multiplyScalar(s.clear/full).add(focus);}if(pos.y<.3)pos.y=.3;if(focus.y>-2&&pos.y<P.y+.28&&p.ground&&angle<.1)pos.y=P.y+.28;
+   camera.position.copy(pos);camera.fov=clamp(Math.min(Math.max(s.fov,86),s.fov+s.wide)+clamp(s.lens,-19,16),32,96);camera.updateProjectionMatrix();
+   v.set(focus.x+Math.cos(yaw)*s.side*.55,focus.y,focus.z-Math.sin(yaw)*s.side*.55);
+   if(s.aim>.01){ // look up (or down) at the rival as far as the lens allows while the player keeps the edge of the frame
+    A1.copy(pivot).sub(pos).normalize();A2.set(E.x,E.y+1.2,E.z).sub(pos).normalize();const a=A1.angleTo(A2),half=T.MathUtils.degToRad(camera.fov)*.5,w=clamp(half*.78/Math.max(a,.01),.3,.6);A1.multiplyScalar(1-w).addScaledVector(A2,w).normalize();
+    A2.copy(v).sub(pos).normalize().lerp(A1,s.aim).normalize();v.copy(pos).addScaledVector(A2,10);}
+   camera.lookAt(v);
    s.trauma=Math.max(0,s.trauma-dt*1.9);const q=c.calm?0:s.trauma*s.trauma,t=s.time*31;
    camera.rotateZ(s.roll*(c.calm?.25:1)+q*.035*Math.sin(t*1.3));camera.rotateX(q*.028*Math.sin(t*1.7+1));camera.rotateY(q*.028*Math.sin(t*1.5+4));
    s.ready=true;}};

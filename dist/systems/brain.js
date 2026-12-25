@@ -40,10 +40,10 @@ global.KarukeraBrain=function(G){
    if(foe.attack&&foe.attack.age<.03&&d<3.4&&e.ground&&free&&!e.block&&G.started()){const r=rnd();if(r<.16)G.dodge(e);else if(r<.26&&G.team()){e.block=true;e.blockAge=.1;A.timer=.5;}}
    if(free&&e.ultimate>=100&&d<8&&rnd()<dt*1.2)G.unleash(e);
    if(free&&A.tech<=0&&!e.block&&!e.attack&&e.summonCool<=0&&d<24&&G.elapsed()>9&&rnd()<.45){if(G.tech.summon(e))A.tech=3;}
-   if(free&&A.tech<=0&&!e.block&&!e.attack&&G.started()){A.tech=useTechnique(e,foe,d)?(G.team()?2.6:3.6)+rnd()*2.6:.5;}
+   if(free&&A.tech<=0&&!e.block&&!e.attack&&G.started()){A.tech=useTechnique(e,foe,d)?(G.team()?2.4:4.6)+rnd()*2.6:.5;}
    if(A.timer<=0){e.block=false;A.swings++;if(d<3.2){if(A.swings%4===0){e.block=true;e.blockAge=0;A.timer=.7;}else{G.attack(e,A.swings%3===0);const string=G.team()&&A.swings%3!==0&&rnd()<.6;A.timer=A.swings%3===0?1.4:string?.36:.9;}}else A.timer=.25;}
    const keep=ranged&&e.hp>0&&d<30?8.5:2.05;
-   if(free&&!e.block&&!e.attack&&(d>keep||ranged&&d<5.2&&A.timer>.05)){const back=ranged&&d<5.2,weave=A.sideT>0?A.side*1.6:d<9&&d>3.4?Math.sin(G.time()*1.1+A.side)*.65:0,v=to.clone().multiplyScalar(back?-1:1).addScaledVector(V(-to.z,0,to.x),weave).normalize();go(v,d>9?10.5:d>4.5?6.8:4.6);if(d>9)e.angle=Math.atan2(-v.x,-v.z);}else e.vel.multiplyScalar(Math.exp(-dt*10));
+   if(free&&!e.block&&!e.attack&&(d>keep||ranged&&d<5.2&&A.timer>.05)){const back=ranged&&d<5.2,weave=A.sideT>0?A.side*1.6:d<9&&d>3.4?Math.sin(G.time()*1.1+A.side)*.65:0,v=to.clone().multiplyScalar(back?-1:1).addScaledVector(V(-to.z,0,to.x),weave).normalize();go(v,d>26?14.5:d>9?10.5:d>4.5?6.8:4.6);if(d>9)e.angle=Math.atan2(-v.x,-v.z);}else e.vel.multiplyScalar(Math.exp(-dt*10));
   }
   e.wall=e.wallRun?1:0;G.updateFighter(e,dt);}
  return {think,choose,fresh,mind};};
