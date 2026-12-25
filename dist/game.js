@@ -307,7 +307,7 @@ function pop(text,world,kind=''){const p=pops[popIndex++%pops.length];p.life=p.m
 function award(index,n){n=Math.round(n);if(n<=0)return;points[index]+=n;if(index===0){pointGain+=n;pointGainAge=1.5;}}
 const screen=new T.Vector3(),ahead=new T.Vector3();function toScreen(world){screen.copy(world).project(camera);return {x:(screen.x+1)/2*innerWidth,y:(-screen.y+1)/2*innerHeight,visible:screen.z<1&&Math.abs(screen.x)<1.2&&Math.abs(screen.y)<1.2};}
 function updateAnimeLayer(dt){
- camera.updateMatrixWorld();sky.position.copy(camera.position);if(fx.setCamera)fx.setCamera(camera.quaternion);
+ camera.updateMatrixWorld();sky.position.copy(camera.position);if(art.eye)art.eye.copy(camera.position);if(fx.setCamera)fx.setCamera(camera.quaternion);
  camera.getWorldDirection(ahead);fighters.forEach((f,i)=>{if(!f.root.visible)return;
   if(f.sculpted&&f!==player){const p=f.root.position,x=p.x-camera.position.x,y=p.y+1-camera.position.y,z=p.z-camera.position.z,l=Math.hypot(x,y,z),on=l<5||(x*ahead.x+y*ahead.y+z*ahead.z)/l>.2;f.body.visible=on;f.ink.visible=on&&f.near;if(f.wear){f.wear.visible=on;f.wearInk.visible=on&&f.near;}}const want=f.hp<=0?0:f.ultimatePose?(f.ultimatePose.burst?1.25:.62):f.chase>0?.42:f.lightning?.9:f.castPose?.75:f.substitute>0?.6:f.dash>0?.45:f.attack&&f.attack.heavy?.5:f.buff?.5:0;f.glow+=(want-f.glow)*Math.min(1,dt*(want>f.glow?14:4));if(f.aura)f.aura.update(time,f.glow);if(f.glow>.35&&!paused&&random()<f.glow*.6&&nearView(f.root.position,45))fx.sparks.emit(f.root.position.clone().add(new T.Vector3((random()-.5)*.9,-.4,(random()-.5)*.9)),f.hero.aura,1,.6,3.2,.5,.1);});
  post.boost+=((player.ultimatePose?(player.ultimatePose.burst?.8:.08):player.chase>0?.6:0)-post.boost)*Math.min(1,dt*5);
@@ -372,14 +372,14 @@ function simulate(dt){
 // The last blow still carries: the loser flies, lands and stays down while the winner finishes the strike.
 function aftermath(f,dt){const p=f.root.position;f.moveSpeed=0;f.vault=null;if(f.flash>0&&(f.flash-=dt)<=0)f.cloth.emissive.setHex(0);if(f.wallRun)leaveWall(f,3,1);if(f.attack&&(f.attack.age+=dt)>.7)f.attack=null;if(f.hp<=0&&f.kb.length()>1){moveXZ(f,f.kb.x*dt,f.kb.z*dt);f.kb.multiplyScalar(Math.exp(-dt*2.4));}
  f.vy-=26*dt;const was=p.y;p.y+=f.vy*dt;const floor=floorAt(new T.Vector3(p.x,Math.max(was,p.y),p.z));if(p.y<=floor&&f.vy<=0){if(!f.ground&&f.vy<-5)fx.dust(p,1.3);p.y=floor;f.vy=0;f.ground=true;}else f.ground=false;settle(f,dt);}
-let slow=0,quality=1;
+let slow=0,quality=1,shadowBeat=false;
 // If a device cannot hold about 40 frames a second, trade resolution for speed, a step at a time.
 function adapt(dt){if(!started||paused||document.hidden||dt>.14){slow=0;return;}slow=dt>.026?slow+dt:Math.max(0,slow-dt*2);if(slow>1.6&&quality>.55){slow=0;quality*=.82;const pr=Math.min(devicePixelRatio,1.75)*quality;renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);post.setSize(innerWidth,innerHeight,pr);}}
 function frame(now){
  requestAnimationFrame(frame);const elapsed=Math.min(Math.max(0,(now-previous)/1000),.15);previous=now;adapt(elapsed);
  if(started&&!ended)pollGamepad();
  if(!paused){if(started){slowmo=Math.max(0,slowmo-elapsed);const flow=elapsed*(slowmo>0&&!reducedMotion?.28:1),steps=Math.max(1,Math.ceil(flow/.0167));for(let i=0;i<steps;i++)simulate(flow/steps);}else{time+=elapsed;liveWorld(elapsed);player.angle=Math.PI-.38;player.root.quaternion.setFromAxisAngle(yAxis,player.angle);art.animate(player,time,elapsed);}}
- audioBus.update(elapsed,{playing:started&&!ended,paused,speed:player.moveSpeed,grounded:player.ground});updateCamera(elapsed);if(started)updateHUD();updateAnimeLayer(elapsed);post.update(elapsed);post.render();
+ if(quality<.8){const s=renderer.shadowMap;s.autoUpdate=false;if(shadowBeat=!shadowBeat)s.needsUpdate=true;}audioBus.update(elapsed,{playing:started&&!ended,paused,speed:player.moveSpeed,grounded:player.ground});updateCamera(elapsed);if(started)updateHUD();updateAnimeLayer(elapsed);post.update(elapsed);post.render();
 }
 requestAnimationFrame(frame);
 // Deterministic test access is opt-in; absent in regular sessions.

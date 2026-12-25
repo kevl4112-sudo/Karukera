@@ -2,7 +2,7 @@
 
 Original Caribbean anime action **browser prototype**, inspired by the movement and combat rhythm of the supplied reference clip. It runs without Unreal installation and remains separate from the UE5 source project at `/workspace/Karukera`.
 
-Open the existing private play URL and choose **PLAY — ISLAND CLASH**. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, gamepad sticks and touch dragging.
+Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty fighters, then start. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, gamepad sticks and touch dragging.
 
 | Action | Keyboard / mouse | Standard gamepad |
 | --- | --- | --- |
@@ -14,15 +14,27 @@ Open the existing private play URL and choose **PLAY — ISLAND CLASH**. Click t
 | Guard / timed parry | Q | LB |
 | Dodge | Ctrl | B |
 | Lock target | Tab | R3 |
+| Next / previous target (4V4) | X or wheel / Z | Flick right stick while locked |
+| Call your spirit | 6 | Back |
 | Four powers | 1 / 2 / 3 / 4 | D-pad up / right / down / left |
 | 3D aerial pursuit | E | RT |
 | Dorlis escape | F | LT |
-| Cœur des Îles ultimate | 5 | RB |
-| Outfit / restart / sound / pause | C / R / M / P | Pause via Menu |
+| Ultimate | 5 | RB |
+| Switch fighter / restart (1V1 only) / sound / pause | C / R / M / P | Pause via Menu |
 
-Start with **Tab → E → K → J**: acquire the rival, close the gap, launch, then follow up in the air. Use **F** when hit to escape. The ultimate begins half-charged in training; build it through combat, then press **5**. Light input can queue once near the end of recovery. Use **2** for Manman Dlo healing. Guard faces forward, and a well-timed guard can parry. Two escape charges regenerate individually.
+Start with **Tab → E → K → J**: lock on, close the gap, launch, then follow up in the air. Use **F** when hit to escape. Two escape charges regenerate individually.
 
-## Playable heroes (concept-sheet pass)
+## Modes, arenas and the twenty fighters
+
+- **1V1** is a duel to one K.O. **4V4** puts you and three AI comrades against four AI rivals: first team to 10 K.O., or the best score after 5 minutes. Fallen fighters return after 5 seconds.
+- **Morne des Esprits** is the village and highlands. **Le Grand Cirque** is a 200 m wide vertical arena: a 48 m central rock with a shrine and waterfalls, a lagoon, a terraced town, giant trees, a wreck, a sea fort, an aqueduct, bridges, ziplines, updrafts and spring leaves. Both arenas work in both modes.
+- **Twenty fighters** (`dist/art/roster.js`), each with four techniques, a summoned spirit and an ultimate. The sixteen new ones share tailored base bodies that are repainted, with their own heads, hair and gear built in `dist/art/forge.js`.
+- **Techniques** (`dist/systems/techniques.js`, looks in `dist/art/rites.js`): shots, waves, sky strikes, fields, twisters, bindings, wards, pulls, doubles, blinks, heals and boosts. **Spirits** (`dist/art/summons.js`) hunt the nearest foe for 14 seconds.
+- **AI** (`dist/systems/brain.js`): spreads over targets, leaps and wall-runs to reach them, guards, dodges, casts, summons and uses ultimates.
+- **Camera:** when locked on, it tilts up at rivals above you and down at rivals below.
+- **Endurance:** a wall run costs about 2 stamina a second, so a full breath lasts over half a minute.
+
+## The four original heroes (concept-sheet pass)
 
 Four original fighters modelled directly from the project's concept sheets: each front and back drawing is baked into a skinned mesh that wears the original artwork as its texture (`dist/art/models`, `dist/art/sculpted.js`, bake tools in `tools/sculpt`). They have their own fighting stances, trailing-arm run, strikes, casts and springy hair and cloth. The older hand-built bodies in `dist/art/heroes.js` remain as the fallback when the models cannot load.
 
@@ -67,4 +79,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **71 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
+`node tests/gameplay.cjs` passes **89 gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
