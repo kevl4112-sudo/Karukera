@@ -1,0 +1,42 @@
+/* SIKLÒN input: keyboard, up to two controllers and the touch screen all end up as the same command for one of the two teams.
+   Menus get arrows, ok and back from whatever is in somebody's hands. */
+(function(global){
+'use strict';
+const KEYS={KeyJ:'attack',KeyK:'blade',Space:'jump',KeyF:'vanish',KeyQ:'s0',KeyE:'s1',KeyX:'w0',KeyC:'w1',Tab:'w0',KeyR:'awaken',Digit1:'t0',Digit2:'t1',Digit3:'t2',Digit4:'t3',Digit5:'ult',KeyV:'dash'},
+ // the second one at the same keyboard: arrows and the number block
+ KEYS2={Numpad1:'attack',Numpad2:'blade',Numpad0:'jump',Numpad5:'vanish',Numpad4:'s0',Numpad6:'s1',Numpad7:'w0',Numpad9:'w1',Numpad8:'awaken',NumpadEnter:'ult',NumpadAdd:'dash'},
+ PAD={0:'jump',1:'attack',2:'blade',4:'s0',5:'s1',6:'vanish',11:'awaken',12:'t0',15:'t1',13:'t2',14:'t3'};
+global.SiklonInput=function(G){
+ const doc=document,down=new Set(),none=()=>({x:0,y:0,guard:false,energy:0,press:[]}),kb=none(),kb2=none(),touch=none(),pads=[],api={two:false,device:'keys',pads,touch,KEYS,frame,feed,label,name,rumble,clear,press,menuOn:()=>true,mash:[0,0]};let layout=null,rep={k:'',t:0};
+ try{navigator.keyboard&&navigator.keyboard.getLayoutMap&&navigator.keyboard.getLayoutMap().then(m=>{layout=m;if(G.hud)G.hud.labels();}).catch(()=>{});}catch{}
+ function label(code){const l=layout&&layout.get(code);if(l)return l.toUpperCase();return code.replace(/^Key|^Digit/,'').replace('Space','SPACE');}
+ function setDevice(d){if(api.device===d)return;api.device=d;doc.body.dataset.device=d;if(G.hud)G.hud.labels();}
+ // what the button that does this is called on the thing being held
+ function name(act,side=0){const d=api.two&&side===1?(pads.length>1||pads[0]?'pad':'keys2'):api.device;if(d==='pad'){const n=global.KarukeraPad?global.KarukeraPad.NAMES[(pads[0]&&pads[0].kind)||'xbox']:{};if(act==='energy')return n.y||'Y';if(act==='guard')return n.rt||'RT';if(act==='w0')return 'R ◂';if(act==='w1')return 'R ▸';if(act==='awaken')return 'R ▴';if(act==='pause')return n.menu||'≡';if(act==='move')return 'L';if(act==='dash')return (n.y||'Y')+' '+(n.a||'A');if(act==='ult')return (n.y||'Y')+(n.y||'Y')+' '+(n.b||'B');const i=Object.keys(PAD).find(k=>PAD[k]===act);return {0:n.a,1:n.b,2:n.x,4:n.lb,5:n.rb,6:n.lt,12:'▴',15:'▸',13:'▾',14:'◂'}[i]||'';}
+  if(d==='touch')return {attack:'KOU',blade:'LAM',energy:'SOUF',jump:'SO',guard:'GAD',vanish:'DISPARÈT',awaken:'LÉVÉ',ult:'SIKLÒN',move:'left thumb',s0:'portrait',w0:'hold a portrait',t0:'the four pictures',dash:'SOUF SO'}[act]||'';
+  if(d==='keys2'){if(act==='energy')return 'N3';if(act==='guard')return 'N.';if(act==='move')return '↑←↓→';const c=Object.keys(KEYS2).find(k=>KEYS2[k]===act);return c?c.replace('Numpad','N').replace('NEnter','N↵').replace('NAdd','N+'):'';}
+  if(act==='energy')return label('KeyL');if(act==='guard')return 'SHIFT';if(act==='pause')return 'ESC';if(act==='move')return ['KeyW','KeyA','KeyS','KeyD'].map(label).join('');const c=Object.keys(KEYS).find(k=>KEYS[k]===act);return c?label(c):'';}
+ function press(src,act){src.press.push(act);}
+ const typing=e=>e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'');
+ global.addEventListener('keydown',e=>{if(typing(e)||e.metaKey||e.ctrlKey&&e.code!=='ControlLeft')return;if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)||e.code.startsWith('Numpad'))e.preventDefault&&e.preventDefault();if(e.repeat||down.has(e.code))return;down.add(e.code);setDevice('keys');
+  if(G.playing()){if(e.code==='Escape'||e.code==='KeyP'){G.pause();return;}if(KEYS[e.code])press(kb,KEYS[e.code]);else if(e.code==='KeyL')press(kb,'energy');else if(KEYS2[e.code])press(kb2,KEYS2[e.code]);else if(e.code==='Numpad3')press(kb2,'energy');
+   if((kb.guardOn=down.has('ShiftLeft')||down.has('ShiftRight')||down.has('KeyI'))&&/^(Key[WASD]|Arrow)/.test(e.code)&&(!api.two||!e.code.startsWith('Arrow')))press(kb,'step');if(api.two&&down.has('NumpadDecimal')&&e.code.startsWith('Arrow'))press(kb2,'step');if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ')G.any&&G.any();}
+  else{const m={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'ok',Space:'ok',KeyJ:'ok',Escape:'back',KeyP:'back',Backspace:'back',KeyK:'back',Tab:'tab'}[e.code];if(m){e.preventDefault&&e.preventDefault();G.menu(m);}}});
+ global.addEventListener('keyup',e=>down.delete(e.code));global.addEventListener('blur',()=>{down.clear();G.away&&G.away();});
+ global.addEventListener('mousemove',()=>{if(api.device==='pad'&&!G.playing())setDevice('keys');});global.addEventListener('touchstart',()=>setDevice('touch'),{passive:true});
+ function clear(){down.clear();for(const s of [kb,kb2,touch,...pads])Object.assign(s,{press:[],energy:0,x:0,y:0,guard:false});}
+ // ---------- controllers
+ function readPads(dt){let list=[];try{list=Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(p=>p&&p.connected&&(p.mapping==='standard'||p.buttons.length>9));}catch{}
+  if(list.length!==pads.length){const lost=list.length<pads.length;pads.length=0;list.forEach(p=>pads.push(Object.assign(none(),{now:[],was:[],flick:false,step:false,kind:global.KarukeraPad?global.KarukeraPad.kindOf(p.id||''):'xbox'})));if(lost){setDevice('keys');if(G.playing())G.pause();}G.hud&&G.hud.labels();G.padsChanged&&G.padsChanged(list.length);}
+  list.forEach((p,i)=>{const s=pads[i],ax=p.axes||[];s.raw=p;for(let b=0;b<17;b++){s.was[b]=s.now[b];const q=p.buttons[b],v=q?typeof q==='number'?q:q.value||(q.pressed?1:0):0;s.now[b]=b===6||b===7?v>(s.was[b]?.25:.45):!!(q&&(q.pressed||v>.5));}const l=Math.hypot(ax[0]||0,ax[1]||0),k=l<.2?0:Math.min(1,(l-.2)/.7)/l;s.x=(ax[0]||0)*k;s.y=(ax[1]||0)*k;const hit=b=>s.now[b]&&!s.was[b],any=s.now.some((v,b)=>v&&!s.was[b]);if(any||l>.45)setDevice('pad');
+   if(G.playing()){for(const b in PAD)if(hit(b))press(s,PAD[b]);if(hit(3))press(s,'energy');s.guard=s.now[7];s.hold=s.now[3];const rx=ax[2]||0,ry=ax[3]||0,r=Math.hypot(rx,ry);if(r>.7&&!s.flick){s.flick=true;press(s,Math.abs(rx)>Math.abs(ry)?rx<0?'w0':'w1':ry<0?'awaken':'dash');}if(r<.35)s.flick=false;const m=Math.hypot(s.x,s.y);if(s.guard&&m>.7&&!s.step){s.step=true;press(s,'step');}if(m<.35)s.step=false;if(any)G.any&&G.any();if(hit(9)){G.pause();}}
+   else{const dx=s.now[15]?1:s.now[14]?-1:Math.abs(s.x)>.55&&Math.abs(s.x)>Math.abs(s.y)?Math.sign(s.x):0,dy=dx?0:s.now[13]?1:s.now[12]?-1:Math.abs(s.y)>.55?Math.sign(s.y):0,k2=dx+','+dy;if(!dx&&!dy)s.rep='';else if(s.rep!==k2){s.rep=k2;s.hold2=.34;G.menu(dx?dx>0?'right':'left':dy>0?'down':'up',i);}else if((s.hold2-=dt)<=0){s.hold2=.10;G.menu(dx?dx>0?'right':'left':dy>0?'down':'up',i);}if(hit(0))G.menu('ok',i);if(hit(1))G.menu('back',i);if(hit(9))G.menu('start',i);if(hit(4))G.menu('prev',i);if(hit(5))G.menu('next',i);if(hit(2)||hit(3))G.menu('tab',i);s.press.length=0;}});}
+ function rumble(side,power,ms){const s=api.two&&pads.length>1?pads[side]:api.two?side===1&&pads[0]:side===0&&pads[0];if(!s||!s.raw||api.device!=='pad'&&!api.two||G.still)return;try{const v=s.raw.vibrationActuator;if(v&&v.playEffect){const r=v.playEffect('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,power),weakMagnitude:Math.min(1,power*.7)});if(r&&r.catch)r.catch(()=>{});}}catch{}}
+ // ---------- once a frame
+ function frame(dt){readPads(dt);const k=c=>down.has(c)?1:0;kb.x=k('KeyD')-k('KeyA')+(api.two?0:k('ArrowRight')-k('ArrowLeft'));kb.y=k('KeyS')-k('KeyW')+(api.two?0:k('ArrowDown')-k('ArrowUp'));kb.guard=!!(k('ShiftLeft')||k('ShiftRight')||k('KeyI'));kb.hold=!!k('KeyL');kb2.x=k('ArrowRight')-k('ArrowLeft');kb2.y=k('ArrowDown')-k('ArrowUp');kb2.guard=!!k('NumpadDecimal');kb2.hold=!!k('Numpad3');
+  if(!G.playing()){rep.t-=dt;for(const s of [kb,kb2,touch])s.press.length=0;}for(const s of [kb,kb2,touch,...pads])s.energy=s.hold?s.energy+dt:0;}
+ const sources=id=>!api.two?id?[]:[kb,touch,...pads]:pads.length>1?id?[pads[1],kb2]:[kb,touch,pads[0]]:pads.length?id?[pads[0],kb2]:[kb,touch]:id?[kb2]:[kb,touch];
+ // the command of a team, turned so that up on the stick is away from the lens
+ function feed(t,yaw){const c=t.cmd;c.press.length=0;c.x=c.z=c.mag=0;c.guard=c.charge=false;let x=0,y=0;for(const s of sources(t.id)){if(Math.hypot(s.x,s.y)>Math.hypot(x,y)){x=s.x;y=s.y;}c.guard=c.guard||!!s.guard;c.charge=c.charge||s.energy>.2;for(const a of s.press)c.press.push(a);api.mash[t.id]+=s.press.length;s.press.length=0;}const m=Math.min(1,Math.hypot(x,y));if(m>.1){const l=Math.hypot(x,y),sx=x/l,sy=-y/l,s=Math.sin(yaw),k=Math.cos(yaw);c.x=-s*sy+k*sx;c.z=-k*sy-s*sx;c.mag=m;}}
+ return api;};
+})(window);

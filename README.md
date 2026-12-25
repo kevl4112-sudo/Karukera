@@ -1,5 +1,7 @@
 # KARUKERA — Island Clash
 
+> This repository holds two games. **KARUKERA** (`dist/index.html`) is described below. **SIKLÒN** (`dist/siklon.html`) is a duel for teams of three with the same fighters and its own rules: see [Docs/SIKLON.md](Docs/SIKLON.md).
+
 Original Caribbean anime action **browser prototype**, inspired by the movement and combat rhythm of the supplied reference clip. It runs without Unreal installation and remains separate from the UE5 source project at `/workspace/Karukera`.
 
 Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty-four fighters, then start. Click the game to capture the mouse. The explore option starts in Anse-aux-Bèts; the Morne des Esprits button goes to the rival. Use a modern browser with WebGL enabled. Pointer-lock alternatives include arrow-key camera rotation, a controller and touch dragging.

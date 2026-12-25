@@ -160,7 +160,7 @@ function idle(p,f,time,s){const i=stanceOf(f),b=Math.sin(time*2.2),g=Math.sin(ti
  if(i===3){p[C.L]+=Math.sin(time*1.3)*.05;p[C.L+1]+=Math.cos(time*1.3)*.05;p[C.R+1]+=Math.sin(time*1.3)*.04;}
  if(calm>0){tmp.set(RELAX);tmp[0]+=g*.03;tmp[1]+=b*.006;tmp[6]+=b*.03;tmp[5]+=g*.02;tmp[10]+=Math.sin(time*.5)*.35*sm(Math.sin(time*.23)*2);if(i===0){tmp.set([-.05,-.34,.27,FIST,1.2,.75,0],C.L);tmp.set([.08,-.38,.25,.6,1.2,.75,0],C.R);}if(i===2){tmp.set([-.04,-.12,.3,OPEN,1.5,.8,-.7],C.L);}mix(p,tmp,calm);}}
 function target(f,time,s){const p=s.want,speed=f.moveSpeed||0;
- if(f.hp<=0){p.set(f.ground?DOWN:LAUNCHED);s.k=f.ground?16:12;return p;}
+ if(f.hp<=0||f.downed>0){p.set(f.ground?DOWN:LAUNCHED);s.k=f.ground?16:12;return p;}
  idle(p,f,time,s);s.k=11;
  if((f.ground&&speed>.15)||(f.wallRun&&f.wallRun.speed>1.5)){const q=s.gait;gait(q,s,f);const w=s.move;for(let i=0;i<N;i++)p[i]=lerp(p[i],q[i],w);s.k=lerp(13,30,w);
   if(f.block){part(p,BLOCK,1,'L');part(p,BLOCK,1,'R');part(p,BLOCK,.8,'tor');}}
@@ -178,6 +178,7 @@ function target(f,time,s){const p=s.want,speed=f.moveSpeed||0;
  if(f.substitute>0){p.set(TUCK);s.k=40;}
  if(f.ultimatePose){const u=f.ultimatePose;if(s.ult!==u){s.ult=u;s.from.set(s.x);}play(p,ULT,u.age,s.from);if(u.age>.5&&u.age<.85||u.burst){const j=.008;p[0]+=Math.sin(time*71)*j;p[2]+=Math.sin(time*63)*j;}s.k=50;}
  if(f.victory&&f.ground&&!f.attack){p.set(WIN);p[C.R+1]+=Math.sin(time*5)*.03;s.k=9;}
+ if(f.pose&&A.POSES&&A.POSES[f.pose]){p.set(A.POSES[f.pose]);if(f.poseLive)p[1]+=Math.sin(time*31)*.006*f.poseLive,p[0]+=Math.sin(time*47)*.006*f.poseLive;else{p[6]+=Math.sin(time*2.2)*.02;p[1]+=Math.sin(time*2.2)*.005;}s.k=f.poseK||11;}
  {const r=Math.max((f.hurt||0)/.14,f.attack||f.castPose||f.dash>0?0:(f.reel||0)/.24);if(r>0){mix(p,HURT[f.hurtSide||0],sm(Math.min(1,r)));s.k=f.hurt>0?52:20;}}
  if(f.kbTime>0){p.set(FLUNG);p[38]+=Math.sin(time*12)*.1;s.k=40;}else if(f.tumble>0&&!f.ground){p.set(LAUNCHED);p[36]-=(.7-f.tumble)*1.2;s.k=22;}
  if(f.vault&&f.vault.zip){p.set(HANG);p[36]+=Math.sin(time*3)*.12;s.k=26;}else if(f.vault&&f.vault.leap&&!f.flip){p.set(FALL);s.k=20;}
@@ -192,7 +193,7 @@ function basis(m,u,w){a1.copy(u).normalize();a2.copy(w).addScaledVector(a1,-w.do
 function reach(upper,L1,L2,d,poleDir,knee){const D=clamp(d.length(),Math.abs(L1-L2)+.02,L1+L2-.002),th=Math.acos(clamp((D*D-L1*L1-L2*L2)/(2*L1*L2),-1,1)),z=knee?1:-1;
  v3.set(0,-(L1+L2*Math.cos(th)),z*L2*Math.sin(th));basis(m1,v3,a3.set(0,0,-z).clone());basis(m2,d,poleDir);m1.transpose();m2.multiply(m1);upper.setFromRotationMatrix(m2);return th;}
 const hipsQ=new T.Quaternion(),spQ=new T.Quaternion(),chQ=new T.Quaternion(),chestQ=new T.Quaternion(),frameQ=new T.Quaternion(),hipsP=new T.Vector3(),spineP=new T.Vector3(),chestP=new T.Vector3(),mid=new T.Vector3(),clQ=new T.Quaternion(),parQ=new T.Quaternion(),invQ=new T.Quaternion(),headQ=new T.Quaternion(),footQ=new T.Quaternion(),kneeQ=new T.Quaternion(),tAnkle=[new T.Vector3(),new T.Vector3()];
-function solve(f,p,s,dt){const b=f.bones,d=f.dims,grounded=(f.ground||f.wallRun)&&f.hp>0&&!f.flip;
+function solve(f,p,s,dt){const b=f.bones,d=f.dims,grounded=(f.ground||f.wallRun)&&f.hp>0&&!(f.downed>0)&&!f.flip;
  rot(hipsQ,p[3],p[4],p[5]);hipsP.set(p[0],d.hip+p[1],-p[2]);
  // where each ankle must be, then lower the pelvis until planted legs can reach
  for(let i=0;i<2;i++){const o=i?C.FR:C.FL;footQ.setFromEuler(E.set(-p[o+4],p[o+3],0,'YXZ'));v1.set(0,d.ankle,.12).applyQuaternion(footQ);tAnkle[i].set(p[o],Math.max(p[o+1],grounded?0:-9),-p[o+2]-.12).add(v1);}
@@ -221,6 +222,7 @@ function solve(f,p,s,dt){const b=f.bones,d=f.dims,grounded=(f.ground||f.wallRun)
  // helper joints take half the bend so elbows, knees, hips and shoulders keep their volume
  for(const [half,full] of f.halves)half.quaternion.copy(I).slerp(full.quaternion,.5);}
 const TIGHT=[1,1,1,1,1,1,1,1,1,.8,.8,.8,1.05,1.05,1.05,.9,.9,.9,.55,1.05,1.05,1.05,.9,.9,.9,.55,1.2,1.2,1.2,1.2,1.1,1.2,1.2,1.2,1.2,1.1,1,1,1,1];
+A.poseKit={P,GUARD,RELAX,FIST,OPEN};
 A.animateBody=function(f,time,dt){
  const s=f.sim||(f.sim={x:Float32Array.from(STANCES[stanceOf(f)]),v_:new Float32Array(N),want:new Float32Array(N),from:new Float32Array(N),gait:new Float32Array(N),lag:[0,0,0],drop:0,trail:1,k:11,phase:0,period:.5,v:0,fw:1,sd:0,turn:0,move:0,wall:0,hair:0,hv:0,hz:0,hzv:0,cl:0,cv:0,ox:f.root.position.x,oy:f.root.position.y,oz:f.root.position.z,a:f.angle});
  // travel relative to the chest
@@ -238,7 +240,7 @@ A.animateBody=function(f,time,dt){
  const R=f.bones.rig,c=1.08;let pitch=-x[36],roll=x[38],lift=x[39];
  if(f.flip){const q=f.flip;q.age+=dt;const t=clamp(q.age/q.dur,0,1);pitch=-q.dir*PI*2*(t*t*(3-2*t));roll=q.roll?Math.sin(t*PI)*q.roll:0;if(t>=1){f.flip=null;pitch=0;}}
  R.quaternion.setFromEuler(E.set(pitch,x[37],roll,'YXZ'));v1.set(0,c,0).applyQuaternion(R.quaternion);R.position.set(-v1.x,c-v1.y+lift-s.wall*.36,-v1.z);
- if(f.hp<=0&&f.ground){const lay=sm(Math.abs(pitch)/1.5);R.position.y=lerp(R.position.y,.17,lay);}
+ if((f.hp<=0||f.downed>0)&&f.ground){const lay=sm(Math.abs(pitch)/1.5);R.position.y=lerp(R.position.y,.17,lay);}
  if(f.reel>0)f.reel-=dt;
  dress(f,s,time,dt,x);if(f.arsenal)f.arsenal.update(f,time,dt);
 };
