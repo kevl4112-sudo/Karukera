@@ -2,13 +2,13 @@
 hairstyle or trinket. Every garment is a grid laid on the body it covers, so it fits each physique, has real thickness and its own texture.
 Conventions: angles around the body are 0 in front and grow towards side A; h is a height that keeps climbing over the shoulders after 1.62."""
 from garb import *
+from extras import *
 import body as _b
 I2=np.interp
 g=lambda *a:(lambda d:I2(np.abs(d),a[0],a[1]))        # a profile that is the same on both sides
-fn=lambda f:f if callable(f) else (lambda a:np.full(np.shape(a),float(f)))
+fn=lambda f:(lambda a:np.broadcast_to(np.asarray(f(a),float),np.shape(a))*1.) if callable(f) else (lambda a:np.full(np.shape(a),float(f)))
 LINE_M=[(0,.0700),(.012,.0745),(.030,.0800),(.050,.0790),(.066,.0700),(.0735,.0520),(.0790,.0250),(.0840,.0000),(.0880,-.0200),(.0925,-.0230),(.0965,.0000),(.1000,.0330),(.1160,.0400),(.1330,.0220),(.1420,-.0200),(.1600,-.0600),(.2200,-.0820),(.3142,-.0840)]
 LINE_F=[(0,.0700),(.014,.0745),(.032,.0775),(.050,.0745),(.064,.0650),(.0715,.0490),(.0770,.0250),(.0810,.0030),(.0845,-.0190),(.0880,-.0250),(.0920,-.0100),(.0975,.0150),(.1020,.0360),(.1160,.0400),(.1330,.0220),(.1420,-.0200),(.1600,-.0600),(.2200,-.0820),(.3142,-.0840)]
-def uvp3(paint): return lambda q:paint(q['u']*2-1,1-2*q['v'],q)     # prints drawn in -1..1 coordinates, v up
 def both_ink(o,d,q,col,dark): return mix(mix(o,dark,aaw(d-.0022,q)),col,aaw(d,q))
 def bolt(x,y,w=1.,h=1.): return poly_sd(x/w,y/h,[(.16,1.),(-.42,-.06),(-.06,-.02),(-.30,-1.),(.44,.20),(.06,.14),(.46,1.)])*min(w,h)
 def scales(base,line,sz=.030,w=.0011,fill_=None,fade=None):
@@ -34,7 +34,7 @@ def flames(base,hi,top=None,at=.45,k=1.,seed=0,amp=1.,swirl=True):
 def ghost(q,cx,cy,k,col,eye,flip=1):
     """the spirit flame with two eyes, as a signed mask"""
     x,y=(q['x']-cx)/k*flip,(cy-q['t'])/k if 1 else 0;b=poly_sd(x,y,[(0,-1.05),(-.34,-.78),(-.52,-.35),(-.40,.02),(-.14,.30),(-.10,.62),(-.30,1.05),(.12,.86),(.30,.48),(.24,.14),(.44,.22),(.50,.46),(.62,.05),(.54,-.40),(.30,-.80)],70)*k;e=np.minimum(poly_sd(x,y,[(-.32,-.28),(-.10,-.44),(-.13,-.56),(-.28,-.50)]),poly_sd(x,y,[(.32,-.28),(.10,-.44),(.13,-.56),(.28,-.50)]))*k;return b,e
-class Suit(Garb):
+class Suit(Extras,Garb):
     def __init__(s,skin,hair=0x1f191c,iris=0x6b3f1f,vis=None,face=None,browc=None,line=None,**fig):
         f=_b.Fig(skin,**dict(dict(head=1.10),**fig));super().__init__(f);s.skin=skin;s.hair=hair;f.K=s;s.fem=f.fem;s.T=T=f.t_all;s.Ar=f.arm['A'];s.Lg=f.leg['A'];J=s.J;s.bank={};s.hh=f.hs*V(s.slim,1,1);s.hc=f.hc
         def stub(P,q,k,to): t=(P-J['shoulder'+q])@(f.u*[k,1,1]);return np.maximum(f.arm[q](P),t-to)
@@ -86,7 +86,9 @@ class Suit(Garb):
             t=(P-s.J['shoulderA'])@s.hu;r=P-s.J['shoulderA']-s.hu*t[:,None];a=np.arctan2(r@s.hb,r@s.hf);w=.05;m=0 if s.fem else 1
             L(stroke(t,a*w,[(.060,-.055),(.135,.012),(.190,.075)],.0015,.0003),.55*m);L(stroke(t,a*w,[(.060,.150),(.130,.112),(.190,.078)],.0015,.0003),.55*m);L(stroke(t,a*w,[(.170,-.045),(.270,-.040),(.370,-.030)],.0012,.0002),.45*m);L(stroke(t,a*w,[(.415,-.020),(.418,.018)],.0011,.0002),.5);L(stroke(t,a*w,[(.440,.040),(.530,.052),(.640,.040)],.0011,.0002),.35*m)
         if part=='leg': K=s.J['kneeA'];L(stroke(x-K[0],y,[(-.028,K[1]+.030),(-.018,K[1]+.046),(.012,K[1]+.048)],.0014,.0003),.6*fr);L(stroke(x-K[0],y,[(-.024,K[1]-.030),(0,K[1]-.042),(.026,K[1]-.028)],.0014,.0003),.6*fr)
-        if s.ink_: o=s.ink_(q,o,part)
+        if s.ink_:
+            o=s.ink_(q,o,part)
+            if isinstance(o,tuple): return dict(rgb=o[0],mat=np.where(o[1]>.25,5,0))
         return dict(rgb=o)
     ink_=None      # tattoos and body paint: f(q,rgb,part)
     def bust(s,lo=1.10,hi=1.785,nu=36,nv=24,sdf=None):
@@ -98,7 +100,7 @@ class Suit(Garb):
     def arms(s,q='AB',t0=-.045,t1=.80,nu=18,nv=22):
         am=s.fig.am
         def f():
-            ts=np.linspace(t0,t1,nv);P,D=s.shoulder(s.Ua,ts,nu,0.);P[:,-1]=P[:,0];return s.surf(P,lambda q_:s.anat(q_,'arm'),s.armw(),D,'skin',wrap=True,name='arm',N=s.sdfn(s.Ua,P),dens=.85,ink=.8)
+            ts=np.linspace(t0,t1,nv);P,D=s.shoulder(s.Ua,ts,nu,0.);c=s.J['shoulderA']+s.hu*t0;R=P[0]-c;P=np.concatenate([[c-s.hu*.052*am+R*.10,c-s.hu*.040*am+R*.55,c-s.hu*.018*am+R*.86],P]) if t0<0 else P;D=np.concatenate([D[:1]*.1-s.hu,D[:1]*.6-s.hu,D[:1]-s.hu*.4,D]) if t0<0 else D;P[:,-1]=P[:,0];return s.surf(P,lambda q_:s.anat(q_,'arm'),s.armw(),D,'skin',wrap=True,name='arm',N=s.sdfn(s.Ua,P),dens=.85,ink=.8)
         return s.on(q,f)
     def shoulder(s,sdf,ts,nu,off):
         """rings around the arm that sink into the chest instead of running across it"""
@@ -179,7 +181,7 @@ class Suit(Garb):
         th_=np.repeat(t0[None],nv,0) if gap is None else c+np.pi+U[None]*(np.pi-fn(gap)(h[:,:1] if np.ndim(h) else h))
         fo=fold*np.sin(th_*5+h*9+seed)*ss(1.66,1.5,h)+fold*.6*np.sin(th_*11+h*23+seed*2)*ss(1.60,1.45,h);P,D=s.tor(th_,h,off+fo,sdf);wrap=gap is None
         if wrap: P[:,-1]=P[:,0]
-        return s.sheet(P,thick,paint if callable(paint) else fab(paint),(s.fig.torso if W is None else W),D,mat,name=name,wrap=wrap,inner=(not wrap) if inner is None else inner,dens=dens,low=low,**k)
+        return s.sheet(P,thick,paint if callable(paint) else fab(paint),(s.fig.torso if W is None else W),D,mat,name=name,wrap=wrap,fine=True,inner=(not wrap) if inner is None else inner,dens=dens,low=low,**k)
     def strip(s,pts,w,paint,off=.020,thick=.006,W=None,n=14,mat='cloth',name='strapline',sdf=None,nw=3,low=2,**k):
         """a band laid on the torso through points (angle, h)"""
         c=curve([(a,h,0) for a,h in pts],n)[:,:2];e=c*[.17,1];d=norm(np.gradient(e,axis=0));m=np.stack([-d[:,1],d[:,0]],1);x=np.linspace(-1,1,nw);w=np.broadcast_to(w,(n+1,));Q=e[:,None]+m[:,None]*(x[None,:]*w[:,None])[...,None];P,D=s.tor(Q[...,0]/.17,Q[...,1],off,sdf or s.T);return s.sheet(P,thick,paint if callable(paint) else fab(paint,folds=0),(s.fig.torso if W is None else W),D,mat,name=name,inner=False,dens=k.pop('dens',.9),low=low,**k)
@@ -236,9 +238,9 @@ class Suit(Garb):
         def pt(q_): k=q_['t']*34+.5*np.sin(q_['u']*2*np.pi);o=fill(len(k),col)*(1.05-.12*tri(k*.5+.25))[:,None];return dict(rgb=mix(o,mul(col,line),tri(k)<.16))
         def f(): P,D=s.arm(s.Ar,np.linspace(t0,t1,n),nu,(off+.0018*np.abs(np.sin(np.arange(n)*1.7)))[:,None]);P[:,-1]=P[:,0];s.surf(P,pt,s.armw(),D,wrap=True,name='handwrap',dens=.8)
         s.on(q,f);return s
-    def mitts(s,col=None,q='AB'):
+    def mitts(s,col=None,q='AB',skin=None):
         """bare hands, or fingerless gloves"""
-        if col is None: s.on(q,s.hands,s.flesh)
+        if col is None: s.on(q,s.hands,skin or s.flesh)
         else: s.on(q,s.hands,s.flesh,glove=col if callable(col) else fab(col,trim=mul(col,1.5),tw=.004,folds=.5,mat=2))
         return s
     def aplate(s,c,w,ta,tb,off,nu,nv,thick,paint,W,sdf=None,rho=None,ridge=0.,q='AB',**k):
@@ -307,6 +309,12 @@ class Suit(Garb):
         """skirts: each side follows its own thigh, the middle takes half of both"""
         def f(P): t=ss(y1,y1-l,P[:,1]);x=ss(-.12,.12,P[:,0]);o=np.zeros((len(P),len(BONES)));o[:,IX['hips']]=1-t;o[:,IX['flapA']]=t*x;o[:,IX['flapB']]=t*(1-x);return o
         return f
+    def robew(s,y1=1.24,l=.12):
+        """long robes: thighs carry the sides, the tail bones carry the back"""
+        f0=s.flapw(y1,l)
+        def f(P):
+            o=f0(P);z=ss(.02,.12,P[:,2])*ss(.20,.06,np.abs(P[:,0]));t=ss(y1,y1-l,P[:,1]);b=np.zeros_like(o);q=ss(.95,.70,P[:,1]);b[:,IX['hips']]=1-t;b[:,IX['cape0']]=t*(1-q);b[:,IX['cape1']]=t*q;return o*(1-z)[:,None]+b*z[:,None]
+        return f
     def tailbone(s,y=1.215): s.place['cape0']=('hips',V(0,y,s.rz-.01));s.place['cape1']=('cape0',V(0,y-.375,s.rz+.035));return s
     def panel(s,paint,a=0.,w=.09,y1=1.225,y0=.60,out=.006,flare=.06,point=0.,wave=.006,ragged=0.,thick=.009,lining=None,W=None,nu=10,nv=13,seed=0,taper=0.,fringe=None,low=3,curl=6.,name='panel',**k):
         """a cloth hung from the belt at angle a. point>0 makes a tip, <0 a swallow tail"""
@@ -326,7 +334,7 @@ class Suit(Garb):
         Vv=np.linspace(0,1,nv)[:,None];y=y1+(Y0[None]-y1)*Vv;kk=np.maximum((y1-y)/.5,0);f_=fold*np.sin(t*n+.6*np.sin(kk*4)+seed)*ss(.04,.5,kk)+fold*.4*np.sin(t*n*2.2+2+seed)*ss(.2,.9,kk);P=s.E(np.repeat(t[None],nv,0),out+(flare*kk**pw)*.17+f_,y)
         if full: P[:,-1]=P[:,0]
         if fringe is not None: s.fringe(P[-1],fringe,(s.flapw(y1) if W is None else W))
-        return s.sheet(P,thick,paint,(s.flapw(y1) if W is None else W),P-V(0,0,.006)-np.stack([0*y,y,0*y],-1),name=name,lining=lining,ldens=ldens,wrap=full,**k)
+        return s.sheet(P,thick,paint,(s.flapw(y1) if W is None else W),P-V(0,0,.006)-np.stack([0*y,y,0*y],-1),name=name,lining=lining,ldens=ldens,wrap=full,**dict(dict(fine=fold>.012),**k))
     def pouch(s,a,y=1.18,w=.036,h=.044,d=.022,col=0x5a4636,trim=None,W=None,c=None,out=.012,stud=0xc9b48a,q=None,yaw=None):
         """a little box with a folded lid and a stud"""
         yaw=a if yaw is None else yaw;p=s.rim(a,y,d+out) if c is None else np.array(c,float);R=rot(0,-yaw,0);n=R@V(0,0,-1);w_=W if W is not None else s.hipw(1.2);tr=mul(col,1.5) if trim is None else trim;pt=fab(col,folds=0,stitch=False,mat=2,over=lambda q_,o:mix(o,mul(col,.55),aaw(np.abs(np.abs(q_['P']@(R@V(1,0,0))-p@(R@V(1,0,0)))-w*.72)-.0012,q_)))
@@ -346,7 +354,7 @@ class Suit(Garb):
         r1=np.hypot(rr[:,0],rr[:,2]-.010);r1=nd.gaussian_filter1d(np.maximum(r1,nd.maximum_filter1d(r1,5)*.97),1.6,mode='nearest')
         for v in np.linspace(0,1,nv-1)[1:]:
             y=mid+(Y0-mid)*v;t=c+U*sp(y);kk=np.clip((mid-y)/1.0,0,2);f_=fold*(np.sin(t*n+1.2*np.sin(kk*3)+seed)*ss(0,.35,kk)+.45*np.sin(t*n*2.1+seed*2)*ss(.1,.6,kk));r=r1*(1+flare*kk**.85)+f_+out*kk;rows.append(np.stack([np.sin(t)*r,y,.010-np.cos(t)*r],1))
-        P=np.array(rows);return s.sheet(P,thick,paint,(s.capew() if W is None else W),P-V(0,1.5,.01)*[0,1,1]*[1,0,1]-np.stack([0*P[...,0],np.minimum(P[...,1],1.55),0*P[...,0]],-1),name=name,lining=lining,ldens=k.pop('ldens',.4),**k)
+        P=np.array(rows);return s.sheet(P,thick,paint,(s.capew() if W is None else W),P-V(0,1.5,.01)*[0,1,1]*[1,0,1]-np.stack([0*P[...,0],np.minimum(P[...,1],1.55),0*P[...,0]],-1),name=name,lining=lining,ldens=k.pop('ldens',.4),**dict(dict(fine=True),**k))
     def capew(s,y0=1.66,y1=1.05):
         g_=s.fig.capew(y0,y1);T=s.fig.torso;arm=s.fig.armw
         def f(P): # the front edges stay with the chest, the shoulders lift their share of the cloth
@@ -413,21 +421,21 @@ class Suit(Garb):
     def headw(s,**b): return s.w1(**(b or dict(head=1)))
     def hd(s,x,y,z): return s.hc+V(x,y,z)*s.hh         # head units -> model
     def hairp(s,col=None,rows=0,tip=None,hi=2.0,spec=.42):
-        col=s.hair if col is None else col
+        col=s.hair if col is None else col;lt=C(col).mean()>.5;dk=.74 if lt else .42
         def f(q):
             u,v=q['u'],q['v'];a=u*(rows or 3);k=tri(a+.5);o=fill(len(k),col)
-            if rows: o=mix(o,mul(col,.42),k<.20);o=mix(o,mul(col,hi),(np.abs(v-.58)<.030+.075*tri(a*2+.2)*(k>.25))&(k>.24));o=mix(o,mul(s.skin,.55),(k<.16)*ss(.30,.02,v)*.8)
+            if rows: o=mix(o,mul(col,dk),k<.20);o=mix(o,mul(col,hi),(np.abs(v-.58)<.030+.075*tri(a*2+.2)*(k>.25))&(k>.24));o=mix(o,mul(s.skin,.55),(k<.16)*ss(.30,.02,v)*.8)
             else: # fine strands, a bright ring with combed edges, darker roots
                 o=o*(.80+.20*ss(0,.12,v))[:,None];o=mix(o,mul(col,.58),(tri(u*5+.10*np.sin(v*6))<.13)*ss(.03,.15,v));o=mix(o,mul(col,.72),(tri(u*9+.2*np.sin(v*9))<.10)*ss(.35,.6,v));w=.022+.085*tri(u*4+.3)**1.5;o=mix(o,mul(col,hi),np.abs(v-.27-.03*np.sin(u*6.28))<w);o=mix(o,mul(col,1+(hi-1)*.45),np.abs(v-.62)<w*.6)
             if tip is not None: o=mix(o,tip,ss(.55,.95,q['v']))
-            return dict(rgb=o,spec=spec+.25*np.sin(a*np.pi*2),ink=.9)
+            return dict(rgb=o,spec=spec+.25*np.sin(a*np.pi*2),ink=.9,ao=.35 if lt else 1.)
         return f
     def locp(s,col=None,tip=None,root=None,ts=(.72,1.)):
-        col=s.hair if col is None else col
+        col=s.hair if col is None else col;lt=C(col).mean()>.5
         def f(q):
             o=fill(len(q['u']),col)
             if tip is not None: o=mix(o,tip,ss(ts[0],ts[1],q['v']))
-            b=o.copy();z=tri(q['v']*q['Lv']/.026+q['u']);o=o*np.where(z<.16,.48,1)[:,None];o=mix(o,np.clip(b*1.75+.02,0,1),(tri(q['u']*4+q['v']*q['Lv']/.05)<.12)&(z>.3));return dict(rgb=o,spec=.16+.22*(z-.5))
+            b=o.copy();z=tri(q['v']*q['Lv']/.026+q['u']);o=o*np.where(z<.16,.76 if lt else .48,1)[:,None];o=mix(o,np.clip(b*1.75+.02,0,1),(tri(q['u']*4+q['v']*q['Lv']/.05)<.12)&(z>.3));return dict(rgb=o,spec=.16+.22*(z-.5),ao=.35 if lt else 1.)
         return f
     def crown(s,knot=(0,.118,.075),rows=22,paint=None,off=.010,depth=.0045,line=None,nv=9): return s.cap(s.vis,line or s.line,knot,rows,paint or s.hairp(rows=rows),off,depth,nv)
     def scalp(s,rows=0,off=.008,paint=None,line=None,depth=.0,knot=(0,.150,.020)): return s.cap(s.vis,line or s.line,knot,rows or 12,paint or s.hairp(rows=rows),off,depth,8)

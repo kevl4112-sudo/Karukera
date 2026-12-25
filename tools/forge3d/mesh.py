@@ -63,14 +63,14 @@ class Forge3:
         w=W(P.reshape(-1,3)) if callable(W) else np.repeat(W[None],P.shape[0]*P.shape[1],0) if np.ndim(W)==1 else W
         s.parts.append(dict(P=P,N=N,W=w,uv=uv,cid=cid,flip=flip,low=low,name=name));return s.parts[-1]
     # ---- cloth and metal: outside, inside and a rolled edge between them
-    def sheet(s,P,thick,paint,W,out,mat='cloth',lining=None,lmat=None,dens=1.,ldens=.45,name='',wrap=False,low=3,ink=1.,roll=1.,seam=0.,inner=True):
+    def sheet(s,P,thick,paint,W,out,mat='cloth',lining=None,lmat=None,dens=1.,ldens=.45,name='',wrap=False,low=3,ink=1.,roll=1.,seam=0.,inner=True,fine=False):
         P=np.asarray(P,float);N=gnormal(P,wrap);o=(P-np.asarray(out,float)) if np.ndim(out)<3 else out
         if (N*o).sum()<0: N=-N
         t=np.broadcast_to(np.asarray(thick,float),P.shape[:2])[...,None]*.5;w=W(P.reshape(-1,3)) if callable(W) else W
         if np.ndim(w)==1: w=np.repeat(w[None],P.shape[0]*P.shape[1],0)
         a=s.surf(P+N*t,paint,w,N,mat,dens,name,wrap,ink=ink,low=low,N=N)
         if inner: # the hidden side makes do with every second row and column
-            J,I=P.shape[:2];half=lambda n:np.unique(np.round(np.linspace(0,n-1,max(2,(n-1+1)//2+1))).astype(int));jj,ii=half(J),half(I);Q=(P-N*t*1.45)[jj][:,ii];wq=w.reshape(J,I,-1)[jj][:,ii].reshape(len(jj)*len(ii),-1);s.surf(Q,lining or paint,wq,-N[jj][:,ii],lmat or mat,ldens,name+'/in',wrap,ink=ink,low=low,N=-N[jj][:,ii])
+            J,I=P.shape[:2];half=lambda n:np.arange(n) if fine else np.unique(np.round(np.linspace(0,n-1,max(2,(n-1+1)//2+1))).astype(int));jj,ii=half(J),half(I);Q=(P-N*t*1.45)[jj][:,ii];wq=w.reshape(J,I,-1)[jj][:,ii].reshape(len(jj)*len(ii),-1);s.surf(Q,lining or paint,wq,-N[jj][:,ii],lmat or mat,ldens,name+'/in',wrap,ink=ink,low=low,N=-N[jj][:,ii])
         J,I=P.shape[:2];w=w.reshape(J,I,-1);uv=a['uv'];edges=[]
         if wrap: edges=[[(0,i) for i in range(I)],[(J-1,i) for i in range(I-1,-1,-1)]]
         else: edges=[[(0,i) for i in range(I)]+[(j,I-1) for j in range(1,J)]+[(J-1,i) for i in range(I-2,-1,-1)]+[(j,0) for j in range(J-2,-1,-1)]]
@@ -163,6 +163,7 @@ class Forge3:
             for r,wt in ((.018,.40),(.045,.35),(.10,.25)): d,_=tree.query(P+N*r,workers=1,distance_upper_bound=r);ao+=wt*np.clip((r-np.minimum(d,r))/r,0,1)
             ao=cv2.GaussianBlur(ao.reshape(sub[::st,::st].shape).astype(F),(0,0),1.2);ao=cv2.resize(ao,(W,H),interpolation=cv2.INTER_LINEAR).ravel() if st>1 else ao.ravel();q['ao']=ao
             r=c['paint'](q) if c['paint'] else fill(H*W,0x808080);r=r if isinstance(r,dict) else dict(rgb=r);col=r['rgb'];gl=(r.get('mat',np.full(H*W,c['mat']))==5)
+            ao=ao*r.get('ao',1.)
             # contact shadows: a clear step, warm on skin, blue on everything else
             sk=(r.get('mat',np.full(H*W,c['mat']))==0);tint=np.where(sk[:,None],[.80,.60,.56],[.66,.62,.78]);deep=np.where(sk[:,None],[.60,.38,.36],[.40,.36,.52]);a1=ss(.20,.34,ao)*(~gl);a2=ss(.46,.66,ao)*(~gl);col=col*(1+(tint-1)*a1[:,None]);col=col*(1+(deep/tint-1)*a2[:,None])
             M=np.stack([np.clip(.5+np.broadcast_to(r.get('bias',0.),(H*W,))-.25*ss(.3,.8,ao),0,1),np.broadcast_to(r.get('spec',0.),(H*W,)),r.get('mat',np.full(H*W,c['mat']))/5.,.30+.70*np.broadcast_to(r.get('ink',c['ink']),(H*W,))],1)

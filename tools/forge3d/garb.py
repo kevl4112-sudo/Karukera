@@ -1,7 +1,7 @@
 """The wardrobe of the second generation: hands, feet, ears, hair and garments cut from grids around the anatomy of body.py."""
 from visage import *
 # ------------------------------------------------------------------ paint
-def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.035,over=None,seed=0,grad=0.,hem=None,mat=1,ends=False):
+def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.035,over=None,seed=0,grad=0.,hem=None,mat=1,ends=False,ao=1.):
     """anime cloth: a flat colour (or a painted print), long tapering fold shadows with a hard edge, a fine weave, a folded trim with stitches.
     ends=True keeps the trim to the two short ends (hem and cuff) of an open sheet"""
     def f(q):
@@ -26,7 +26,7 @@ def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.
             if line is not None: o=mix(o,line,aaw(np.abs(e-tw-.0052)-.0011,q))
             if stitch: o=mix(o,mul(trim,1.55) if not callable(trim) else 0xe8dcc0,aaw(np.abs(e-tw*.80)-.0006,q)*((q['s']+q['t'])*110%1<.62)*.7)
         elif stitch: o=mix(o,np.clip(dk(1.7),0,1),aaw(np.abs(e-.0075)-.0006,q)*((q['s']+q['t'])*110%1<.6)*.55)
-        r=dict(rgb=o,mat=np.full(n,mat) if m_ is None else m_)
+        r=dict(rgb=o,mat=np.full(n,mat) if m_ is None else m_,ao=ao)
         if glow is not None: r['mat']=np.where(glow>.25,5,r['mat'])
         return r
     return f
