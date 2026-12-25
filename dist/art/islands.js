@@ -44,7 +44,8 @@ const baked={};
 function painted(name,clampEdges){if(baked[name])return baked[name];const src=global.KarukeraTextures&&global.KarukeraTextures[name];if(!src||typeof global.Image!=='function')return null;
  const img=new global.Image(),t=new T.Texture(img);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(!clampEdges)t.wrapS=t.wrapT=T.RepeatWrapping;img.onload=()=>{t.needsUpdate=true;};img.src=src;t.userData={ready:()=>img.complete};return baked[name]=t;}
 A.painted=painted;A.texturesReady=()=>Object.values(baked).every(t=>t.userData.ready());
-const flatNormal=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');};return m;};
+const windTime={value:0};A.windTime=windTime;
+const flatNormal=m=>{m.onBeforeCompile=s=>{s.uniforms.windTime=windTime;s.vertexShader='uniform float windTime;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec2 wp=instanceMatrix[3].xz;float bend=uv.y*.13;\n#else\nvec2 wp=position.xz*.6;float bend=.045;\n#endif\nfloat gust=sin(windTime*1.9+wp.x*.55+wp.y*.4)+.5*sin(windTime*4.3+wp.x*1.7);transformed.x+=gust*bend;transformed.z+=gust*bend*.5;');s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');};return m;};
 const foliage={};
 function foliageMaterial(name,gradient,color=0xffffff){const k=name+color;if(!foliage[k])foliage[k]=flatNormal(new T.MeshToonMaterial({color,map:painted(name,true),alphaTest:painted(name,true)?.45:0,gradientMap:gradient,side:T.DoubleSide}));return foliage[k];}
 const cardGeometry=new Map();
@@ -186,7 +187,7 @@ A.decorateWorld=function(scene,solids,gradient){
  // Madras pennants live over the village, while the sanctum keeps its monumental scale.
  for(let row=0;row<3;row++){const z=20-row*13,points=[];for(let i=0;i<=12;i++){const x=-15+i*2.5;points.push(new T.Vector3(x,7.5-Math.sin(i/12*Math.PI)*1.6,z));}line(points,0x56615c);for(let i=1;i<12;i++){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([-.35,0,0,.35,0,0,0,-.65,0],3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshToonMaterial({color:[0xe1af61,0xb85f51,0x5d9688][i%3],side:T.DoubleSide,gradientMap:gradient}));m.position.set(-15+i*2.5,7.5-Math.sin(i/12*Math.PI)*1.6,z);m.userData.dynamic=true;scene.add(m);animated.push(m);}}
  const cloudTex=painted('cloud',true);if(cloudTex){const cm=new T.MeshBasicMaterial({map:cloudTex,transparent:true,fog:false,depthWrite:false,side:T.DoubleSide});for(let i=0;i<11;i++){const a=i/11*Math.PI*2+.3+rand()*.25,r=225+rand()*30,w=70+rand()*75,m=new T.Mesh(new T.PlaneGeometry(w,w*(.42+rand()*.16)),cm);m.position.set(Math.sin(a)*r,38+rand()*46,Math.cos(a)*r-20);m.lookAt(0,m.position.y,-20);if(rand()<.5)m.scale.x=-1;m.renderOrder=-1;m.userData.dynamic=true;scene.add(m);}}
- return {animated,arena:{name:'Morne des Esprits',radius:11.65,stelae:stelae.length},update(time){waterUniforms.time.value=time;animated.forEach((m,i)=>{m.rotation.y=Math.sin(time*1.5+i)*.16;m.rotation.x=Math.sin(time*2+i)*.08;});}};
+ return {animated,arena:{name:'Morne des Esprits',radius:11.65,stelae:stelae.length},update(time){waterUniforms.time.value=time;windTime.value=time;animated.forEach((m,i)=>{m.rotation.y=Math.sin(time*1.5+i)*.16;m.rotation.x=Math.sin(time*2+i)*.08;});}};
 };
 })(window);
 

@@ -78,17 +78,28 @@ function basePose(t){const b=Math.sin(t*2.1);return {
  // staggered guard: lead hand forward and open, rear fist by the ribs
  arm:[[.62,.10,.16],[-.18,.05,.34]],elbow:[1.12,1.55],fore:[.5,-.2],hand:[.15,.1],curl:[.45,1.35],
  leg:[[.52,.18],[-.38,.24]],knee:[-.72,-.55],foot:[.18,.36],lean:0};}
+// Personal guards, so each shinobi reads differently while standing still.
+function stance(i,t,calm){const p=basePose(t),b=Math.sin(t*2.1);
+ if(i===0){p.y=-.17+b*.008;p.spine=[.02+b*.012,-.5,0];p.arm=[[.95,.05,.12],[.35,.1,.22]];p.elbow=[1.35,1.75];p.curl=[1.5,1.5];p.leg=[[.58,.24],[-.42,.3]];p.knee=[-.82,-.62];}   // iron guardian: closed fists, wide base
+ if(i===1){const h=Math.abs(Math.sin(t*4.6));p.y=-.1+h*.05;p.spine=[-.12,-.35,.04*Math.sin(t*4.6)];p.arm=[[.75,0,.2],[.55,0,.2]];p.elbow=[1.6,1.95];p.curl=[1.3,1.3];p.leg=[[.4,.16],[-.45,.2]];p.knee=[-.62-.12*(1-h),-.72-.12*(1-h)];p.foot=[.1,.5];} // storm runner: bouncing on the toes
+ if(i===2){p.y=-.05;p.spine=[.05+b*.015,-.25,0];p.head=[.04,.22,0];p.arm=[[1.0,-.55,.02],[-.22,0,.16]];p.elbow=[1.55,.35];p.fore=[.8,0];p.curl=[.1,.5];p.leg=[[.28,.1],[-.24,.12]];p.knee=[-.34,-.26];p.foot=[.1,.1];}   // spirit flame: one-handed seal, upright
+ if(i===3){p.y=-.14;p.spine=[.12,-.6,-.06];p.head=[-.05,.55,0];p.arm=[[1.35,.1,.12],[.3,.2,1.05]];p.elbow=[.35+b*.05,.95];p.curl=[.12,.12];p.fore=[1.1,-.6];p.leg=[[.5,.1],[-.62,.24]];p.knee=[-.5,-.75];p.foot=[.1,.5];} // sea dragon: open flowing palms
+ if(calm){const q={y:-.03,spine:[.04+b*.012,0,0],head:[-.02+Math.sin(t*.6)*.03,Math.sin(t*.45)*.22,0],arm:[[.05,0,.15],[-.02,0,.15]],elbow:[.28,.3],curl:[.5,.5],leg:[[.08,.1],[-.1,.12]],knee:[-.14,-.14],foot:[0,0]};Object.assign(p,q);if(i===2)Object.assign(p,{arm:[[.35,-.9,.1],[.35,.9,.1]],elbow:[1.75,1.75]});if(i===0)Object.assign(p,{arm:[[-.15,-.3,.32],[-.15,.3,.32]],elbow:[1.0,1.0],curl:[1.3,1.3]});}
+ return p;}
+// One stride for walking, sprinting and running on walls. fw/sd are the travel direction relative to the chest.
+function stride(p,ph,speed,fw,sd,fast,bank){const run=clamp(speed/10,0,1),c=Math.cos(ph),s=Math.sin(ph),back=fw<-.3?-1:1,side=clamp(Math.abs(sd),0,1);
+ p.head=[fast?.42:.1,-sd*.25*(1-side*.4),0];p.spine=[fast?-.74:(-.24*run-.05)*back,s*(fast?.2:.12)+sd*.3*(fast?0:1),-sd*.08];p.y=(fast?-.13:-.05)+Math.abs(c)*(fast?.085:.05);p.roll=s*.03+bank;
+ for(let i=0;i<2;i++){const k=i?-1:1,q=ph+(i?Math.PI:0),sw=Math.sin(q),lift=Math.max(0,Math.cos(q)),amp=(fast?1.12:.66)*Math.max(.45,run),f=fast?1:Math.max(.25,1-side*.7);
+  p.leg[i]=[sw*amp*f*back+(fast?.24:.1),.05+(fast?0:side*(.16+sw*.34*(sd>0?1:-1)*(i?1:-1)))];p.knee[i]=-(.2+lift*(fast?1.85:1.05)*Math.max(.5,run));p.foot[i]=.1-sw*.32;
+  if(fast){p.arm[i]=[-1.12+sw*.09,k*.12,.24+Math.abs(c)*.05];p.elbow[i]=.1;p.fore[i]=0;p.curl[i]=.3;}   // arms stream behind at full sprint
+  else{p.arm[i]=[-sw*.62*f+(side>.5?.35:0),0,.18];p.elbow[i]=1.1;p.fore[i]=.2;p.curl[i]=1.0;}}
+ return p;}
 function pose(f,time){
- const p=basePose(time),speed=f.moveSpeed||0,run=clamp(speed/10,0,1);
- if(speed>.15&&f.ground){
-  const fast=speed>9,ph=time*(fast?15.5:11),s=Math.sin(ph),c=Math.cos(ph);p.head=[fast?.34:.1,0,0];
-  p.spine=[fast?-.62:-.22*run-.05,s*.12,0];p.y=(fast?-.12:-.05)+Math.abs(c)*.06;p.roll=s*.03;
-  for(let i=0;i<2;i++){const k=i?-1:1,sw=Math.sin(ph+(i?Math.PI:0)),lift=Math.max(0,Math.cos(ph+(i?Math.PI:0)));
-   p.leg[i]=[sw*(fast?1.0:.62)*Math.max(.45,run)+(fast?.22:.08),.05];p.knee[i]=-(.22+lift*(fast?1.65:1.0)*Math.max(.5,run));p.foot[i]=.1-sw*.3;
-   if(fast){p.arm[i]=[-1.02+sw*.05,k*.1,.30];p.elbow[i]=.16;p.fore[i]=0;p.curl[i]=.35;}   // arms stream behind at full sprint
-   else{p.arm[i]=[-sw*.62,0,.16];p.elbow[i]=1.05;p.fore[i]=.2;p.curl[i]=1.0;}}
- }
- if(!f.ground){const up=clamp((f.vy||0)/8,-1,1);p.y=.0;p.spine=[-.12-up*.12,-.15,0];p.head=[.12,.1,0];p.arm=[[-.35,0,.75],[.25,0,.6]];p.elbow=[.55,.9];p.curl=[.5,.6];p.leg=[[.95+up*.2,.1],[-.25-up*.2,.12]];p.knee=[-1.5,-.75];p.foot=[-.3,-.5];}
+ const st=f.sim||{},speed=f.moveSpeed||0,heroI=f.heroIndex||0,p=stance(heroI,time,f.calm>.5&&!f.block);
+ if(speed>.15&&f.ground)stride(p,st.phase||0,speed,st.fw??1,st.sd||0,speed>9,clamp((st.turn||0)*-.045,-.32,.32));
+ if(f.skid>0&&f.ground&&speed<.5){const k=ease(f.skid/.2);p.spine=[lerp(p.spine[0],.32,k),-.2,0];p.y=lerp(p.y,-.26,k);p.leg=[[lerp(p.leg[0][0],1.0,k),.15],[lerp(p.leg[1][0],-.35,k),.25]];p.knee=[lerp(p.knee[0],-.55,k),lerp(p.knee[1],-1.15,k)];p.arm=[[.5*k,0,.6],[-.4*k,0,.6]];}
+ if(!f.ground){const up=clamp((f.vy||0)/8,-1,1);p.y=.0;p.spine=[-.12-up*.12,-.15,0];p.head=[.12,.1,0];p.arm=[[-.35,0,.75],[.25,0,.6]];p.elbow=[.55,.9];p.curl=[.5,.6];p.leg=[[.95+up*.2,.1],[-.25-up*.2,.12]];p.knee=[-1.5,-.75];p.foot=[-.3,-.5];
+  if((f.vy||0)<-7){const k=clamp((-f.vy-7)/9,0,1);p.spine=[-.3*k,.1,0];p.head=[.4*k,0,0];p.arm=[[-.5,0,.75+.55*k],[-.4,0,.7+.5*k]];p.elbow=[.4,.5];p.leg=[[.7,.18],[-.1,.2]];p.knee=[-1.25,-.9];}}
  if(f.block){p.y=-.2;p.spine=[.16,-.1,0];p.head=[.12,.05,0];p.arm=[[1.25,-.55,.02],[1.15,.55,.02]];p.elbow=[1.75,1.85];p.fore=[.9,-.9];p.curl=[1.5,1.5];p.leg=[[.62,.2],[-.4,.24]];p.knee=[-.95,-.6];}
  if(f.attack){const a=f.attack,wind=a.heavy?.24:.075,strike=a.heavy?.1:.06,hold=a.heavy?.2:.1,go=ease(a.age/wind),hit=ease((a.age-wind)/strike),out=ease((a.age-wind-strike-hold)/(a.heavy?.24:.12)),W=go*(1-hit),P=hit*(1-out);
   const mix=(o,b)=>{for(const k in b){const A0=o[k],B0=b[k];if(Array.isArray(B0))B0.forEach((v,i)=>{if(Array.isArray(v))v.forEach((q,j)=>{A0[i][j]=lerp(A0[i][j],q,mix.w);});else A0[i]=lerp(A0[i],v,mix.w);});else o[k]=lerp(A0,B0,mix.w);}};
@@ -96,13 +107,22 @@ function pose(f,time){
   if(a.heavy){ // low coil into a full-body rising palm
    W0={y:-.36,spine:[-.25,-1.15,0],head:[.2,.9,0],arm:[[.7,-.3,.2],[-.9,.1,.5]],elbow:[1.2,1.3],curl:[1,1.5],leg:[[.95,.2],[-.55,.3]],knee:[-1.35,-.75],foot:[.3,.4],z:.1};
    P0={y:-.12,spine:[-.1,1.0,.12],head:[.05,-.75,0],arm:[[-.75,0,.55],[2.05,-.25,.0]],elbow:[1.0,.08],curl:[1.2,.2],leg:[[.85,.12],[-.85,.2]],knee:[-.95,-.12],foot:[.1,.75],z:-.32};
+  }else if(a.style===2){ // axe kick out of a front flip
+   W0={y:.05,spine:[-.4,0,0],head:[-.2,0,0],arm:[[.4,0,.8],[.4,0,.8]],elbow:[1.4,1.4],leg:[[1.5,.1],[1.6,.1]],knee:[-2.1,-2.1]};
+   P0={y:.02,spine:[-.55,.2,0],head:[.3,-.1,0],arm:[[-.7,0,.85],[-.7,0,.85]],elbow:[.4,.4],leg:[[-.55,.1],[1.25,.05]],knee:[-.9,-.04],foot:[.3,-.2],z:-.2};
+  }else if(a.style===1){ // rising knee, chest open
+   W0={y:-.28,spine:[-.2,-.5,0],head:[.1,.4,0],arm:[[.9,0,.3],[.9,0,.3]],elbow:[1.0,1.0],leg:[[.6,.1],[-.8,.15]],knee:[-1.0,-.8]};
+   P0={y:.05,spine:[.22,.35,0],head:[-.12,-.3,0],arm:[[-.55,0,.5],[-.4,0,.5]],elbow:[1.0,1.1],curl:[1.4,1.4],leg:[[-.3,.05],[1.75,.05]],knee:[-.12,-2.0],foot:[.45,-.6],z:-.34};
+  }else if(a.style===3){ // turning elbow
+   W0={y:-.24,spine:[0,.75,0],head:[.05,-.55,0],arm:[[.9,-.5,.1],[-.6,0,.4]],elbow:[1.8,1.4],curl:[1.5,1.5]};
+   P0={y:-.24,spine:[-.2,-1.15,0],head:[.12,.95,0],arm:[[1.35,.55,1.0],[-.5,0,.4]],elbow:[2.25,1.7],curl:[1.5,1.5],leg:[[.95,.12],[-.75,.2]],knee:[-1.0,-.2],foot:[.1,.65],z:-.34};
   }else if(a.kick){ // spinning high kick, torso counter-leans
    W0={y:-.18,spine:[.0,-.9,0],head:[0,.7,0],arm:[[.5,0,.5],[-.3,0,.5]],elbow:[1.3,1.3],leg:[[.3,.1],[-.6,.2]],knee:[-.8,-1.7],foot:[.2,-.3]};
    P0={y:.02,yaw:.5,spine:[.34,.55,-.38],head:[-.1,-.55,.2],arm:[[-.5,0,.95],[-.7,0,.75]],elbow:[.6,.45],curl:[1.2,1.2],leg:[[-.18,.02],[1.72,.5]],knee:[-.22,-.05],foot:[.25,-.55],z:-.18};
   }else{const i=a.side||0,j=1-i,s=i?1:-1; // straight punches, shoulder thrown behind the fist
    W0={y:-.2,spine:[0,-s*.55,0],head:[.05,s*.45,0],arm:[[.5,0,.2],[.5,0,.2]],elbow:[1.6,1.6],curl:[1.5,1.5]};W0.arm[i]=[-.75,0,.3];W0.elbow[i]=1.9;
    P0={y:-.2,spine:[-.18,s*.85,0],head:[.12,-s*.75,0],arm:[[-.35,0,.3],[-.35,0,.3]],elbow:[1.75,1.75],curl:[1.5,1.5],leg:[[.85,.12],[-.7,.18]],knee:[-.9,-.2],foot:[.1,.6],z:-.3};P0.arm[i]=[1.72,s*-.75,.0];P0.elbow[i]=.03;}
-  mix.w=W;mix(p,W0);mix.w=P;mix(p,P0);if(a.air){p.y+=.1;if(!a.kick){p.leg=[[1.0,.1],[-.5,.15]];p.knee=[-1.5,-.9];}}
+  mix.w=W;mix(p,W0);mix.w=P;mix(p,P0);if(a.air){p.y+=.1;if(!a.kick&&!a.style){p.leg=[[1.0,.1],[-.5,.15]];p.knee=[-1.5,-.9];}}
  }
  if(f.castPose){const c=f.castPose,t=clamp(c.age/c.duration,0,1),e=Math.sin(t*Math.PI);
   if(c.slot===0){const h=ease((t-.1)/.25);p.spine=[-.12,lerp(-.7,.5,h),0];p.head=[.08,lerp(.6,-.45,h),0];p.arm=[[.4,0,.5],[lerp(-.5,1.62,h),-.4*h,.05]];p.elbow=[1.4,lerp(1.6,.06,h)];p.curl=[.9,.05];p.y=-.24;p.leg=[[.85,.16],[-.6,.25]];p.knee=[-1.05,-.35];p.foot=[.2,.5];}
@@ -113,26 +133,34 @@ function pose(f,time){
  if(f.chase>0||f.chasing){p.pitch=-.9+clamp(f.dashDir&&f.dashDir.y||0,-.7,.7)*.4;p.y=.25;p.z=.3;p.spine=[-.1,0,0];p.head=[.75,0,0];p.arm=[[-.35,0,.42],[-.35,0,.42]];p.elbow=[.12,.12];p.curl=[.4,.4];p.leg=[[.35,.08],[-.25,.1]];p.knee=[-.9,-.3];p.foot=[-.6,-.6];}
  if(f.substitute>0){const t=clamp(f.substitute/.4,0,1);p.yaw=t*5;p.y=-.25;p.spine=[-.3,0,0];p.arm=[[.9,0,.7],[1.1,0,.5]];p.elbow=[1.2,.5];p.leg=[[.9,.2],[-.6,.25]];p.knee=[-1.3,-.5];}
  if(f.ultimatePose){const u=f.ultimatePose,t=clamp(u.age/(u.duration||2.4),0,1),c=ease(t/.12),r=ease((t-.34)/.05);p.y=lerp(-.38*c,.02,r);p.spine=[lerp(-.35*c,.32,r),0,0];p.head=[lerp(.1,-.38,r),0,0];p.arm=[[lerp(.8,.25,r),lerp(-.7,0,r),lerp(.05,1.35,r)],[lerp(.8,.25,r),lerp(.7,0,r),lerp(.05,1.35,r)]];p.elbow=[lerp(1.9,.35,r),lerp(1.9,.35,r)];p.fore=[lerp(1.1,0,r),lerp(-1.1,0,r)];p.curl=[lerp(1.4,.1,r),lerp(1.4,.1,r)];p.leg=[[.45,.3],[-.3,.32]];p.knee=[-.9+.5*r,-.7+.4*r];}
- if(f.wall){const s=f.wallSide||1,ph=time*15;p.roll=s*.75;p.spine=[-.45,0,0];p.head=[.3,0,0];p.arm=[[-1,0,.35],[-1,0,.35]];p.elbow=[.15,.15];for(let i=0;i<2;i++){const w=Math.sin(ph+i*Math.PI);p.leg[i]=[w*.95+.2,.05];p.knee[i]=-.4-Math.max(0,Math.cos(ph+i*Math.PI))*1.3;}}
+ if(f.wallRun){const w=f.wallRun;if(w.speed>1.5)stride(p,st.phase||0,14,1,0,true,0);
+  else{const b=Math.sin(time*2.4)*.02;p.y=-.4;p.spine=[-.62+b,.25,0];p.head=[.75,-.3,0];p.arm=[[1.25,-.2,.12],[-.55,0,.55]];p.elbow=[.3,.6];p.curl=[.2,.8];p.leg=[[1.55,.35],[.35,.4]];p.knee=[-2.0,-1.75];p.foot=[.5,.9];}} // clinging crouch, one palm on the stone
  if(f.hurt>0){const h=clamp(f.hurt/.22,0,1);p.spine[0]+=h*.45;p.spine[1]+=h*.4;p.head[0]=-.35*h;p.arm=[[.5,0,.75],[.35,0,.85]];p.elbow=[.6,.8];p.z+=h*.12;}
+ if(f.kbTime>0||f.tumble>0){const k=f.kbTime>0?1:ease(f.tumble/.25);p.pitch=lerp(p.pitch,f.kbTime>0?.62:.95,k);p.y=lerp(p.y,.12,k);p.spine=[.5*k,.2,0];p.head=[-.35*k,0,0];p.arm=[[1.35,0,.55],[1.15,0,.75]];p.elbow=[.35,.25];p.curl=[.4,.4];p.leg=[[.95,.2],[.55,.28]];p.knee=[-.55,-.95];p.foot=[-.3,-.3];} // folded around the blow
+ if(f.flip){p.spine=[-.75,0,0];p.head=[-.35,0,0];p.arm=[[1.1,-.2,.2],[1.1,.2,.2]];p.elbow=[1.5,1.5];p.curl=[1.2,1.2];p.leg=[[1.75,.1],[1.55,.12]];p.knee=[-2.2,-2.1];p.pitch=0;}
+ if(f.land>0&&f.landHard){const k=Math.sin(clamp(f.land/.34,0,1)*Math.PI*.5);p.spine=[lerp(p.spine[0],-.95,k),.3*k,0];p.head=[.75*k,0,0];p.arm[0]=[lerp(p.arm[0][0],1.5,k),0,.15];p.elbow[0]=lerp(p.elbow[0],.15,k);p.arm[1]=[lerp(p.arm[1][0],-.9,k),0,lerp(p.arm[1][2],.8,k)];p.elbow[1]=lerp(p.elbow[1],.3,k);p.leg=[[lerp(p.leg[0][0],1.5,k),.3],[lerp(p.leg[1][0],.1,k),.35]];p.knee=[lerp(p.knee[0],-2.0,k),lerp(p.knee[1],-1.7,k)];} // three-point landing
  if(f.land>0)p.y-=Math.sin(clamp(f.land/.22,0,1)*Math.PI)*.24;
  return p;
 }
 function animateSculpted(f,time,dt){
- const quick=f.attack||f.hurt>0||f.castPose||f.dash>0,k=1-Math.exp(-dt*(quick?34:15)),r=(b,x,y,z)=>{b.rotation.x+=(x-b.rotation.x)*k;b.rotation.y+=(y-b.rotation.y)*k;b.rotation.z+=(z-b.rotation.z)*k;};
- const st=f.sim||(f.sim={hair:0,hv:0,hz:0,hzv:0,cl:0,cv:0,ox:f.root.position.x,oy:f.root.position.y,oz:f.root.position.z,a:f.angle,wind:0});
- let p;if(f.hp<=0){p=basePose(0);p.pitch=1.45;p.y=-1.02;p.spine=[.1,.1,0];p.head=[-.1,.3,0];p.arm=[[.2,0,1.1],[.2,0,.7]];p.elbow=[.3,.5];p.curl=[.5,.6];p.leg=[[.15,.25],[.45,.12]];p.knee=[-.2,-.8];p.foot=[-.4,-.4];}else p=pose(f,time);
+ const quick=f.attack||f.hurt>0||f.castPose||f.dash>0||f.flip,k=1-Math.exp(-dt*(quick?34:15)),r=(b,x,y,z)=>{b.rotation.x+=(x-b.rotation.x)*k;b.rotation.y+=(y-b.rotation.y)*k;b.rotation.z+=(z-b.rotation.z)*k;};
+ const st=f.sim||(f.sim={hair:0,hv:0,hz:0,hzv:0,cl:0,cv:0,ox:f.root.position.x,oy:f.root.position.y,oz:f.root.position.z,a:f.angle,wind:0,phase:0,fw:1,sd:0,turn:0,wall:0});
+ {const mv=f.moveVec,sp=f.wallRun?f.wallRun.speed:f.moveSpeed||0,ca=Math.cos(f.angle),sa=Math.sin(f.angle),m=1-Math.exp(-dt*12);let fw=1,sd=0;if(mv&&sp>.2&&mv.lengthSq()>.01){const l=mv.length();fw=(-mv.x*sa-mv.z*ca)/l;sd=(mv.x*ca-mv.z*sa)/l;}st.fw+=(fw-st.fw)*m;st.sd+=(sd-st.sd)*m;
+  const was=Math.sin(st.phase+.5);st.phase+=dt*(sp>.15?4.6+sp*.86:0);f.footfall=sp>8&&(f.ground||f.wallRun)&&was*Math.sin(st.phase+.5)<0?(was>0?1:2):0;}
+ let p;if(f.hp<=0){p=basePose(0);p.pitch=f.ground?1.5:1.0;p.y=.17;p.spine=[.1,.1,0];p.head=[-.1,.3,0];p.arm=[[.2,0,1.1],[.2,0,.7]];p.elbow=[.3,.5];p.curl=[.5,.6];p.leg=[[.15,.25],[.45,.12]];p.knee=[-.2,-.8];p.foot=[-.4,-.4];}else p=pose(f,time);
  const pick=p.pitch!==0?.55:1;
  r(f.spine,p.spine[0],p.spine[1],p.spine[2]);r(f.headPivot,p.head[0],p.head[1],p.head[2]);
  for(let i=0;i<2;i++){const s=i?1:-1;r(f.arms[i],p.arm[i][0],p.arm[i][1],p.arm[i][2]*s);r(f.elbows[i],p.elbow[i],p.fore[i],0);r(f.hands[i],p.hand[i],0,0);r(f.fingers[i],-p.curl[i],0,0);r(f.legs[i],p.leg[i][0],p.leg[i][1]*-s*.5,p.leg[i][1]*s);r(f.knees[i],p.knee[i],0,0);
-  const lx=f.legs[i].rotation.x+f.knees[i].rotation.x;r(f.feet[i],f.ground&&f.hp>0?clamp(-lx+(p.foot[i]>.45?-.35:0),-.7,.75):p.foot[i],0,-p.leg[i][1]*s*.7);}
+  const lx=f.legs[i].rotation.x+f.knees[i].rotation.x;r(f.feet[i],(f.ground||f.wallRun)&&f.hp>0?clamp(-lx+(p.foot[i]>.45?-.35:0),-.7,.75):p.foot[i],0,-p.leg[i][1]*s*.7);}
  // Plant the lower foot on the floor whatever the crouch depth is.
- let y=p.y;if(f.ground&&f.hp>0&&f.dims){const d=f.dims;let low=9;for(let i=0;i<2;i++){const a=f.legs[i].rotation.x,b=a+f.knees[i].rotation.x,cz=Math.cos(f.legs[i].rotation.z);low=Math.min(low,d.hip-Math.cos(a)*d.thigh*cz-Math.cos(b)*d.shin*cz-d.sole);}y=-low+Math.max(0,p.y>0?p.y:0);}
+ let y=p.y;if((f.ground||f.wallRun)&&f.hp>0&&f.dims){const d=f.dims;let low=9;for(let i=0;i<2;i++){const a=f.legs[i].rotation.x,b=a+f.knees[i].rotation.x,cz=Math.cos(f.legs[i].rotation.z);low=Math.min(low,d.hip-Math.cos(a)*d.thigh*cz-Math.cos(b)*d.shin*cz-d.sole);}y=-low+Math.max(0,p.y>0?p.y:0);}
+ st.wall+=((f.wallRun?1:0)-st.wall)*Math.min(1,dt*18);y-=st.wall*.36; // the root rides one body radius off the stone
  const R=f.rig;R.position.y+=(y-R.position.y)*(f.ground?Math.min(1,k*1.6):k*pick);R.position.z+=(p.z-R.position.z)*k;R.rotation.x+=(p.pitch-R.rotation.x)*k;R.rotation.z+=(p.roll-R.rotation.z)*k;R.rotation.y=f.substitute>0?p.yaw:R.rotation.y+(p.yaw-R.rotation.y)*k;
+ if(f.flip){const q=f.flip;q.age+=dt;const t=clamp(q.age/q.dur,0,1),a=-q.dir*Math.PI*2*(t*t*(3-2*t)),c=1.05;R.rotation.x=a;R.position.y=c*(1-Math.cos(a))+(p.y||0)*.2;R.position.z=-c*Math.sin(a);R.rotation.z=q.roll?Math.sin(t*Math.PI)*q.roll:0;if(t>=1){f.flip=null;R.rotation.x=0;R.position.z=0;}}
  // Springs: hair, tabard and coat tails trail the real motion of the fighter.
  const P=f.root.position,h=Math.max(dt,.004),ca=Math.cos(f.angle),sa=Math.sin(f.angle),vx=(P.x-st.ox)/h,vy=(P.y-st.oy)/h,vz=(P.z-st.oz)/h;st.ox=P.x;st.oy=P.y;st.oz=P.z;
  const fwd=clamp(-vx*sa-vz*ca,-26,26),side=clamp(vx*ca-vz*sa,-14,14);let turn=f.angle-st.a;turn=Math.atan2(Math.sin(turn),Math.cos(turn))/h;st.a=f.angle;
- const lift=clamp(-vy*.05,-.35,.9),tilt=f.spine.rotation.x+R.rotation.x,step=Math.min(dt,.033),breeze=Math.sin(time*2.3)*.03+Math.sin(time*3.7+1)*.02;
+ st.turn+=(clamp(turn,-9,9)-st.turn)*Math.min(1,dt*9);const lift=clamp(-vy*.05,-.35,.9),tilt=f.spine.rotation.x+R.rotation.x,step=Math.min(dt,.033),breeze=Math.sin(time*2.3)*.03+Math.sin(time*3.7+1)*.02;
  const want=clamp(-fwd*.052-lift,-1.25,.35)-tilt*.75-f.headPivot.rotation.x*.7+breeze,wz=clamp(-side*.04+clamp(turn,-9,9)*.05-f.spine.rotation.y*.12,-.7,.7)+breeze*.6;
  st.hv+=((want-st.hair)*95-st.hv*11)*step;st.hair=clamp(st.hair+st.hv*step,-1.7,.8);st.hzv+=((wz-st.hz)*85-st.hzv*10)*step;st.hz=clamp(st.hz+st.hzv*step,-.9,.9);
  const flutter=Math.sin(time*13)*.05*clamp(Math.abs(fwd)/12,0,1);

@@ -8,7 +8,8 @@ Open the existing private play URL and choose **PLAY — ISLAND CLASH**. Click t
 | --- | --- | --- |
 | Move / camera | WASD / mouse | Left / right stick |
 | Jump / double jump / wall jump | Space | A |
-| Sprint / wall run | Hold Shift beside wall | Hold L3 |
+| Sprint | Hold Shift | Click L3 (stays on while the stick is held) |
+| Wall run | Sprint into a wall, or jump beside one | Same |
 | Light / heavy launcher | J or LMB / K or RMB | X / Y |
 | Guard / timed parry | Q | LB |
 | Dodge | Ctrl | B |
@@ -44,6 +45,14 @@ The presentation now follows the look of the supplied gameplay clips — bright 
 - **VFX:** Kalinago petroglyph-inspired casting circles, comic impact stars with ink streaks, thicker pursuit streaks, ink-smear strokes on the ultimate.
 - **HUD:** points scoreboard (real damage dealt + finish bonus), big italic clock, portrait medallion with long health/energy bars, circular ability buttons, red lock-on ring and overhead rival nameplate, comic "HITS" counter that follows the rival, Creole onomatopoeia pops (BIM! KOUT! KABOUM!), K.O. stamp, Madras ultimate cut-in, speed lines. Comic lettering uses the bundled Bangers font (SIL OFL, `dist/vendor/fonts`).
 
+## Shinobi movement, camera and touch pass
+
+- **Walls:** sprint straight at a wall to run up it, or jump beside one to run along it. Steer in any direction, stop to cling, vault over the top edge (rooftops included), jump to flip off, or strike to dive at the rival. The rival runs walls too. Code: `dist/systems/wallrun.js`.
+- **Movement:** momentum, skids, somersaults, evasive flips, hard landings, strikes that glide into range, knockback, wall slams and aerial spikes.
+- **Animation:** a guard stance per hero, distance-driven strides, strafing, a second light combo, simulated madras scarves and light trails on striking limbs.
+- **Camera:** `dist/systems/camera-director.js` gives each state its own framing, punches in on impacts and stages the ultimate and the K.O. Reduced-motion settings calm it down.
+- **Touch:** floating analog joystick (`dist/systems/touch.js`); push to the rim to sprint. The pause menu can force it on or off.
+
 ## Current milestone
 
 - Shaped, jointed anime fighters with original faces, locs, Madras/linen clothing, half-capes and varied combat poses.
@@ -56,4 +65,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **51 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
+`node tests/gameplay.cjs` passes **63 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.

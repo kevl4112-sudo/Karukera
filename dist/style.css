@@ -113,7 +113,6 @@ aside p{font-family:var(--comic);font-size:34px;line-height:1.15;letter-spacing:
 
 @media(max-width:950px){.scoreboard{width:200px}.vitals-bars{width:220px}.portrait{width:64px;height:64px}.portrait span{width:46px;height:46px;font-size:26px}.abilities button{width:54px;height:54px}.abilities b{font-size:24px}#ultimatebutton{width:250px;bottom:90px}#mobility{bottom:124px}#combo b{font-size:56px}#combo span{font-size:24px}.duel-clock b{font-size:28px}#cutin b{font-size:46px}#ko b{font-size:90px}.location{top:66px}aside{display:none}}
 @media(max-width:640px){header{padding:12px;gap:10px}.scoreboard{width:150px}.scoreboard li{font-size:9px;height:20px}.sb-head b{font-size:20px}.location{display:none}#enemyhud{top:70px;right:12px;width:150px}.vitals{left:10px;bottom:12px}.vitals-bars{width:150px}.fighter-name span{display:none}.portrait{width:52px;height:52px}.portrait span{width:36px;height:36px;font-size:20px}footer{padding:0 10px 12px}.abilities{gap:5px}.abilities button{width:46px;height:46px}.abilities b{font-size:20px}.abilities strong{display:none}#ultimatebutton{width:200px;right:10px;bottom:72px;height:22px}#mobility{right:10px;bottom:102px}#mobility button{font-size:7px;padding:5px 7px}.hints{display:none}#combo b{font-size:44px}#combo span{font-size:19px}.pop{font-size:26px}.pop.big{font-size:38px}#cutin{height:110px}#cutin b{font-size:32px;letter-spacing:3px}#cutin .stripes:after{top:82px}#ko b{font-size:66px}#toast{min-width:0;font-size:10px;top:96px}.overlay{padding:6vw}h1{font-size:52px}.intro{font-size:13px}#duel{top:126px;right:12px}}
-@media(pointer:coarse){#touch{display:block;position:absolute;inset:0;pointer-events:none}#touch>div{position:absolute;display:flex;flex-wrap:wrap;max-width:185px;gap:5px}#touch>.dpad{left:16px;bottom:14px}#touch>div:last-child{right:16px;bottom:170px}#touch button{background:#0a1226b0;border:2px solid #ffffffaa;border-radius:10px;padding:12px;font-size:10px;font-weight:bold;touch-action:none}.dpad{width:110px}.hints{display:none}.vitals{bottom:auto;top:110px}}
 @media(prefers-reduced-motion:reduce){#speedlines{display:none}#combo{transition:none}#ultimatebutton.ready{animation:none}}
 
 /* Fighter roster */
@@ -136,4 +135,23 @@ aside p{font-family:var(--comic);font-size:34px;line-height:1.15;letter-spacing:
 @media(max-height:480px) and (orientation:landscape){#menu .eyebrow,#menu .intro,#menu .rule,#menu h2{display:none}#menu main{padding-top:10px;padding-bottom:10px}#menu h1{font-size:44px;margin:0 0 6px}#heroes button{padding:5px 4px}#heroes button i.face{width:40px;height:40px}#heroes button small{display:none}#menu .primary,#menu .secondary{padding-top:9px;padding-bottom:9px;margin-top:7px}.fighter-name span{display:none}}
 /* Narrow portrait screens: vitals sit above the ability cluster instead of under it */
 @media(max-width:640px) and (orientation:portrait){.vitals{bottom:176px}}
-@media(max-width:640px) and (orientation:portrait) and (pointer:coarse){.vitals{bottom:auto;top:128px}}
+
+
+/* Touch play: floating analog stick on the left, strike cluster on the right */
+body.touch #touch{display:block;position:absolute;inset:0;pointer-events:none}body.touch .hints{display:none}
+#stick{position:absolute;left:0;bottom:0;width:44%;height:62%;pointer-events:auto;touch-action:none}
+#stickbase{position:absolute;left:104px;top:calc(100% - 98px);width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:3px solid #ffffffb0;box-shadow:0 0 0 2px #0a1226aa,inset 0 0 24px #0a1226aa;background:radial-gradient(circle,#0a122633 40%,#0a122688);opacity:.7;transition:opacity .15s}
+#stickbase:before{content:'';position:absolute;inset:9px;border-radius:50%;background:conic-gradient(#ffd23f 0 6%,#0000 0 19%,#ffd23f 0 31%,#0000 0 44%,#ffd23f 0 56%,#0000 0 69%,#ffd23f 0 81%,#0000 0 94%,#ffd23f 0);-webkit-mask:radial-gradient(circle,#0000 66%,#000 68%);mask:radial-gradient(circle,#0000 66%,#000 68%);opacity:.55}
+#stickbase.live{opacity:1}#stickbase.rim{border-color:#ffd23f;box-shadow:0 0 0 2px #0a1226aa,0 0 22px #ffb52e}
+#stickknob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;transform:translate(-50%,-50%);background:var(--madras);border:3px solid #fff;box-shadow:0 0 0 2px var(--ink),0 4px 8px #0008}
+#touch .pad button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--ink),0 3px 6px #0007;font:900 10px var(--ui);letter-spacing:.5px;color:#fff;text-shadow:0 1px 2px #000;padding:0;background:radial-gradient(circle at 38% 30%,#3f6aa8e0,#0f1d40e0 78%)}
+#touch .pad button:active{transform:scale(.9);filter:brightness(1.4)}
+#touch .hit{right:20px;bottom:18px;width:84px;height:84px;font-size:15px!important;background:radial-gradient(circle at 38% 30%,#ffb03c,#b3301c 78%)!important}
+#touch .heavy{right:112px;bottom:14px;width:62px;height:62px;background:radial-gradient(circle at 38% 30%,#ff6a4d,#6a1420 78%)!important}
+#touch .jump{right:102px;bottom:84px;width:60px;height:60px}#touch .dodge{right:28px;bottom:110px;width:58px;height:58px}#touch .guard{right:182px;bottom:20px;width:52px;height:52px}#touch .lock{right:170px;bottom:82px;width:48px;height:48px;font-size:9px!important}
+body.touch footer{bottom:176px;padding:0 20px 0}body.touch .abilities button{width:46px;height:46px}body.touch .abilities b{font-size:20px}body.touch .abilities strong,body.touch .abilities kbd,body.touch #mobility kbd,body.touch #ultimatebutton kbd{display:none}
+body.touch .vitals{bottom:auto;top:118px;left:20px}body.touch #ultimatebutton{right:auto;left:50%;margin-left:-110px;bottom:14px;width:200px;height:28px}body.touch #mobility{right:auto;left:50%;transform:translateX(-50%);bottom:50px}body.touch #mobility button{padding:9px 11px;white-space:nowrap}
+@media(orientation:portrait) and (max-width:640px){body.touch .vitals{top:128px;left:10px}body.touch #ultimatebutton{left:auto;right:16px;margin:0;bottom:262px}body.touch #mobility{left:auto;right:12px;transform:none;bottom:298px}#touch .guard{right:20px;bottom:auto;top:-9999px}#stick{height:46%;width:50%}#stickbase{left:84px}}
+@media(orientation:portrait) and (max-width:640px){#touch .guard{top:auto;right:110px;bottom:150px;width:48px;height:48px}#touch .heavy{right:110px}#touch .lock{right:168px;bottom:104px;width:44px;height:44px}body.touch footer{bottom:180px;padding:0 14px 0}body.touch footer .abilities{transform:translateY(-24px)}}
+/* the ultimate banner leaves the hero's face in view */
+#cutin{top:80%;height:118px}#cutin .stripes:after{top:92px}#cutin b{font-size:52px}

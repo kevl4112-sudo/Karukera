@@ -1,0 +1,56 @@
+/* Combat camera: every state asks for a framing (distance, lens, height, shoulder), the director eases between them,
+   punches in on impacts and cuts to staged shots for the ultimate and the K.O. */
+(function(global){
+'use strict';const T=global.THREE,motion=global.KarukeraMotion,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(dt,k)=>1-Math.exp(-dt*k);
+global.KarukeraCamera=function(camera,solids){
+ const focus=new T.Vector3(),pos=new T.Vector3(),want=new T.Vector3(),pivot=new T.Vector3(),v=new T.Vector3();
+ const s={dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false};
+ const api={state:s,
+  snap(){s.ready=false;s.punch=s.punchV=s.lens=s.lensV=s.trauma=0;s.shot='';},
+  // power 0..1.5. The lens dives toward the hit, then springs past neutral and settles.
+  hit(power){s.punchV+=power*15;s.lensV-=power*150;s.trauma=Math.min(1,s.trauma+power*.55);},
+  kick(fov){s.lensV+=fov*9;},shake(n){s.trauma=Math.min(1,Math.max(s.trauma,n));},
+  update(dt,c){
+   const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.8,fov=58,side=.6,lift=.34,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0;
+   height=p.wallRun?.55:1.4;pivot.set(P.x,P.y+height,P.z);want.copy(pivot);
+   const cine=!c.calm;
+   if(!c.started){dist=4.5;want.x-=1.25;want.y-=.22;}
+   else if(cine&&c.koTime>0&&e.hp<=0){shot='ko';want.set((E.x*2+P.x)/3,E.y+.7,(E.z*2+P.z)/3);pivot.copy(want);dist=5;fov=46;side=0;lift=.2;s.spin=(s.shot===shot?s.spin:c.yaw+1.25)+dt*.3;yaw=s.spin;}
+   else if(cine&&p.ultimatePose&&!p.ultimatePose.burst){ // low hero shot circling the face while the power gathers
+    shot='ult';const t=p.ultimatePose.age;want.y=P.y+1.22+t*.12;yaw=p.angle+Math.PI-.75+t*.75;dist=3.3-t*.75;fov=44;side=0;lift=-.55;tilt=-.12;roll=-.07+t*.08;}
+   else{
+    const A=p.attack,C=p.castPose;
+    if(p.ultimatePose){shot='burst';dist=9.2;fov=74;lift=1.2;speed=5;}
+    else if(p.chase>0){dist=6.6;fov=84;side=.9;speed=13;}
+    else if(p.wallRun||p.vault){const w=p.wallRun;dist=5.1;fov=72;speed=6;if(w){want.addScaledVector(w.normal,1.15);tilt=-.30*clamp(w.dir.y,0,1);v.set(Math.cos(c.yaw),0,-Math.sin(c.yaw));roll=clamp(-v.dot(w.normal),-1,1)*.13;side=0;lift=.25;}}
+    else if(A&&A.heavy){dist=A.hit?5.8:4.0;fov=A.hit?68:47;speed=A.hit?16:11;side=.85;}
+    else if(A){dist=4.7;fov=55;side=.8;speed=12;}
+    else if(C){dist=[4.5,4.3,7.2,6][C.slot];fov=[54,50,72,76][C.slot];side=.8;}
+    else if(p.block){dist=4.6;fov=54;side=.75;}
+    else if(p.dash>0){dist=6;fov=74;speed=14;}
+    else if(p.moveSpeed>9){dist=5.3;fov=69;speed=5;}
+    else if(!p.ground){dist=5.5;fov=64;}
+    if(c.locked&&e.hp>0){v.copy(E).sub(P);const len=v.length();if(motion.firstHit(pivot,new T.Vector3(E.x,E.y+1.5,E.z),solids)===null){
+      // Two-shot: both fighters stay readable, the player never hides the rival.
+      want.addScaledVector(v,len>20?.12:len>9?.2:.32);dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(4.5,Math.abs(v.y)*.35);side+=clamp(1.15-len*.06,.15,.8);tilt+=.05;bias=.42*clamp((8-len)/4.5,0,1);}}
+   }
+   s.yaw+=(bias-s.yaw)*(s.ready?ease(dt,3.5):1);yaw+=s.yaw*(shot===''?1:0);
+   const cut=s.shot!==shot&&(shot==='ult'||shot==='burst'||shot==='ko'||s.shot==='ult'||s.shot==='ko');s.shot=shot;const hard=!s.ready||cut,k=hard?1:ease(dt,speed);
+   s.dist+=(dist-s.dist)*k;s.fov+=(fov-s.fov)*(hard?1:ease(dt,speed*.8));s.side+=(side-s.side)*(hard?1:ease(dt,5));s.lift+=(lift-s.lift)*(hard?1:ease(dt,6));s.tilt+=(tilt-s.tilt)*(hard?1:ease(dt,5));s.roll+=(roll-s.roll)*(hard?1:ease(dt,5));
+   if(hard)focus.copy(want);else{const h=ease(dt,p.chase>0?20:15);focus.x+=(want.x-focus.x)*h;focus.z+=(want.z-focus.z)*h;focus.y+=(want.y-focus.y)*ease(dt,p.chase>0||p.wallRun?14:9);}
+   // Springs for impact zoom and lens.
+   s.punchV+=(-s.punch*190-s.punchV*17)*Math.min(dt,.03);s.punch+=s.punchV*Math.min(dt,.03);s.lensV+=(-s.lens*170-s.lensV*15)*Math.min(dt,.03);s.lens+=s.lensV*Math.min(dt,.03);
+   const blocked=motion.firstHit(pivot,focus,solids,{x:.12,y:.12,z:.12});if(blocked!==null)focus.copy(pivot);
+   const angle=clamp(c.pitch+.1+s.tilt,-.42,1.15),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
+   pos.set(focus.x+Math.sin(yaw)*flat+Math.cos(yaw)*s.side,focus.y+Math.sin(angle)*len+s.lift,focus.z+Math.cos(yaw)*flat-Math.sin(yaw)*s.side);
+   const full=pos.distanceTo(focus),hit=motion.firstHit(focus,pos,solids,{x:.24,y:.24,z:.24});let room=hit===null?full:Math.max(.35,full*hit-.08);
+   // Pull in at once when something blocks the view, ease back out afterwards.
+   if(hard)s.clear=room;else s.clear=room<s.clear?room:s.clear+(room-s.clear)*ease(dt,5);
+   if(s.clear<full){pos.sub(focus).multiplyScalar(s.clear/full).add(focus);}if(pos.y<.3)pos.y=.3;
+   camera.position.copy(pos);camera.fov=clamp(s.fov+clamp(s.lens,-15,16),32,96);camera.updateProjectionMatrix();
+   camera.lookAt(v.set(focus.x+Math.cos(yaw)*s.side*.55,focus.y,focus.z-Math.sin(yaw)*s.side*.55));
+   s.trauma=Math.max(0,s.trauma-dt*1.9);const q=c.calm?0:s.trauma*s.trauma,t=s.time*31;
+   camera.rotateZ(s.roll*(c.calm?.25:1)+q*.035*Math.sin(t*1.3));camera.rotateX(q*.028*Math.sin(t*1.7+1));camera.rotateY(q*.028*Math.sin(t*1.5+4));
+   s.ready=true;}};
+ return api;};
+})(window);

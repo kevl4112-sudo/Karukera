@@ -121,7 +121,7 @@ A.FX=function(scene){
    const group=new T.Group();group.position.copy(p);
    for(let i=0;i<2;i++){const points=[];for(let j=0;j<=36;j++){const a=j/36*Math.PI*3.5+i*Math.PI,r=1.25-j/36*.35;points.push(new T.Vector3(Math.cos(a)*r,j/36*3.6,Math.sin(a)*r));}group.add(ribbon(points,i?0x9df1ec:0xffd581,.045,.6));}
    for(let i=0;i<3;i++){const m=new T.Mesh(torus,basic(i%2?0x66d8d1:0xf1cc79,.55,true));m.rotation.x=Math.PI/2;m.position.y=.1+i*.85;m.scale.setScalar(1.25-i*.15);group.add(m);}
-   effect(group,.95,(g,t)=>{g.rotation.y=reduced?0:t*2;g.scale.setScalar(.6+Math.sin(t*Math.PI/2)*.5);fadeGroup(g,Math.sin(t*Math.PI)*.65);});sparks.emit(p,0xffe0a0,36,2,6,.85,.11);glow(p,0x8ae4db,2,.8);this.wave(p,0xd5eed0,2.3,.7);return;
+   effect(group,.95,(g,t)=>{g.rotation.y=reduced?0:t*2;g.scale.setScalar(.6+Math.sin(t*Math.PI/2)*.5);fadeGroup(g,Math.sin(t*Math.PI)*.34);});sparks.emit(p,0xffe0a0,36,2,6,.85,.08);this.wave(p,0xd5eed0,2.3,.7);return;
   }
   if(stage!=='burst')return;
   this.wave(p,0xffe9a8,9,.85);this.wave(p,0x64ddd9,11,1.1);this.wave(p,0xffaa5b,6,.55);
@@ -142,6 +142,14 @@ A.FX=function(scene){
   for(let i=0;i<9;i++){const a=i*Math.PI*2/9+Math.random()*.3,m=new T.Mesh(sphere,basic(i%3?0x161a2c:0xffffff,.9));m.position.set(Math.cos(a)*1.5,Math.sin(a)*1.5,0);m.scale.set(1.15,.03,.02);m.rotation.z=a;ink.add(m);}
   ink.renderOrder=8;effect(ink,.22,(g,t)=>{g.quaternion.copy(cameraQuaternion);g.scale.setScalar(.7+t*1.1);fadeGroup(g,(1-t)*.9);});
  };
+ const flat=new T.Vector3(0,0,1),crackMap=()=>{if(crackMap.t)return crackMap.t;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.strokeStyle='#15130f';g.lineCap='round';for(let i=0;i<15;i++){let a=i/15*6.283+Math.random()*.3,x=128,y=128;const n=5+Math.floor(Math.random()*4);for(let k=0;k<n;k++){g.lineWidth=Math.max(1,9*(1-k/n));g.beginPath();g.moveTo(x,y);a+=(Math.random()-.5)*.9;x+=Math.cos(a)*(10+Math.random()*10);y+=Math.sin(a)*(10+Math.random()*10);g.lineTo(x,y);g.stroke();}}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return crackMap.t=t;};
+ // Chakra ripple under a foot that grips a wall.
+ this.step=(p,n,color)=>{const m=new T.Mesh(ring,basic(color,.9,true));m.position.copy(p).addScaledVector(n,.03);m.quaternion.setFromUnitVectors(flat,n);effect(m,.3,(m,t)=>{m.scale.setScalar(.12+t*.62);m.material.opacity=(1-t)*.9;});smoke.emit(p,{count:2,radius:.08,speed:.7,up:.2,size:.3,life:.32,color:0xe9e2cf});};
+ // Flat pressure rings that open along a direction, for blows that send someone flying.
+ this.shock=(p,dir,color=0xffffff,size=2.2)=>{const n=dir.clone().normalize();for(let i=0;i<3;i++){const m=new T.Mesh(ring,basic(i?color:0xffffff,.9,true)),o=p.clone();m.quaternion.setFromUnitVectors(flat,n);m.position.copy(o);effect(m,.26+i*.07,(m,t)=>{const e=1-(1-t)*(1-t);m.position.copy(o).addScaledVector(n,e*(i*1.15));m.scale.setScalar(.2+e*size*(1-i*.22));m.material.opacity=(1-t)*.9;});}};
+ // Cracked stone left on a wall or floor.
+ this.crack=(p,n,size=2.4)=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:crackMap(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.userData.ownGeometry=true;m.position.copy(p).addScaledVector(n,.035);m.quaternion.setFromUnitVectors(flat,n);m.scale.setScalar(size);m.renderOrder=1;effect(m,4.5,(m,t)=>{m.material.opacity=t>.7?(1-t)/.3:1;});};
+ this.slam=(p,n)=>{this.crack(p,n,3);smoke.emit(p,{count:14,radius:.5,speed:2.6,up:.8,high:.8,size:1.05,life:.9,color:0xd9cfb6,dir:n.clone().multiplyScalar(2.6)});sparks.emit(p,0xffe0a0,22,8,4,.4,.12);const g=new T.Group(),mat=new T.MeshToonMaterial({color:0xb9b2a0});g.position.copy(p);for(let i=0;i<10;i++){const m=new T.Mesh(rock,mat);m.userData={v:n.clone().multiplyScalar(2+Math.random()*4).add(new T.Vector3((Math.random()-.5)*5,1+Math.random()*4,(Math.random()-.5)*5)),s:.05+Math.random()*.12};m.castShadow=true;g.add(m);}effect(g,.9,(g,t)=>{const q=t*.9;for(const m of g.children){const u=m.userData;m.position.set(u.v.x*q,Math.max(-p.y+.06,u.v.y*q-9*q*q),u.v.z*q);m.rotation.set(q*9,q*7,0);m.scale.setScalar(u.s*(t>.8?(1-t)*5:1));}});};
  // Kalinago petroglyph-inspired casting circle on the ground.
  this.sigil=(position,color=0x8f6bff,radius=2.4,duration=.85)=>{
   const p=position.clone(),m=new T.Mesh(sigilPlane,new T.MeshBasicMaterial({map:sigilTexture(),color,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
