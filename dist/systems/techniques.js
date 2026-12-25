@@ -2,9 +2,11 @@
 (function(global){
 'use strict';const T=global.THREE,PI=Math.PI,Y=new T.Vector3(0,1,0),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const POSE={orb:0,wave:5,strike:4,nova:2,dash:3,heal:1,field:5,twister:4,root:2,ward:1,pull:5,clones:5,blink:3,buff:1},HOLD={0:.55,1:.9,2:.7,3:.35,4:.75,5:.7},REST={orb:.2,wave:.42,strike:.5,nova:.4,dash:.25,heal:0,field:.4,twister:.45,root:.38,ward:.2,pull:.45,clones:.4,blink:.2,buff:.3};
+// how long the hands work before the power leaves them
+const WIND={orb:.17,wave:.26,strike:.28,nova:.30,field:.22,twister:.28,root:.22,pull:.18,clones:.14};
 const RANGE={orb:26,wave:14,strike:24,nova:6,dash:8,field:16,twister:18,root:18,pull:17,clones:15,blink:20};
 global.KarukeraTechniques=function(G){
- const {scene,fx,art,jutsu:J}=G,R=J&&art.makeRites?art.makeRites(scene,fx,J):null,shots=[],zones=[],summons=[],mid=(f,h=1.1)=>f.root.position.clone().add(V(0,h,0)),fwd=f=>V(-Math.sin(f.angle),0,-Math.cos(f.angle));
+ const {scene,fx,art,jutsu:J}=G,R=J&&art.makeRites?art.makeRites(scene,fx,J):null,shots=[],zones=[],summons=[],pending=[],mid=(f,h=1.1)=>f.root.position.clone().add(V(0,h,0)),fwd=f=>V(-Math.sin(f.angle),0,-Math.cos(f.angle));
  const kitOf=f=>f.hero&&f.hero.kit||art.HEROES[0].kit,near=f=>f===G.player||f.root.position.distanceToSquared(G.player.root.position)<900;
  // where a technique should land: the locked or nearest foe in reach, else open ground ahead
  function aim(f,range){const t=G.targetOf(f);if(t&&t.hp>0){const d=t.root.position.distanceTo(f.root.position);if(d<=range&&(f!==G.player||G.locked()||d<range*.75&&fwd(f).dot(t.root.position.clone().sub(f.root.position).setY(0).normalize())>.2)&&G.clearSight(mid(f,1.4),mid(t,1.4)))return t;}return null;}
@@ -34,7 +36,11 @@ global.KarukeraTechniques=function(G){
  function shield(f,amount,time,el){if(f.ward&&f.ward.g)f.ward.g.dispose();f.ward={hp:amount,time,age:0,g:R&&f.sculpted?R.ward(f,el):null};}
  function cast(f,slot){const k=kitOf(f)[slot];if(!Number.isInteger(slot)||!k)return false;if(f.hp<=0||f.ultimatePose||f.recovery>0||f.block||f.cool[slot]>0||f.energy<k.cost||f.vault||f.rooted>0&&(k.t==='dash'||k.t==='blink')||f.guardBroken>0||f.hurt>.12)return false;
   const el=k.el||f.hero.el,pose=POSE[k.t];if(f===G.player&&G.locked()&&G.targetOf(f))G.look(f,G.targetOf(f).root.position);else{const t=aim(f,RANGE[k.t]||20);if(t&&!['heal','ward','buff'].includes(k.t))G.look(f,t.root.position);}
-  if(f.wallRun)G.leaveWall(f,6,5);f.energy-=k.cost;f.cool[slot]=k.cd;f.calm=0;f.castPose={slot,pose,kind:k.t,age:0,duration:HOLD[pose]};if(fx.sigil)fx.sigil(f.root.position,hue(el),2.6,.9);say(f,k.n+(f===G.player?' · '+k.d.toUpperCase():''),1);DO[k.t](f,k,el);f.recovery=Math.max(f.recovery,REST[k.t]);return true;}
+  if(f.wallRun)G.leaveWall(f,6,5);f.energy-=k.cost;f.cool[slot]=k.cd;f.calm=0;f.castPose={slot,pose,kind:k.t,age:0,duration:HOLD[pose]};if(fx.sigil)fx.sigil(f.root.position,hue(el),2.6,.9);say(f,k.n+(f===G.player?' · '+k.d.toUpperCase():''),1);const w=WIND[k.t]||0;if(!w){if(J&&J.release&&near(f)&&k.t!=='blink'&&k.t!=='dash')J.release(f,el,.8);DO[k.t](f,k,el);f.recovery=Math.max(f.recovery,REST[k.t]);return true;}
+  const c=f.castPose;c.wind=c.total=w;f.recovery=Math.max(f.recovery,w+REST[k.t]);f.airHang=Math.max(f.airHang||0,w+.1);if(J&&J.gather&&near(f))J.gather(f,el,w,k.t==='nova'||k.t==='strike'||k.slow?1.5:1);pending.push({f,k,el,slot,t:w,c});return true;}
+ // a blow that lands during the wind-up breaks the technique: half of the breath comes back and it is soon ready again
+ function tickPending(q,dt){const f=q.f,k=q.k;if(f.hp<=0||f.castPose!==q.c||f.ultimatePose||f.hurt>.12){if(f.hp>0&&f.hurt>.12){f.energy=Math.min(100,f.energy+k.cost*.5);f.cool[q.slot]=Math.min(f.cool[q.slot],1.5);if(near(f))fx.smoke.emit(mid(f,1.2),{count:5,radius:.2,speed:1.5,up:.8,size:.5,life:.4,color:0xe8e2d6});}return false;}
+  if((q.t-=dt)>0)return true;const t=f===G.player&&G.locked()?G.targetOf(f):aim(f,RANGE[k.t]||20);if(t&&t.hp>0)G.look(f,t.root.position);if(J&&J.release&&near(f))J.release(f,q.el,k.t==='nova'||k.t==='strike'?1.5:1);if(f===G.player)G.shake(f,.18,0);DO[k.t](f,k,q.el);return false;}
  // ---- summons: a spirit is a strike, not a companion. It rises, does the one thing it is known for and leaves: two to three seconds.
  const ACT={rush:{hit:32,r:3.8},dive:{hit:30,r:3.4},drop:{hit:33,r:5.2},slam:{hit:33,r:5.0},haunt:{hit:28,r:3.4,hold:.9},coil:{hit:30,r:4.4}},COOL=30;
  function summon(f){const s=f.hero&&f.hero.summon;if(!s||f.hp<=0||f.summonCool>0||f.recovery>0||f.ultimatePose||f.hurt>0||f.block||f.vault)return false;f.summonCool=COOL;f.recovery=.7;f.castPose={slot:4,pose:2,kind:'summon',age:0,duration:.7};f.calm=0;if(f.wallRun)G.leaveWall(f,6,5);
@@ -78,12 +84,12 @@ global.KarukeraTechniques=function(G){
   if(p.classic){art.animateOrb(p.mesh,G.time(),p.dir);fx.fireTrail(p.mesh.position);}else{p.age=(p.age||0)+dt;if(p.mesh.spin)p.mesh.spin(p.age);p.mesh.quaternion.setFromUnitVectors(V(0,0,-1),p.dir);if(Math.random()<.5)fx.sparks.emit(p.mesh.position.clone().setY(p.mesh.position.y-.8),hue(p.el),1,.8,.6,.3,.12);}
   if(!hit&&p.life>0)return true;const at=p.mesh.position.clone();if(p.classic){if(J)J.fireburst(at);else fx.impact(at.clone().add(V(0,-1,0)),0xffb553,2);fx.dust(at.clone().add(V(0,-1,0)),.5);}else{J.contact(at,p.el,p.big>1?1.5:.7);J.shell(at,p.el,.25,p.big*1.3,.3);}drop(p);return false;}
  function drop(p){if(p.mesh.dispose)p.mesh.dispose();else{scene.remove(p.mesh);art.disposeProjectile(p.mesh);}}
- function update(dt){for(let i=shots.length-1;i>=0;i--)if(!tickShot(shots[i],dt))shots.splice(i,1);
+ function update(dt){for(let i=pending.length-1;i>=0;i--)if(!tickPending(pending[i],dt))pending.splice(i,1);for(let i=shots.length-1;i>=0;i--)if(!tickShot(shots[i],dt))shots.splice(i,1);
   for(let i=zones.length-1;i>=0;i--){const z=zones[i];if(!z.update(dt)){if(z.g)z.g.dispose();zones.splice(i,1);}}for(let i=summons.length-1;i>=0;i--)if(!tickSummon(summons[i],dt))summons.splice(i,1);for(let i=ghosts.length-1;i>=0;i--)if(!tickGhost(ghosts[i],dt))ghosts.splice(i,1);}
  // timers that travel with a fighter
  function carry(f,dt){f.summonCool=Math.max(0,(f.summonCool||0)-dt);f.rooted=Math.max(0,(f.rooted||0)-dt);f.slowed=Math.max(0,(f.slowed||0)-dt);if(f.buff&&(f.buff.time-=dt)<=0)f.buff=null;const w=f.ward;if(w){w.age+=dt;w.time-=dt;if(w.g)w.g.tick(w.age,w.time,dt);if(w.time<=0||w.hp<=0||f.hp<=0){if(w.g)w.g.dispose();if(w.hp<=0&&J)J.contact(mid(f),f.hero.el,1.3);f.ward=null;}}
   const g=f.drag;if(g){g.time-=dt;const d=g.to.root.position.clone().sub(f.root.position),l=d.length();if(l<2||g.time<=0||g.to.hp<=0){f.drag=null;f.vy=2;}else{G.sweep(f,d.multiplyScalar(Math.min(l-1.7,30*dt)/l));f.vy=0;f.ground=false;f.hurt=Math.max(f.hurt,.25);}}}
  function release(f){f.buff=null;f.drag=null;f.rooted=f.slowed=0;if(f.ward){if(f.ward.g)f.ward.g.dispose();f.ward=null;}}
- function clear(){for(const p of shots)drop(p);shots.length=0;for(const z of zones)if(z.g)z.g.dispose();zones.length=0;for(const s of summons)s.m.dispose();summons.length=0;for(const g of ghosts)g.m.dispose();ghosts.length=0;}
- return {cast,loom,ghosts,COOL,summon,update,carry,release,clear,shield,kitOf,shots,zones,summons,RANGE,rites:R,kinds:Object.keys(DO)};};
+ function clear(){pending.length=0;for(const p of shots)drop(p);shots.length=0;for(const z of zones)if(z.g)z.g.dispose();zones.length=0;for(const s of summons)s.m.dispose();summons.length=0;for(const g of ghosts)g.m.dispose();ghosts.length=0;}
+ return {cast,loom,ghosts,COOL,summon,update,carry,release,clear,shield,kitOf,shots,zones,summons,pending,RANGE,WIND,rites:R,kinds:Object.keys(DO)};};
 })(window);

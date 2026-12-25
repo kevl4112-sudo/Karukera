@@ -226,7 +226,7 @@ function updateFighter(f,dt){
   else{delta.normalize();f.dashDir.copy(delta);const move=motion.move3D(f,delta.multiplyScalar(Math.min(length-2,27*dt)),solids);f.chase-=dt;f.trailClock-=dt;if(f.trailClock<=0){fx.chaseTrail(f);fx.afterimage(f,0x83dcee);f.trailClock=.065;}if(move.blocked||f.chase<=0){f.chase=0;f.dive=null;}f.vy=0;f.ground=false;}
  }}
  if(f.buffered){f.buffered.life-=dt;if(f.buffered.life<=0)f.buffered=null;else if(f.recovery<=0){const heavy=f.buffered.heavy;f.buffered=null;attack(f,heavy);}}
- if(f.castPose){f.castPose.age+=dt;if(f.castPose.age>=f.castPose.duration)f.castPose=null;}
+ if(f.castPose){const c=f.castPose;if(c.wind>0){c.wind-=dt;c.age=.15*(1-Math.max(0,c.wind)/c.total);}else c.age+=dt;if(f.castPose.age>=f.castPose.duration)f.castPose=null;}
  if(f.block){f.blockAge+=dt;f.stamina=Math.max(0,f.stamina-dt*5);if(f.stamina<=0)f.block=false;}else if(f.recovery<=0&&!f.sprinting&&f.staminaDelay<=0)f.stamina=Math.min(100,f.stamina+dt*19);
  f.energy=Math.min(100,f.energy+dt*(team()?6:4.5));if(f.flash>0){f.flash-=dt;if(f.flash<=0)f.cloth.emissive.setHex(0);}
  if(f.attack){const a=f.attack;a.age+=dt;if(!a.hit&&a.age>=(a.heavy?.29:.12)){
@@ -316,6 +316,8 @@ function updateAnimeLayer(dt){
  camera.getWorldDirection(ahead);fighters.forEach((f,i)=>{if(!f.root.visible)return;
   if(f.sculpted&&f!==player){const p=f.root.position,x=p.x-camera.position.x,y=p.y+1-camera.position.y,z=p.z-camera.position.z,l=Math.hypot(x,y,z),on=l<5||(x*ahead.x+y*ahead.y+z*ahead.z)/l>.2;f.body.visible=on;f.ink.visible=on&&f.near;if(f.arsenal)f.arsenal.show(on);}const want=f.hp<=0?0:f.ultimatePose?(f.ultimatePose.burst?1.25:.62):f.chase>0?.42:f.lightning?.9:f.castPose?.75:f.substitute>0?.6:f.dash>0?.45:f.attack&&f.attack.heavy?.5:f.buff?.5:0;f.glow+=(want-f.glow)*Math.min(1,dt*(want>f.glow?14:4));if(f.aura)f.aura.update(time,f.glow);if(f.glow>.35&&!paused&&random()<f.glow*.6&&nearView(f.root.position,45))fx.sparks.emit(f.root.position.clone().add(new T.Vector3((random()-.5)*.9,-.4,(random()-.5)*.9)),f.hero.aura,1,.6,3.2,.5,.1);});
  post.boost+=((player.ultimatePose?(player.ultimatePose.burst?.8:.08):player.chase>0?.6:0)-post.boost)*Math.min(1,dt*5);
+
+ {const want=reducedMotion?0:player.ultimatePose?.85:Math.min(.42,(jutsu&&jutsu.glow||0)*.5);post.dim=(post.dim||0)+(want-(post.dim||0))*Math.min(1,dt*(want>(post.dim||0)?16:4));}
  lockRing.visible=started&&locked&&enemy.hp>0;if(lockRing.visible){lockRing.position.set(enemy.root.position.x,enemy.root.position.y+.06,enemy.root.position.z);lockRing.rotation.y+=dt*1.6;const s=1+Math.sin(time*6)*.05;lockRing.scale.setScalar(s);}
  for(const f of fighters){const n=nearView(f.root.position,46)&&f.root.visible;if(f.trail)n?f.trail.draw(camera,f.hero.aura):f.trail.clear();if(f.scarf&&!paused&&n)f.scarf.update(dt,time);}if(!paused){if(petals)petals.update(time,camera.position);}
  post.speed=reducedMotion?0:(post.speed||0)+((player.chase>0?.55:player.dash>0?.45:player.wallRun&&player.wallRun.speed>5?.22:player.moveSpeed>9&&player.ground?.13:0)-(post.speed||0))*Math.min(1,dt*7);
