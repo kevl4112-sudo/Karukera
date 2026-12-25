@@ -4,23 +4,34 @@
 'use strict';const T=global.THREE,motion=global.KarukeraMotion,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(dt,k)=>1-Math.exp(-dt*k);
 global.KarukeraCamera=function(camera,solids){
  const focus=new T.Vector3(),pos=new T.Vector3(),want=new T.Vector3(),pivot=new T.Vector3(),v=new T.Vector3();
- const s={dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false,aim:0,climb:0,wide:0};const A1=new T.Vector3(),A2=new T.Vector3(),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+ const s={focus:new T.Vector3(),flip:1,staged:false,dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false,aim:0,climb:0,wide:0};const A1=new T.Vector3(),A2=new T.Vector3(),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
  const api={state:s,
   snap(){s.ready=false;s.punch=s.punchV=s.lens=s.lensV=s.trauma=0;s.shot='';},
   // power 0..1.5. The lens dives toward the hit, then springs past neutral and settles.
   hit(power){const w=power>=1?1.35:1;s.punchV+=power*15*w;s.lensV-=power*150*w;s.trauma=Math.min(1,s.trauma+power*.55);},
   kick(fov){s.lensV+=fov*9;},shake(n){s.trauma=Math.min(1,Math.max(s.trauma,n));},
+  // staged shots of the ultimate: eyes, hands, the spirit rising behind its caller. The side with room is chosen once per shot.
+  stage(dt,c){const p=c.player,u=p.ultimatePose,a=u.age,P=p.root.position,shot=a<.27?'eyes':a<.48?'hands':'rise',fresh=s.shot!==shot;let at,d,fov,az,el,roll;
+   if(shot==='eyes'){at=p.head?p.head.getWorldPosition(A1):A1.set(P.x,P.y+1.6,P.z);at.y+=.13;const k=a/.27;d=1.28-k*.34;fov=30;az=.34-k*.16;el=-.02;roll=-.06+k*.03;}
+   else if(shot==='hands'){at=p.hands?p.hands[0].getWorldPosition(A1).lerp(p.hands[1].getWorldPosition(A2),.5):A1.set(P.x,P.y+1.2,P.z);const k=(a-.27)/.21;at.y+=.05;d=1.75-k*.25;fov=37;az=-.72+k*.22;el=-.16;roll=.07;}
+   else{const k=(a-.48)/.37;at=A1.set(P.x,P.y+2.15+k*.35,P.z);d=5.0+k*.9;fov=66;az=.30+k*.20;el=-.32;roll=-.07+k*.05;}
+   if(fresh){s.shot=shot;s.flip=1;const room=q=>{const y=p.angle+Math.PI+az*q;v.set(at.x+Math.sin(y)*d,at.y,at.z+Math.cos(y)*d);const h=motion.firstHit(at,v,solids,{x:.15,y:.15,z:.15});return h===null?1:h;};if(room(1)<.98&&room(-1)>room(1))s.flip=-1;s.focus.copy(at);}
+   s.focus.lerp(at,fresh?1:ease(dt,14));const y=p.angle+Math.PI+az*s.flip,flat=Math.cos(el)*d;pos.set(s.focus.x+Math.sin(y)*flat,s.focus.y+Math.sin(el)*d,s.focus.z+Math.cos(y)*flat);
+   const h=motion.firstHit(s.focus,pos,solids,{x:.12,y:.12,z:.12});if(h!==null)pos.sub(s.focus).multiplyScalar(Math.max(.2,h-.04)).add(s.focus);pos.y=Math.max(pos.y,P.y+.16);
+   s.time+=dt;s.trauma=Math.max(0,s.trauma-dt*1.9);const q=s.trauma*s.trauma+(shot==='rise'?.10:.02),t=s.time*31;s.lens=s.lensV=s.punch=s.punchV=0;
+   camera.position.copy(pos);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(s.focus);camera.rotateZ(roll*s.flip+q*.03*Math.sin(t*1.3));camera.rotateX(q*.03*Math.sin(t*1.7+1));camera.rotateY(q*.03*Math.sin(t*1.5+4));s.ready=true;s.staged=true;},
   update(dt,c){
+   if(c.started&&!c.calm&&c.player.ultimatePose&&!c.player.ultimatePose.burst&&c.player.hp>0)return api.stage(dt,c);
    const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.8,fov=58,side=.6,lift=.34,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0,steep=0,elev=0;
    height=p.wallRun?.55:1.4;pivot.set(P.x,P.y+height,P.z);want.copy(pivot);
    const cine=!c.calm;
    if(!c.started){dist=4.5;want.x-=1.25;want.y-=.22;}
    else if(cine&&c.koTime>0&&e.hp<=0){shot='ko';want.set((E.x*2+P.x)/3,E.y+.7,(E.z*2+P.z)/3);pivot.copy(want);dist=5;fov=46;side=0;lift=.2;s.spin=(s.shot===shot?s.spin:c.yaw+1.25)+dt*.3;yaw=s.spin;}
-   else if(cine&&p.ultimatePose&&!p.ultimatePose.burst){ // low hero shot circling the face while the power gathers
-    shot='ult';const t=p.ultimatePose.age;want.y=P.y+1.22+t*.12;yaw=p.angle+Math.PI-.75+t*.75;dist=3.3-t*.75;fov=44;side=0;lift=-.55;tilt=-.12;roll=-.07+t*.08;}
    else{
     const A=p.attack,C=p.castPose;
-    if(p.ultimatePose){shot='burst';dist=9.2;fov=74;lift=1.2;speed=5;}
+    if(p.ultimatePose){const u=p.ultimatePose,far=v.copy(E).sub(P).length(),t=u.age-.85;
+     if(cine&&t>.42&&t<1.0&&far<17&&far>2.5){shot='strike';want.set(E.x,E.y+.9,E.z);pivot.copy(want);yaw=Math.atan2(v.x,v.z)+Math.PI+2.2+t*.5;dist=5.2;fov=52;side=0;lift=-.35;tilt=-.14;roll=.06;}
+     else{shot='burst';dist=8.6-Math.min(1,t)*1.4;fov=78;lift=.45;tilt=-.02;speed=5;if(far<17)want.addScaledVector(v,.34);want.y+=.7;}}
     else if(cine&&c.spirit){shot='spirit';v.copy(c.spirit.p).sub(P);const l=v.length();want.addScaledVector(v,Math.min(.36,4/(l+1)));want.y+=.5;dist=6.4+Math.min(3.4,l*.22)+c.spirit.size*.5;fov=66;side=.9;lift=.75;tilt=.03;speed=7;}
     else if(p.chase>0){dist=6.6;fov=84;side=.9;speed=13;}
     else if(p.vault&&p.vault.zip){dist=6.4;fov=78;lift=.6;speed=6;}
@@ -41,7 +52,7 @@ global.KarukeraCamera=function(camera,solids){
    if(p.updraft>0&&!c.locked){ // rising in a narrow shaft: look along it, where there is room
     let best=-1;for(const o of [0,.7,-.7,1.3,-1.3]){const a=c.yaw+o,h=motion.firstHit(focus,v.set(focus.x+Math.sin(a)*6,focus.y+.6,focus.z+Math.cos(a)*6),solids,{x:.24,y:.24,z:.24}),r=(h===null?1:h)-Math.abs(o)*.12;if(r>best){best=r;bias=o;}}}
    s.yaw+=(bias-s.yaw)*(s.ready?ease(dt,3.5):1);yaw+=s.yaw*(shot===''?1:0);
-   const cut=s.shot!==shot&&(shot==='ult'||shot==='burst'||shot==='ko'||s.shot==='ult'||s.shot==='ko');s.shot=shot;const hard=!s.ready||cut,k=hard?1:ease(dt,speed);
+   const cut=s.shot!==shot&&(shot==='burst'||shot==='strike'||shot==='ko'||s.shot==='strike'||s.shot==='ko'||s.staged);s.shot=shot;s.staged=false;const hard=!s.ready||cut,k=hard?1:ease(dt,speed);
    s.dist+=(dist-s.dist)*k;s.fov+=(fov-s.fov)*(hard?1:ease(dt,speed*.8));s.side+=(side-s.side)*(hard?1:ease(dt,5));s.lift+=(lift-s.lift)*(hard?1:ease(dt,6));s.tilt+=(tilt-s.tilt)*(hard?1:ease(dt,5));s.roll+=(roll-s.roll)*(hard?1:ease(dt,5));
    if(hard)focus.copy(want);else{const h=ease(dt,p.chase>0?20:15);focus.x+=(want.x-focus.x)*h;focus.z+=(want.z-focus.z)*h;focus.y+=(want.y-focus.y)*ease(dt,p.chase>0||p.wallRun?14:9+clamp((Math.abs(p.vy)-9)*2.5,0,24));}
    s.aim+=((shot===''&&c.locked&&e.hp>0?steep:0)-s.aim)*(hard?1:ease(dt,5));s.wide+=(s.aim*16-s.wide)*(hard?1:ease(dt,4));

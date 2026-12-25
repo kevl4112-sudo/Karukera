@@ -111,7 +111,7 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
 #ifdef KFACE
  vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
  if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=ep-kGaze.xy;float r=length(c),w=fwidth(r)+.004,R=kIrisR;
-  vec3 e=mix(vec3(.62,.58,.58),vec3(.74,.71,.70),smoothstep(.16,-.12,ep.y));
+  vec3 e=mix(vec3(.66,.62,.63),vec3(.88,.85,.84),smoothstep(.16,-.12,ep.y));
   float t=smoothstep(-.8*R,.75*R,c.y);vec3 ir=mix(kIris*1.75+vec3(.03),kIris*.45,t);ir=mix(ir,kIris*2.3+vec3(.05),smoothstep(.30,.0,length(c-vec2(0.,-.55*R))/R)*.8);
   ir=mix(ir,kIris*.18,smoothstep(.80*R-w,.80*R+w,r));ir=mix(ir,vec3(.015,.01,.014),smoothstep(.43*R+w,.43*R-w,r));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
   e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.50,smoothstep(.12,.40,ep.y+.10*abs(ep.x)));                       // the lid's shadow
@@ -172,6 +172,7 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  const full=d.geometry,small=d.low,material=d.v3?livingMaterial(d):heroMaterial(d.map),body=new T.SkinnedMesh(full,material),ink=new T.SkinnedMesh(full,d.v3?d.ink:inkMat);let face=null,faceInk=null,skinMat=null;
  if(d.face){const F=d.face;skinMat=livingMaterial(d,true);const U=skinMat.userData.u;U.kEye.value.set(...F.eye);U.kIris.value.set(F.iris.c);U.kIrisR.value=F.iris.r;U.kAura.value.setHex(hero.aura||0xffffff);face=new T.Mesh(F.geometry,skinMat);faceInk=new T.Mesh(F.geometry,d.ink);faceInk.morphTargetInfluences=face.morphTargetInfluences;for(const m of [face,faceInk]){m.frustumCulled=false;bones.head.add(m);}face.castShadow=true;}
  for(const m of [body,ink]){m.frustumCulled=false;m.bind(skeleton,new T.Matrix4());root.add(m);}
+ if(d.v3){bones.head.scale.setScalar(A.HEAD_SIZE||1.12);for(const s of 'BA')bones['hand'+s].scale.setScalar(1.09);} // drawn proportions: six and a half heads tall, hands that read from across the arena
  body.castShadow=true;body.receiveShadow=false;for(const b of list)bones[b].rotation.set(0,0,0);
  const shadow=new T.Mesh(new T.CircleGeometry(.42,24),new T.MeshBasicMaterial({color:0x1b2226,transparent:true,opacity:.25,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
  const marker=new T.Mesh(new T.RingGeometry(.6,.63,48),new T.MeshBasicMaterial({color:enemy?0xf7a760:0x71e2df,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.position.y=.025;root.add(marker);
