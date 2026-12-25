@@ -59,7 +59,7 @@ function crownGeometry(lobes,density,card){const pos=[],nor=[],uv=[],idx=[],n=ne
 function frondGeometry(){if(cache.frond)return cache.frond;const pos=[],nor=[],uv=[],idx=[],n=9;for(let i=0;i<=n;i++){const t=i/n,z=t*3.5,y=Math.sin(t*2.0)*.75-t*t*2.15,w=.72;for(const s of [-1,0,1]){pos.push(s*w,y-Math.abs(s)*.30,z);const N=new T.Vector3(s*.45,1,.25+t*.5).normalize();nor.push(N.x,N.y,N.z);uv.push(t,(s+1)/2);}if(i<n){const b=i*3;idx.push(b,b+1,b+3,b+1,b+4,b+3,b+1,b+2,b+4,b+2,b+5,b+4);}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return cache.frond=g;}
 // ---- ground: one painted surface where grass, trodden earth and old paving eat into each other along ragged inked edges.
-const GW=124,GD=154,GRES=3,gridW=GW*GRES,gridH=GD*GRES;let groundData=null;
+const GW=124,GD=154;
 function hash(x,y){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
 function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),s=t=>t*t*(3-2*t),u=s(x-xi),v=s(y-yi);return (hash(xi,yi)*(1-u)+hash(xi+1,yi)*u)*(1-v)+(hash(xi,yi+1)*(1-u)+hash(xi+1,yi+1)*u)*v;}
 const fbm=(x,y)=>vnoise(x,y)*.55+vnoise(x*2.1+7,y*2.1)*.28+vnoise(x*4.3,y*4.3+3)*.17;
@@ -69,26 +69,26 @@ function groundAt(x,z){const n=fbm(x*.13,z*.13),n2=fbm(x*.31+40,z*.31);let d=.5+
  const r=Math.hypot(x,z+32);if(Math.abs(x)<13.6&&z<-17.6&&z>-46.6)d=Math.max(d,.5+(13.1-r+(n2-.5)*5)*.26);
  let st=.5+(11.2-r+(n2-.5)*2.6)*.42;if(r>5.2&&r<12)st=Math.min(st,.5+(.655-fbm(x*.42+90,z*.42))*5.);return [clamp01(d),clamp01(st)];}
 const clamp01=v=>Math.max(0,Math.min(1,v));
-function groundMask(){if(groundData)return groundData;const a=new Uint8Array(gridW*gridH*4);for(let j=0;j<gridH;j++)for(let i=0;i<gridW;i++){const g=groundAt((i+.5)/GRES-GW/2,(j+.5)/GRES-GD/2),k=(j*gridW+i)*4;a[k]=g[0]*255;a[k+1]=g[1]*255;a[k+3]=255;}
- const t=new T.DataTexture(a,gridW,gridH,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return groundData=t;}
-function groundMaterial(gradient){const grass=painted('grass'),dirt=painted('dirt'),stone=painted('stone');if(!grass)return null;const m=new T.MeshToonMaterial({color:0xffffff,map:grass,gradientMap:gradient}),mask=groundMask();
+function groundMask(at,W,D,res){const w=W*res,h=D*res,a=new Uint8Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const g=at((i+.5)/res-W/2,(j+.5)/res-D/2),k=(j*w+i)*4;a[k]=g[0]*255;a[k+1]=g[1]*255;a[k+3]=255;}
+ const t=new T.DataTexture(a,w,h,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;}
+function groundMaterial(gradient,{at=groundAt,W=GW,D=GD,res=3}={}){const grass=painted('grass'),dirt=painted('dirt'),stone=painted('stone');if(!grass)return null;const m=new T.MeshToonMaterial({color:0xffffff,map:grass,gradientMap:gradient}),mask=groundMask(at,W,D,res);
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tDirt:{value:dirt},tStone:{value:stone},tMask:{value:mask}});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround;').replace('#include <project_vertex>','#include <project_vertex>\nvGround=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGround;uniform sampler2D tDirt,tStone,tMask;').replace('#include <map_fragment>',`
    vec2 w=vGround.xz;vec3 g=mix(texture2D(map,w/7.5).rgb,texture2D(map,w.yx/19.).rgb,.35),d=mix(texture2D(tDirt,w/8.).rgb,texture2D(tDirt,w.yx/21.).rgb,.3),st=mix(texture2D(tStone,w/10.5).rgb,vec3(.30,.315,.265),.42);
-   vec4 mk=texture2D(tMask,(w+vec2(62.,77.))/vec2(124.,154.));
+   vec4 mk=texture2D(tMask,(w+vec2(${(W/2).toFixed(1)},${(D/2).toFixed(1)}))/vec2(${W.toFixed(1)},${D.toFixed(1)}));
    float rag=(texture2D(map,w/2.3).g-.36)*.55+(texture2D(tDirt,w/3.1).g-.40)*.35;float da=mk.r+rag,sa=mk.g+rag*.8;
    vec3 base=g;base=mix(base,d,smoothstep(.485,.505,da));
    base*=1.-.62*smoothstep(.47,.49,da)*(1.-smoothstep(.515,.535,da));base*=1.-.20*smoothstep(.505,.515,da)*(1.-smoothstep(.56,.66,da));
    base=mix(base,st*1.08,smoothstep(.49,.51,sa));base*=1.-.70*smoothstep(.47,.488,sa)*(1.-smoothstep(.512,.53,sa));
    base*=.90+.20*smoothstep(.2,.8,texture2D(tDirt,w/47.).g*1.6);
    diffuseColor.rgb*=base;`);};
- m.userData.unique=true;return m;}
+ m.customProgramCacheKey=()=>'ground-'+W+'-'+D;m.userData.unique=true;return m;}
 A.groundAt=groundAt;
 // Ridged island mountain: gullies cut down from the summit like a real volcanic massif.
 function mountain(radius,height,seed,crater=0){const g=new T.PlaneGeometry(2,2,54,54),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=Math.min(1,Math.hypot(x,y)),a=Math.atan2(y,x);let h=Math.pow(1-r,1.35);const gully=Math.abs(Math.sin(a*5.5+seed+fbm(x*2+seed,y*2)*5))*.20*Math.sin(Math.min(1,r*1.4)*Math.PI),n=(fbm(x*3.3+seed*3,y*3.3)-.5)*.34*Math.min(1,(1-r)*3);h=h-gully*h*1.6+n*(.3+h);if(crater&&r<crater)h=Math.min(h,Math.pow(1-crater,1.35)*(1-.25*(1-r/crater)));p.setXYZ(i,x*radius,Math.max(-.03,r>=1?-.03:h)*height,y*radius);uv.setXY(i,x*radius/15,y*radius/15);}const q=g.toNonIndexed();q.computeVertexNormals();return q;}
 const palmMaterials=new Map();
-A.kit={painted,foliageMaterial,crownGeometry,frondGeometry,worldUV,flatNormal,tuftGeometry,tuftTexture};
+A.kit={groundMaterial,fbm,mountain,painted,foliageMaterial,crownGeometry,frondGeometry,worldUV,flatNormal,tuftGeometry,tuftTexture};
 A.palm=function(scene,x,z,scale,gradient){
  const material=(c,map)=>{const k=c+(map||'');if(!palmMaterials.has(k))palmMaterials.set(k,new T.MeshToonMaterial({color:c,gradientMap:gradient,map:map?painted(map):null}));return palmMaterials.get(k);};
  const group=new T.Group();group.position.set(x,0,z);group.scale.setScalar(scale);group.rotation.y=rand()*6.28;scene.add(group);const lean=.5+rand()*1.1,curve=new T.CatmullRomCurve3([new T.Vector3(0,-.2,0),new T.Vector3(lean*.18,2.2,0),new T.Vector3(lean*.55,4.8,0),new T.Vector3(lean,7.1,0)]);
@@ -183,25 +183,25 @@ A.decorateWorld=function(scene,solids,gradient){
  for(let i=0;i<9;i++){const x=-41-rand()*12,z=-48+i*7,m=obj(new T.IcosahedronGeometry(1,1),0xffffff,x,1.8,z,scene,'rock');m.scale.set(5+rand()*3,3+rand()*6,4+rand()*4);const cap=obj(new T.IcosahedronGeometry(1,0),0x819965,x,4.1,z);cap.scale.set(5,1,4);}
  const jungle=toon(0xffffff,'jungle');jungle.map=painted('leaf_none')||grassTex;for(const [x,z,r,h,sd,cr] of [[44,-128,52,50,1.3,.12],[-28,-138,46,30,4.1,0],[104,-104,44,28,2.2,0],[-96,-120,42,24,5.7,0],[8,-150,60,36,7.9,0]]){const m=new T.Mesh(mountain(r,h,sd,cr),jungle);m.position.set(x,-1.2,z);m.receiveShadow=false;scene.add(m);}
  // Animated ocean beyond playable terrain; no invisible swimming claims.
- const sea=new T.Mesh(new T.PlaneGeometry(900,900),new T.ShaderMaterial({uniforms:waterUniforms,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 vUv;uniform float time;uniform sampler2D tN;void main(){vec2 p=(vUv-.5)*900.;float d=length(p)/300.;vec2 q=p*.021+vec2(time*.012,time*.02);float a=texture2D(tN,q).r,b=texture2D(tN,q*1.9-vec2(time*.02,.3)).g,c=texture2D(tN,p*.0045+time*.003).r;float l=(1.-smoothstep(.012,.04,abs(a-b)))*smoothstep(.45,.62,c)*(1.-smoothstep(.2,.75,d));vec3 deep=mix(vec3(.05,.62,.70),vec3(.02,.30,.62),smoothstep(.10,.55,d+(c-.5)*.25));deep=mix(deep,deep*1.22+.02,step(.56,c)*.6);vec3 col=mix(deep,vec3(.86,.98,1.),l*.85);col=mix(col,vec3(.36,.66,.84),smoothstep(.7,1.5,d));gl_FragColor=vec4(col,1.);\n#include <colorspace_fragment>\n}'}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-1.31,0);sea.userData.dynamic=true;sea.name='Turquoise Caribbean water';scene.add(sea);
+ const sea=new T.Mesh(new T.PlaneGeometry(900,900),new T.ShaderMaterial({uniforms:waterUniforms,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 vUv;uniform float time;uniform sampler2D tN;void main(){vec2 p=(vUv-.5)*900.;float d=length(p)/300.;vec2 q=p*.021+vec2(time*.012,time*.02);float a=texture2D(tN,q).r,b=texture2D(tN,q*1.9-vec2(time*.02,.3)).g,c=texture2D(tN,p*.0045+time*.003).r;float l=(1.-smoothstep(.012,.04,abs(a-b)))*smoothstep(.45,.62,c)*(1.-smoothstep(.2,.75,d));vec3 deep=mix(vec3(.05,.62,.70),vec3(.02,.30,.62),smoothstep(.10,.55,d+(c-.5)*.25));deep=mix(deep,deep*1.22+.02,step(.56,c)*.6);vec3 col=mix(deep,vec3(.86,.98,1.),l*.85);col=mix(col,vec3(.36,.66,.84),smoothstep(.7,1.5,d));gl_FragColor=vec4(col,1.);\n#include <colorspace_fragment>\n}'}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-1.31,0);sea.userData.dynamic=sea.userData.shared=true;sea.name='Turquoise Caribbean water';scene.add(sea);
  // Hibiscus flower heads add small saturated notes among the greens.
  for(let i=0;i<20;i++){const x=(i%2?-1:1)*(20+rand()*8),z=36-i*3.5,g=new T.Group();g.position.set(x,0,z);scene.add(g);for(let k=0;k<4;k++){const l=obj(leaf(),0x527e53,Math.sin(k)*.25,.1,Math.cos(k)*.25,g);l.material.side=T.DoubleSide;l.rotation.set(.5,k*1.57,.2);l.scale.setScalar(.35);}for(let k=0;k<5;k++){const a=k*Math.PI*2/5,m=obj(new T.SphereGeometry(.11,6,5),i%2?0xe5886e:0xc85c57,Math.sin(a)*.14,1.2,Math.cos(a)*.14,g);m.scale.y=.4;}obj(new T.SphereGeometry(.045,6,5),0xe9d188,0,1.23,0,g);}
  // Madras pennants live over the village, while the sanctum keeps its monumental scale.
  for(let row=0;row<3;row++){const z=20-row*13,points=[];for(let i=0;i<=12;i++){const x=-15+i*2.5;points.push(new T.Vector3(x,7.5-Math.sin(i/12*Math.PI)*1.6,z));}line(points,0x56615c);for(let i=1;i<12;i++){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([-.35,0,0,.35,0,0,0,-.65,0],3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshToonMaterial({color:[0xe1af61,0xb85f51,0x5d9688][i%3],side:T.DoubleSide,gradientMap:gradient}));m.position.set(-15+i*2.5,7.5-Math.sin(i/12*Math.PI)*1.6,z);m.userData.dynamic=true;scene.add(m);animated.push(m);}}
- const cloudTex=painted('cloud',true);if(cloudTex){const cm=new T.MeshBasicMaterial({map:cloudTex,transparent:true,fog:false,depthWrite:false,side:T.DoubleSide});for(let i=0;i<11;i++){const a=i/11*Math.PI*2+.3+rand()*.25,r=225+rand()*30,w=70+rand()*75,m=new T.Mesh(new T.PlaneGeometry(w,w*(.42+rand()*.16)),cm);m.position.set(Math.sin(a)*r,38+rand()*46,Math.cos(a)*r-20);m.lookAt(0,m.position.y,-20);if(rand()<.5)m.scale.x=-1;m.renderOrder=-1;m.userData.dynamic=true;scene.add(m);}}
+ const cloudTex=painted('cloud',true);if(cloudTex){const cm=new T.MeshBasicMaterial({map:cloudTex,transparent:true,fog:false,depthWrite:false,side:T.DoubleSide});for(let i=0;i<11;i++){const a=i/11*Math.PI*2+.3+rand()*.25,r=225+rand()*30,w=70+rand()*75,m=new T.Mesh(new T.PlaneGeometry(w,w*(.42+rand()*.16)),cm);m.position.set(Math.sin(a)*r,38+rand()*46,Math.cos(a)*r-20);m.lookAt(0,m.position.y,-20);if(rand()<.5)m.scale.x=-1;m.renderOrder=-1;m.userData.dynamic=m.userData.shared=true;scene.add(m);}}
  return {animated,arena:{name:'Morne des Esprits',radius:11.65,stelae:stelae.length},update(time){waterUniforms.time.value=time;windTime.value=time;animated.forEach((m,i)=>{m.rotation.y=Math.sin(time*1.5+i)*.16;m.rotation.x=Math.sin(time*2+i)*.08;});}};
 };
 })(window);
 
 /* Merge immutable scenery by material to bound draw calls as decoration grows. */
 (function(global){const T=global.THREE,A=global.KarukeraArt;
-A.batchScenery=function(scene){
+A.batchScenery=function(scene,chunk=0){const mid=new T.Vector3();
  scene.updateMatrixWorld(true);const buckets=new Map(),remove=[];let sourceMeshes=0;
  scene.traverse(o=>{
   if((!o.isMesh&&!o.isLineSegments)||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material))return;if(!o.visible){remove.push(o);return;}
   let node=o;while(node){if(node.userData.dynamic)return;node=node.parent;}
   const m=o.material;if(!o.geometry?.attributes.position||(m.transparent&&!o.isLineSegments))return;
-  const key=[m.onBeforeCompile&&m.alphaTest||m.userData.unique?m.uuid:'',m.visible===false||!o.visible?'hidden':'',o.isLineSegments?'lines':'mesh',m.type,m.color?.getHex(),m.map?.uuid||'',m.side,m.gradientMap?.uuid||'',!!m.fog,m.opacity,!!o.geometry.attributes.normal,!!o.geometry.attributes.uv,o.castShadow,o.receiveShadow].join(':');
+  let place='';if(chunk){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();mid.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);place=Math.round(mid.x/chunk)+','+Math.round(mid.z/chunk);}const key=[place,m.onBeforeCompile&&m.alphaTest||m.userData.unique?m.uuid:'',m.visible===false||!o.visible?'hidden':'',o.isLineSegments?'lines':'mesh',m.type,m.color?.getHex(),m.map?.uuid||'',m.side,m.gradientMap?.uuid||'',!!m.fog,m.opacity,!!o.geometry.attributes.normal,!!o.geometry.attributes.uv,o.castShadow,o.receiveShadow].join(':');
   if(!buckets.has(key))buckets.set(key,{material:m,positions:[],normals:[],uvs:[],lines:o.isLineSegments,cast:o.castShadow,receive:o.receiveShadow});
   const bucket=buckets.get(key),g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld);
   for(const v of g.attributes.position.array)bucket.positions.push(v);

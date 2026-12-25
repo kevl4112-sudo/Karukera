@@ -6,7 +6,7 @@ A.makeTrails=function(scene,f){
   const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}));m.frustumCulled=false;m.renderOrder=4;m.visible=false;scene.add(m);return {m,pts:[],level:0};};
  const ribbons=[make(),make(),make(),make()],hot=new T.Color(1.6,1.5,1.35),tint=new T.Color();let owner=f;
  return {bind(x){owner=x;ribbons.forEach(r=>r.pts.length=0);},
-  sample(dt){const f=owner,q=f.attack,fast=f.wallRun&&f.wallRun.speed>4||f.moveSpeed>9&&f.ground,strike=q&&q.age>(q.heavy?.16:.03)&&q.age<(q.heavy?.52:.27),leg=q&&(q.kick||q.style===1),c=f.castPose,W=[0,0,0,0];
+  sample(dt){const f=owner,q=f.attack,fast=f.wallRun&&f.wallRun.speed>4||f.moveSpeed>9&&f.ground,strike=q&&q.age>(q.heavy?.16:.03)&&q.age<(q.heavy?.52:.27),leg=q&&(q.kick||q.style===1||q.style===6||q.style===7),c=f.castPose,W=[0,0,0,0];
    if(strike){if(leg)W[3]=q.heavy?1.5:1.25;else W[q.heavy?1:q.side]=q.heavy?1.7:1;}else if(f.chase>0||f.dash>0)W.fill(.7);else if(f.flip)W[2]=W[3]=.75;else if(c&&c.slot!==1)W[1]=.8;else if(fast)W[0]=W[1]=.38;
    f.root.updateMatrixWorld(true);const parts=[f.hands[0],f.hands[1],f.feet[0],f.feet[1]];
    ribbons.forEach((r,i)=>{r.level+=(W[i]-r.level)*Math.min(1,dt*(W[i]>r.level?40:9));for(const p of r.pts)p.life-=dt;while(r.pts.length&&(r.pts[r.pts.length-1].life<=0||r.pts.length>=N))r.pts.pop();

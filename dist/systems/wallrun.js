@@ -4,7 +4,7 @@
 const top=s=>s.y+s.h/2;
 // Closest runnable face around p. dir (optional, horizontal) rejects walls the fighter is moving away from.
 function probe(p,solids,dir,reach=.7){let best=null,bd=reach;
- for(const s of solids){if(!s.wall||s.disabled||s.h<2.9||p.y>top(s)-.75||p.y<s.y-s.h/2-.4)continue;
+ for(const s of motion.around(solids,p.x,p.z)){if(!s.wall||s.disabled||s.h<2.9||p.y>top(s)-.75||p.y<s.y-s.h/2-.4)continue;
   const ox=Math.abs(p.x-s.x)-s.w/2,oz=Math.abs(p.z-s.z)-s.d/2;if(ox>reach||oz>reach||(ox>.2&&oz>.2))continue;
   const gap=Math.max(ox,oz);if(gap>bd)continue;const n=motion.wallNormal(p,s);if(dir&&dir.x*n.x+dir.z*n.z>.35)continue;best={solid:s,normal:n};bd=gap;}
  return best;}
@@ -20,7 +20,7 @@ function step(f,dir,dt,moveXZ,floorAt,speed=12){
  if(moving)moveXZ(f,fx*dt,fz*dt);p.y+=rise*dt;stick(p,s,n);
  const v=new T.Vector3(fx,rise,fz);w.speed=v.length();if(w.speed>1.5)w.dir.lerp(v.normalize(),1-Math.exp(-dt*14)).normalize();
  const floor=floorAt(p);if(p.y<=floor){p.y=floor;return 'floor';}
- if(p.y>top(s)-.6)return 'top';
+ if(p.y>top(s)-.6)return 'top';w.high=p.y;
  if(extent(p,s,n)>.18)return 'edge';
  return 'run';}
 // Landing spot just past the top edge.

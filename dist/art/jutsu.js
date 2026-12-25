@@ -58,7 +58,12 @@ A.makeJutsu=function(scene,fx,gradient){
  J.strike=f=>{const a=f.attack;if(!a)return;const k=A.elementOf(f);f.root.updateMatrixWorld(true);const part=(o)=>o.getWorldPosition(new T.Vector3());
   if(a.heavy){if(a.air)J.sweep(f,k,{r:2.2,w:1.15,span:PI*1.05,y:1.5,f:.35,rot:[0,-PI/2,PI*.1],life:.34});else if((f.hero&&f.hero.heavy||0)===3)J.sweep(f,k,{r:2.3,w:1.0,span:PI*1.75,y:1.15,rot:[-PI/2+.42,.3,.5],life:.42});else if((f.hero&&f.hero.heavy||0)===2){for(const s of [-.42,.42])J.sweep(f,k,{r:2.1,w:.95,span:PI*.95,y:1.25,f:.3,rot:[s,PI/2,-.25],life:.4});}else J.sweep(f,k,{r:2.25,w:1.25,span:PI*1.05,y:1.25,f:.2,rot:[.18,PI/2,-.3],life:.4});
    J.burst(f.root.position.clone().addScaledVector(fwd(f),1.1),k,1);return;}
-  if(a.style===2)J.sweep(f,k,{r:1.9,w:.7,span:PI*.95,y:1.1,f:.1,rot:[0,-PI/2,.1]});
+  if(a.style===4)J.sweep(f,k,{r:1.7,w:.62,span:PI*1.1,y:1.55,f:.2,rot:[-PI/2+.1,.2,PI*.5],life:.22});
+  else if(a.style===5)J.sweep(f,k,{r:1.6,w:.66,span:PI*.95,y:1.3,f:.35,rot:[.1,PI/2,-.25],life:.24});
+  else if(a.style===6){J.sweep(f,k,{r:2.1,w:.85,span:PI*1.7,y:1.6,rot:[-PI/2+.16,.2,PI*.4],life:.32});J.sweep(f,'wind',{r:1.6,w:.4,span:PI*1.5,y:1.45,rot:[-PI/2+.2,.4,PI*.4],life:.28});}
+  else if(a.style===7)J.sweep(f,k,{r:1.7,w:.7,span:PI*1.2,y:.3,rot:[-PI/2+.04,.2,PI*.55],life:.26});
+  else if(a.style===8){const p=part(f.hands[1]).lerp(part(f.hands[0]),.5);J.thrust(f,k,p,2.1,.6);J.ring(p,fwd(f),k,1.7,.28);}
+  else if(a.style===2)J.sweep(f,k,{r:1.9,w:.7,span:PI*.95,y:1.1,f:.1,rot:[0,-PI/2,.1]});
   else if(a.style===1)J.sweep(f,k,{r:1.25,w:.6,span:PI*.8,y:1.05,f:.1,rot:[.1,PI/2,-.2],life:.22});
   else if(a.kick)J.sweep(f,k,{r:1.75,w:.72,span:PI*1.25,y:1.42,rot:[-PI/2+.12,.2,PI*.55]});
   else if(a.style===3){const p=part(f.elbows[1]);J.thrust(f,k,p,1.1,.42);}
@@ -98,6 +103,7 @@ A.makeJutsu=function(scene,fx,gradient){
   J.serpent(p,k,{turns:2.4,r:1.5,h:3.4,thick:.07,life:.85});J.serpent(p,'gold',{turns:2.4,r:1.5,h:3.4,thick:.05,life:.85,phase:PI});if(k==='storm')J.arcs(p.clone().setY(p.y+1.3),8,1.7);};
  J.ultimate=(f,target)=>{const p=f.root.position.clone(),k=A.elementOf(f),t=target&&target.distanceTo(p)<13?target.clone():p.clone().addScaledVector(fwd(f),4);
   J.ring(p.clone().setY(p.y+.15),Y,k,11,.85,.3);J.ring(p.clone().setY(p.y+.5),Y,'gold',8,.6,.3);J.shell(p.clone().setY(p.y+1.2),k,1,7.5,.65);J.shell(p.clone().setY(p.y+1.2),'gold',.6,3.4,.4);fx.sparks.emit(p,0xffd59a,90,19,14,1.2,.16);fx.smoke.emit(p,{count:20,ring:true,radius:3,speed:12,up:2,y:.4,size:1.6,life:1.2,color:0xd8c8a8});
+  const form=f.hero&&f.hero.ult&&f.hero.ult.form;if(J.forms&&J.forms[form]){J.forms[form](p,k,t,f);return;}
   if(k==='storm'){const n=reduced?5:12;for(let i=0;i<n;i++){const a=i*2.4,r=1.5+i*.62,at=i===0?t:p.clone().add(new T.Vector3(Math.cos(a)*r,0,Math.sin(a)*r));J.later(i*.075,()=>J.sky(at,'storm',.26));}}
   else if(k==='sea')J.dragon(p,'sea',t);
   else if(k==='spirit'){J.pillar(p,'spirit',1.5,8,.9);J.dragon(p,'spirit',t);for(let i=0;i<8;i++){const a=i*PI/4;J.pillar(p.clone().add(new T.Vector3(Math.cos(a)*5.6,0,Math.sin(a)*5.6)),'spirit',.6,4.2,.9,.1+i*.05);}}
@@ -113,7 +119,8 @@ A.makeJutsu=function(scene,fx,gradient){
  // ---- replace the older cards with these
  fx.slash=f=>J.strike(f);fx.eruption=J.eruption;fx.heal=J.heal;let last=null,lastAt=-1;fx.lightning=p=>{if(clock.value-lastAt>.2)last=null;J.flash(p,last);last=p.clone();lastAt=clock.value;};
  const hit=fx.hitSpark;fx.hitSpark=(p,big,f,dir)=>{hit(p,big);const at=p.clone();at.y+=1.15;J.contact(at,f?A.elementOf(f):'gold',big?1.6:.42,dir);};
- return J;};
+ J.add=add;J.mine=mine;return J;};
+A.jutsuKit={energy,crescent,column,tube,shell,disc,spike,INK};
 // ---- projectile: a soucouyant's flame, with burning eyes and a tail of twisting fire
 A.fireOrb=function(){const g=new T.Group();g.userData.fireOrb=true;const E=(k,o)=>energy(k,Object.assign({ends:[0,0],sides:[0,0]},o)),mk=(geo,m,s)=>{const x=new T.Mesh(geo,m);x.scale.set(...s);x.renderOrder=6;g.add(x);return x;};
  mk(shell,E('gold',{tile:[2,1],scroll:[.5,.8],bias:.5}),[.36,.36,.36]);mk(shell,E('fire',{tile:[2.4,1.3],scroll:[.6,1.4],bias:.14,rim:-.35}),[.66,.66,.66]);
