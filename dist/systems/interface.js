@@ -19,6 +19,8 @@ global.KarukeraInterface=function(G){
   slots.forEach((b,i)=>{const k=kit[i];b.title=`${k.n}: ${k.d}. ${k.cost} energy`;art6(b.querySelector('.art'),me,i);b.querySelector('strong').textContent=k.n;b.querySelector('span').textContent=k.d;});
   art6($('summonbutton').querySelector('.art'),me,4);art6($('ultimatebutton').querySelector('.art'),me,5);if(me.summon)$('summonbutton').title=me.summon.n+', your spirit: strikes once and leaves';if(me.ult)$('ultimatebutton').title=me.ult.n+', your ultimate';
   $('standart').src=body;$('standart').alt=me.name;for(const id of ['cutinart','resultart'])if($(id).style)$(id).style.backgroundImage=body?`url(${body})`:'';
+  // the cut-in shows the same size of head at the same place, whatever a fighter carries above it
+  const at=art.HEADS&&art.HEADS[me.id],cut=$('cutinart').style;if(at&&cut){const h=310*.91/(1-at[1]);Object.assign(cut,{height:h.toFixed(1)+'%',top:(30-at[1]*h).toFixed(1)+'%',left:'32%',width:'auto',aspectRatio:String(at[2]),transform:`translateX(${(-at[0]*100).toFixed(1)}%)`});}
   $('sheetrole').textContent=(CLASS[clsOf(me)]&&CLASS[clsOf(me)].n)||'';$('sheetname').textContent=me.name;$('sheettitle').textContent=me.title||'';const list=$('sheetkit');empty(list);
   const row=(j,n,d,cls)=>{const li=el('li',cls||''),t=el('div');put(t,el('b','',n),el('small','',d));put(li,art6(el('i'),me,j),t);put(list,li);};kit.slice(0,4).forEach((k,j)=>row(j,k.n,k.d));if(me.summon)row(4,me.summon.n,'Spirit: strikes and is gone','spirit');if(me.ult)row(5,me.ult.n,me.ult.mend?'Ultimate, heals the team too':'Ultimate','ult');}
  // ---- team strips

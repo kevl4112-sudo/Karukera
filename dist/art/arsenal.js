@@ -93,18 +93,20 @@ const GEAR={
  pans:[{s:'pan',orbit:{r:.82,y:1.18,a:PI+.95,w:0,sway:.5},k:.86},{s:'pan',orbit:{r:.86,y:1.24,a:PI-.95,w:0,sway:.5},k:.86},{s:'mallet',hand:'A',at:-.01,r:[0,0,0],k:1},{s:'mallet',hand:'B',at:-.01,r:[0,0,0],k:1}],
  masks:[{s:'smallmask',orbit:{r:.92,y:1.95,a:.8,w:.55,face:true},k:.95},{s:'smallmask',orbit:{r:.92,y:1.7,a:3.9,w:.55,face:true},k:.8}],
  needles:[0,1,2].map(i=>({s:'needle',orbit:{r:.62,y:1.5+i*.16,a:i*2.1,w:2.2},k:1.05})),gusts:[]};
-const FIST=new T.Vector3();A.gearKinds=Object.keys(GEAR);
+const FIST=new T.Vector3(),LIE={pan:.12,smallmask:.05,mirror:.05,needle:.03,water:.10};A.gearKinds=Object.keys(GEAR);
 // Fighters of the third format carry forged objects: they are part of the fighter's own mesh and hang on the bones gear0..3.
 A.equip=function(hero,bones,J,root,forged){const list=[],free=(forged||[]).slice();for(const name of hero.gear||[])for(const d of GEAR[name]||[]){const own=free.indexOf(d.s),g=own<0?A.drawShape(d.s):bones['gear'+own];if(own>=0)free[own]=null;if(!g)continue;list.push({d,g,drawn:null,k:0});if(d.orbit||d.halo)root.add(g);else if(!d.back){hold({d,g},true);}}
  // `at` is the point along the object where the fist closes; the fist's centre is measured from the hand's own knuckles
  function hold(w,inHand){const d=w.d,g=w.g,b=inHand?bones['hand'+d.hand]:bones.chest;if(!b)return;b.add(g);if(!inHand){g.position.set(...d.back[0]);g.rotation.set(...d.back[1]);g.scale.setScalar(d.back[2]);return;}
   const kn=bones['fing'+d.hand],l=kn?Math.abs(kn.position.y):.1;g.rotation.set(...d.r);g.scale.setScalar(d.k);g.position.set(0,0,d.at*d.k).applyEuler(g.rotation).add(FIST.set((d.hand==='A'?-1:1)*l*.31,-l*.80,-l*.05));}
- if(!list.length)return null;let spin=0,busy=0,seen=true;
+ if(!list.length)return null;let spin=0,busy=0,seen=true,down=0,wasDown=false;
  return {list,near(v){for(const w of list)w.g.traverse(o=>{if(o.userData.ink)o.visible=v;});},show(v){if(v!==seen){seen=v;for(const w of list)if(!w.g.isBone)w.g.visible=v;}},
-  update(f,time,dt){const act=!!(f.attack||f.castPose||f.ultimatePose);busy+=((act?1:0)-busy)*Math.min(1,dt*9);spin+=dt*(1+busy*7);const grip=f.grips||(f.grips=[false,false]);grip[0]=grip[1]=false; // a hand closes round what it holds; it lets go while it makes a sign
-   for(const w of list){const d=w.d,g=w.g;if(d.back){const want=!!(f.attack&&(f.attack.heavy||d.s==='machete')||f.castPose&&f.castPose.kind!=='summon'&&f.castPose.age>=.15||f.ultimatePose&&f.ultimatePose.age>=.80);if(want!==w.drawn){w.drawn=want;hold(w,want);}if(want)grip[d.hand==='A'?1:0]=true;}
+  update(f,time,dt){const act=!!(f.attack||f.castPose||f.ultimatePose);busy+=((act?1:0)-busy)*Math.min(1,dt*9);spin+=dt*(1+busy*7);const grip=f.grips||(f.grips=[false,false]);grip[0]=grip[1]=false;const out=f.hp<=0;down=out?Math.min(1,down+dt*1.9):0; // a beaten fighter's things drop and lie on the ground
+   if(wasDown&&!out)for(const w of list)w.drawn=null;wasDown=out; // a hand closes round what it holds; it lets go while it makes a sign
+   for(const w of list){const d=w.d,g=w.g;if(d.back&&out){if(w.drawn!=='ground'){w.drawn='ground';root.add(g);g.scale.setScalar(d.back[2]);}const t=Math.max(0,down-.45)/.55;g.position.set(-.82,.07+(1-t)*(1-t)*.5,.15);g.rotation.set(0,.35,d.s==='bow'?H:d.s==='machete'?H:0);}
+    else if(d.back){const want=!!(f.attack&&(f.attack.heavy||d.s==='machete')||f.castPose&&f.castPose.kind!=='summon'&&f.castPose.age>=.15||f.ultimatePose&&f.ultimatePose.age>=.80);if(want!==w.drawn){w.drawn=want;hold(w,want);}if(want)grip[d.hand==='A'?1:0]=true;}
     else if(d.hand){const side=d.hand==='A'?1:0;grip[side]=!(f.castPose&&f.castPose.age<.15||f.ultimatePose&&f.ultimatePose.age<.80);if(w.g.isBone)w.g.scale.setScalar(grip[side]||d.k<.01?d.k:.001);}
-    else if(d.orbit){const o=d.orbit,a=o.a+(o.w?spin*o.w:Math.sin(time*1.3+o.a)*.08),r=o.r*(1+busy*.18);g.position.set(Math.sin(a)*r,o.y+Math.sin(time*1.9+o.a*2)*.06,Math.cos(a)*r*(o.sway?1:.9));g.scale.setScalar(d.k*(1+busy*.12));if(o.face)g.rotation.set(0,a+PI,Math.sin(time*1.4+o.a)*.12);else if(o.sway)g.rotation.set(.28,a,Math.sin(time*2+o.a)*.06);else g.rotation.set(0,a+H,0);}
-    else if(d.halo){const h=d.halo;g.position.set(h.p[0],h.p[1]+Math.sin(time*1.6)*.03,h.p[2]);g.rotation.set(h.tilt,spin*.55,0,'XYZ');g.scale.setScalar(d.k*(1+busy*.14));}}}};};
+    else if(d.orbit){const o=d.orbit,a=o.a+(o.w?spin*o.w:Math.sin(time*1.3+o.a)*.08),r=o.r*(1+busy*.18);g.position.set(Math.sin(a)*r,o.y+Math.sin(time*1.9+o.a*2)*.06,Math.cos(a)*r*(o.sway?1:.9));g.scale.setScalar(d.k*(1+busy*.12));if(o.face)g.rotation.set(0,a+PI,Math.sin(time*1.4+o.a)*.12);else if(o.sway)g.rotation.set(.28,a,Math.sin(time*2+o.a)*.06);else g.rotation.set(0,a+H,0);if(out){const t=down*down;g.position.y+=((LIE[d.s]||.05)*d.k-g.position.y)*t;if(d.s!=='water'){const lay=o.face?-H:0;g.rotation.x+=(lay-g.rotation.x)*t;g.rotation.z*=1-t;}else g.scale.y*=1-.72*t;}}
+    else if(d.halo){const h=d.halo;g.position.set(h.p[0],h.p[1]+Math.sin(time*1.6)*.03,h.p[2]);g.rotation.set(h.tilt,spin*.55,0,'XYZ');g.scale.setScalar(d.k*(1+busy*.14));if(out){const t=down*down;g.position.y+=(.06-g.position.y)*t;g.rotation.x*=1-t;}}}}};};
 A.disposeProjectile=A.disposeProjectile||(g=>{});
 })(window);

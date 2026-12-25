@@ -132,6 +132,8 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  outgoingLight+=rim*(diffuseColor.rgb*vec3(.95,.86,.70)+vec3(.075,.068,.055));
  #endif
  outgoingLight=outgoingLight*1.06+diffuseColor.rgb*(kMat<.5?vec3(.13,.09,.09):vec3(.09,.10,.17));
+ // cloth, skin and hair stay below the point where light spills over; metal may flash a little, only magic glows
+ {float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)),k0=.78,k1=kMat>2.5&&kMat<3.5?.42:.24;if(mx>k0)outgoingLight*=(k0+k1*(1.-exp(-(mx-k0)/k1)))/mx;}
  if(kMat>4.5&&kEyeOn<.5)outgoingLight=diffuseColor.rgb*(1.75+.45*beat);
  outgoingLight+=kAura*kGaze.z*kEyeOn*.5;
  #include <opaque_fragment>
