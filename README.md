@@ -33,6 +33,8 @@ Four original fighters modelled directly from the project's concept sheets: each
 | **Ansèlm** · Kenbwazè | Purple spirit-flame robe with wide sleeves, bead necklace, talismans, long mane over one eye |
 | **Yana** · Fi Manman Dlo | White scale top, blue obi, gold rope, teal sea-dragon cape, golden horns and long wavy hair |
 
+The island climbs to 34 m: cliffs with waterfalls, a giant silk-cotton tree with decks and rope bridges, and a sugar mill. Spring leaves, updraft columns, wall running and three ziplines (grab the gold ring) carry you between levels, and the rival leaps after you. Egrets, hummingbirds, iguanas, goats, crabs, butterflies, coconuts, lanterns, mimosa and grass react to fighters and to heavy blows. See `Docs/ANIME_LOOK.md` for the files behind it.
+
 Pick a fighter and a rival on the title screen; **C** switches fighter mid-session. Ground, buildings, trees, cliffs, smoke and flames use the hand-painted-style texture set in `dist/art/textures.js`.
 
 ## Anime arena look (reference-clip pass)
@@ -65,4 +67,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **63 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
+`node tests/gameplay.cjs` passes **71 gameplay simulations** using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.

@@ -8,7 +8,7 @@ global.KarukeraCamera=function(camera,solids){
  const api={state:s,
   snap(){s.ready=false;s.punch=s.punchV=s.lens=s.lensV=s.trauma=0;s.shot='';},
   // power 0..1.5. The lens dives toward the hit, then springs past neutral and settles.
-  hit(power){s.punchV+=power*15;s.lensV-=power*150;s.trauma=Math.min(1,s.trauma+power*.55);},
+  hit(power){const w=power>=1?1.35:1;s.punchV+=power*15*w;s.lensV-=power*150*w;s.trauma=Math.min(1,s.trauma+power*.55);},
   kick(fov){s.lensV+=fov*9;},shake(n){s.trauma=Math.min(1,Math.max(s.trauma,n));},
   update(dt,c){
    const p=c.player,e=c.enemy,P=p.root.position,E=e.root.position;s.time+=dt;let shot='',dist=4.8,fov=58,side=.6,lift=.34,tilt=0,roll=0,yaw=c.yaw,speed=9,height=1.45,bias=0;
@@ -22,22 +22,25 @@ global.KarukeraCamera=function(camera,solids){
     const A=p.attack,C=p.castPose;
     if(p.ultimatePose){shot='burst';dist=9.2;fov=74;lift=1.2;speed=5;}
     else if(p.chase>0){dist=6.6;fov=84;side=.9;speed=13;}
+    else if(p.vault&&p.vault.zip){dist=6.4;fov=78;lift=.6;speed=6;}
     else if(p.wallRun||p.vault){const w=p.wallRun;dist=5.1;fov=72;speed=6;if(w){want.addScaledVector(w.normal,1.15);tilt=-.30*clamp(w.dir.y,0,1);v.set(Math.cos(c.yaw),0,-Math.sin(c.yaw));roll=clamp(-v.dot(w.normal),-1,1)*.13;side=0;lift=.25;}}
-    else if(A&&A.heavy){dist=A.hit?5.8:4.0;fov=A.hit?68:47;speed=A.hit?16:11;side=.85;}
+    else if(A&&A.heavy){dist=A.hit?6.1:3.9;fov=A.hit?72:43;speed=A.hit?18:13;side=.85;}
     else if(A){dist=4.7;fov=55;side=.8;speed=12;}
     else if(C){dist=[4.5,4.3,7.2,6][C.slot];fov=[54,50,72,76][C.slot];side=.8;}
     else if(p.block){dist=4.6;fov=54;side=.75;}
     else if(p.dash>0){dist=6;fov=74;speed=14;}
     else if(p.moveSpeed>9){dist=5.3;fov=69;speed=5;}
-    else if(!p.ground){dist=5.5;fov=64;}
+    else if(!p.ground){const rush=clamp((Math.abs(p.vy)-12)/12,0,1);dist=5.5+rush*1.6;fov=64+rush*12;tilt=p.vy>12?-.10*rush:p.vy<-14?.16*rush:0;}
     if(c.locked&&e.hp>0){v.copy(E).sub(P);const len=v.length();if(motion.firstHit(pivot,new T.Vector3(E.x,E.y+1.5,E.z),solids)===null){
       // Two-shot: both fighters stay readable, the player never hides the rival.
       want.addScaledVector(v,len>20?.12:len>9?.2:.32);dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(4.5,Math.abs(v.y)*.35);side+=clamp(1.15-len*.06,.15,.8);tilt+=.05;bias=.42*clamp((8-len)/4.5,0,1);}}
    }
+   if(p.updraft>0&&!c.locked){ // rising in a narrow shaft: look along it, where there is room
+    let best=-1;for(const o of [0,.7,-.7,1.3,-1.3]){const a=c.yaw+o,h=motion.firstHit(focus,v.set(focus.x+Math.sin(a)*6,focus.y+.6,focus.z+Math.cos(a)*6),solids,{x:.24,y:.24,z:.24}),r=(h===null?1:h)-Math.abs(o)*.12;if(r>best){best=r;bias=o;}}}
    s.yaw+=(bias-s.yaw)*(s.ready?ease(dt,3.5):1);yaw+=s.yaw*(shot===''?1:0);
    const cut=s.shot!==shot&&(shot==='ult'||shot==='burst'||shot==='ko'||s.shot==='ult'||s.shot==='ko');s.shot=shot;const hard=!s.ready||cut,k=hard?1:ease(dt,speed);
    s.dist+=(dist-s.dist)*k;s.fov+=(fov-s.fov)*(hard?1:ease(dt,speed*.8));s.side+=(side-s.side)*(hard?1:ease(dt,5));s.lift+=(lift-s.lift)*(hard?1:ease(dt,6));s.tilt+=(tilt-s.tilt)*(hard?1:ease(dt,5));s.roll+=(roll-s.roll)*(hard?1:ease(dt,5));
-   if(hard)focus.copy(want);else{const h=ease(dt,p.chase>0?20:15);focus.x+=(want.x-focus.x)*h;focus.z+=(want.z-focus.z)*h;focus.y+=(want.y-focus.y)*ease(dt,p.chase>0||p.wallRun?14:9);}
+   if(hard)focus.copy(want);else{const h=ease(dt,p.chase>0?20:15);focus.x+=(want.x-focus.x)*h;focus.z+=(want.z-focus.z)*h;focus.y+=(want.y-focus.y)*ease(dt,p.chase>0||p.wallRun?14:9+clamp((Math.abs(p.vy)-9)*2.5,0,24));}
    // Springs for impact zoom and lens.
    s.punchV+=(-s.punch*190-s.punchV*17)*Math.min(dt,.03);s.punch+=s.punchV*Math.min(dt,.03);s.lensV+=(-s.lens*170-s.lensV*15)*Math.min(dt,.03);s.lens+=s.lensV*Math.min(dt,.03);
    const blocked=motion.firstHit(pivot,focus,solids,{x:.12,y:.12,z:.12});if(blocked!==null)focus.copy(pivot);
@@ -47,7 +50,7 @@ global.KarukeraCamera=function(camera,solids){
    // Pull in at once when something blocks the view, ease back out afterwards.
    if(hard)s.clear=room;else s.clear=room<s.clear?room:s.clear+(room-s.clear)*ease(dt,5);
    if(s.clear<full){pos.sub(focus).multiplyScalar(s.clear/full).add(focus);}if(pos.y<.3)pos.y=.3;
-   camera.position.copy(pos);camera.fov=clamp(s.fov+clamp(s.lens,-15,16),32,96);camera.updateProjectionMatrix();
+   camera.position.copy(pos);camera.fov=clamp(s.fov+clamp(s.lens,-19,16),32,96);camera.updateProjectionMatrix();
    camera.lookAt(v.set(focus.x+Math.cos(yaw)*s.side*.55,focus.y,focus.z-Math.sin(yaw)*s.side*.55));
    s.trauma=Math.max(0,s.trauma-dt*1.9);const q=c.calm?0:s.trauma*s.trauma,t=s.time*31;
    camera.rotateZ(s.roll*(c.calm?.25:1)+q*.035*Math.sin(t*1.3));camera.rotateX(q*.028*Math.sin(t*1.7+1));camera.rotateY(q*.028*Math.sin(t*1.5+4));

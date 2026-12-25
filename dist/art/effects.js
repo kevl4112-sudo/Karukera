@@ -61,7 +61,7 @@ A.FX=function(scene){
  function effect(m,duration,update){scene.add(m);if(active.length>=120){dispose(active[0].mesh);active.shift();}active.push({mesh:m,duration,age:0,update});return m;}
  function glow(position,color,size=1,duration=.3){const p=position.clone(),m=new T.Mesh(sphere,basic(color,.20,true));m.position.copy(p);m.position.y+=1;return effect(m,duration,(m,t)=>{m.scale.setScalar(size*(.3+t));m.material.opacity=(1-t)*.20;});}
  function ribbon(points,color,width=.035,opacity=.8){return owned(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),18,width,4,false),basic(color,opacity,true)));}
- this.glow=glow;
+ this.glow=glow;this.effect=effect;
  this.wave=(position,color,radius=3,duration=.5)=>{const p=position.clone(),m=new T.Mesh(ring,basic(color,.8,true));m.rotation.x=-Math.PI/2;m.position.copy(p);m.position.y+=.14;effect(m,duration,(m,t)=>{m.scale.setScalar(.15+radius*t);m.material.opacity=(1-t)*.8;});};
  this.impact=(position,color=0xffd28a,size=1,duration=.35)=>{
   const p=position.clone();sparks.emit(p,color,Math.round(12*size),size*7,5,.4,.13);glow(p,color,size*.8,duration);
@@ -136,7 +136,7 @@ A.FX=function(scene){
  // Comic impact frame: jagged white-gold star, ink speed streaks and a hot spark spray.
  this.hitSpark=(position,big=false)=>{
   const p=position.clone();p.y+=1.15;const sprite=new T.Sprite(new T.SpriteMaterial({map:starTexture(),transparent:true,depthTest:false,depthWrite:false,rotation:Math.random()*6.28}));sprite.position.copy(p);sprite.renderOrder=9;
-  const size=big?2.6:1.6;effect(sprite,big?.2:.14,(m,t)=>{m.scale.setScalar(size*(.55+t*.8));m.material.opacity=t<.5?1:1-(t-.5)*2;});
+  const size=big?2.4:1.15;effect(sprite,big?.2:.14,(m,t)=>{m.scale.setScalar(size*(.55+t*.8));m.material.opacity=t<.5?1:1-(t-.5)*2;});
   sparks.emit(position,big?0xffb13b:0xffd56a,big?30:14,big?13:8,big?8:5,.45,.13);if(big){this.shatter(position,1.5,10);smoke.emit(position,{count:9,ring:true,radius:.4,speed:4.6,up:1,y:.3,size:.95,life:.8,color:0xe6d6b4});}
   if(!big)return;const ink=new T.Group();ink.position.copy(p);
   for(let i=0;i<9;i++){const a=i*Math.PI*2/9+Math.random()*.3,m=new T.Mesh(sphere,basic(i%3?0x161a2c:0xffffff,.9));m.position.set(Math.cos(a)*1.5,Math.sin(a)*1.5,0);m.scale.set(1.15,.03,.02);m.rotation.z=a;ink.add(m);}
@@ -161,7 +161,7 @@ A.FX=function(scene){
  this.update=dt=>{clock+=dt;sparks.update(dt);dust.update(dt);smoke.update(dt);fire.update(dt);for(let i=active.length-1;i>=0;i--){const e=active[i];e.age+=dt;const t=Math.min(1,e.age/e.duration);e.update(e.mesh,t);if(t>=1){dispose(e.mesh);active.splice(i,1);}}};
  this.clear=()=>{for(const e of active)dispose(e.mesh);active.length=0;sparks.clear();dust.clear();smoke.clear();fire.clear();lastUltimate=null;};
 };
-A.fireOrb=function(){
+A.fireOrb=A.fireOrb||function(){
  const group=new T.Group();group.userData.fireOrb=true;const cel=A.painted&&A.painted('flames',true);if(cel){const core=new T.Mesh(sphere,basic(0xffd98a,1));core.material.color.multiplyScalar(1.7);core.scale.setScalar(.34);group.add(core);const outer=new T.Mesh(sphere,basic(0xff7a1f,.35,true));outer.scale.setScalar(.75);group.add(outer);return group;}
  const core=new T.Mesh(sphere,basic(0xfff2b0,1,true));core.scale.setScalar(.52);group.add(core);
  const outer=new T.Mesh(sphere,basic(0xff8f32,.22,true));outer.scale.setScalar(.85);group.add(outer);
@@ -169,7 +169,7 @@ A.fireOrb=function(){
  for(let i=0;i<5;i++){const m=new T.Mesh(flame,basic(i%2?0xffb74c:0xff762f,.55,true));m.position.set(Math.sin(i*1.256)*.4,Math.cos(i*1.256)*.4,.3);m.scale.set(.12,.38,.12);m.rotation.z=-i*1.256;group.add(m);}return group;
 };
 // Flame aura shell: rim-lit, flickering tongues. intensity 0 hides it entirely.
-A.makeAura=function(color){
+A.makeAura=A.makeAura||function(color){
  const group=new T.Group();group.userData.aura=true;const layers=[];
  for(const [scale,tint,height] of [[1,color,1],[.72,0xffffff,.8]]){
   const uniforms={time:{value:0},intensity:{value:0},tint:{value:new T.Color(tint)},reach:{value:height}};
@@ -182,6 +182,6 @@ A.makeAura=function(color){
  group.update=(time,intensity)=>{group.visible=intensity>.01;for(let i=0;i<layers.length;i++){layers[i].time.value=time+i*.7;layers[i].intensity.value=intensity*(i?.55:1);}};
  return group;
 };
-A.animateOrb=(group,time)=>{group.rotation.y=time*5;group.rotation.z=time*3;group.children[1].scale.setScalar(.83+Math.sin(time*22)*.075);};
-A.disposeProjectile=group=>{const materials=new Set();group.traverse(o=>{if(o.material)materials.add(o.material);});for(const material of materials)material.dispose();};
+A.animateOrb=A.animateOrb||function(group,time){group.rotation.y=time*5;group.rotation.z=time*3;group.children[1].scale.setScalar(.83+Math.sin(time*22)*.075);};
+A.disposeProjectile=A.disposeProjectile||function(group){const materials=new Set();group.traverse(o=>{if(o.material)materials.add(o.material);});for(const material of materials)material.dispose();};
 })(window);

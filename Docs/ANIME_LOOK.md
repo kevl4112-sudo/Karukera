@@ -42,3 +42,12 @@ These are genre conventions. Nothing from the clips (characters, names, art, UI 
 - **Camera:** closer and lower, pulling back as the rivals separate.
 
 The look follows the genre. No characters, logos, symbols, places or art from any existing game are used.
+
+## Motion, techniques and the living island
+
+- `dist/art/motion.js`: keyed poses blended by damped springs, two-bone IK for arms and legs, a gait driven by ground speed, and one clip per strike, technique and reaction. `dist/art/sculpted.js` refits proportions and adds spine, neck, clavicle, toe and joint-helper bones on load.
+- `dist/art/jutsu.js`: one cel-banded energy shader with a palette per element (iron, storm, spirit, sea, fire, wind, gold). Every hit, technique, aura and ultimate is built from it. `dist/art/effects.js` keeps at most 120 effects alive.
+- `dist/art/highlands.js`: cliffs, waterfalls, giant tree, bridges, mill, ziplines, updrafts, spring leaves and lanterns. Static parts join the scenery batches; moving parts carry `userData.dynamic`.
+- `dist/art/wildlife.js`: instanced animals and loose props. `scare(point, power)` is called by heavy blows through `stir` in `dist/game.js`.
+- `dist/systems/camera-director.js`: heavy attacks tighten to a 43 degree lens on the wind-up and open to 72 on impact. In an updraft the camera turns to the side with the most room.
+- If frames stay slower than about 38 per second, `adapt` in `dist/game.js` lowers the render resolution step by step.
