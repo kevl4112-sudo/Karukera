@@ -31,7 +31,7 @@ Still short of a big-studio game after this pass: faces do not lip-sync or chang
 
 ## 3. What was built from it
 
-- **Twenty-four fighters**, six per class. Twenty come from the supplied sheets, each carved, painted and rigged on its own (`tools/forge3d`, `dist/art/models`). The headband plates on the sheets carried an existing anime's leaf symbol, so they wear KARUKERA's own butterfly emblem instead.
+- **Twenty-four fighters**, six per class. Twenty come from the supplied sheets, four from the first concept sheets, each modelled, painted and rigged on its own (`tools/forge3d`, `dist/art/models`). The headband plates on the sheets carried an existing anime's leaf symbol, so they wear KARUKERA's own butterfly emblem instead.
 - **Weapons and props** in hand and in the techniques: `dist/art/arsenal.js`.
 - **Twenty-four carved spirits** (`dist/art/spirits`, `summons.js`): one blow, on the field for 1.5 to 4 seconds.
 - **Destruction** (`dist/art/ruins.js`): about 180 breakable things on the island and 280 in the valley. All restored on a rematch.

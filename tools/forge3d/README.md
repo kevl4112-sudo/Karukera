@@ -1,11 +1,21 @@
 # Forge 3D
 
-Offline scripts that carve, paint and rig KARUKERA's fighters and spirits, paint the ground textures and render the button pictures. The game does not need them at run time.
+Offline scripts that model, paint and rig KARUKERA's fighters and spirits, paint the ground textures and render the menu pictures. The game does not need them at run time.
 
-Needs: `pip install numpy numba opencv-python-headless xatlas fast-simplification`, and Playwright with Chromium for `icons.js`. Set `FORGE_WORK` to a scratch folder (default `./work`); face crops cut from the character sheets go in `$FORGE_WORK/art`.
+Needs `pip install numpy scipy numba opencv-python-headless xatlas fast-simplification`, and Playwright with Chromium for the two `.js` tools.
 
-- `kit.py`, `paint.py`, `body.py`, `wear.py`: distance-field modelling, fabric and face paint, anatomy and bones, hair, clothes and gear.
-- `cast_attack.py`, `cast_defense.py`, `cast_ranged.py`, `cast_heal.py`: one recipe per fighter. `beasts.py`: the twenty-four spirits.
-- `run.py <names>` builds, `check.py` dry-runs every garment in seconds.
-- `ground.py --pack` repaints the arena textures into `dist/art/textures.js`.
-- `icons.js <from> <to> <out>` renders six pictures per fighter from the running game.
+**Fighters**
+
+- `python3 bake.py <id …>` writes `dist/art/models/<id>.js`. `FAST=1` gives a small texture in a few seconds.
+- `mesh.py`: grids with thickness, texture sheet, painting, three detail levels, file format 3. `body.py`, `suit.py`, `extras.py`: anatomy and the shared wardrobe (tops, coats, skirts, armour, hair, straps, jewellery). `visage.py`: the living face and its proportions (`style()` sets the family look). `gear.py`: weapons and other carried things.
+- One recipe per fighter: `hero_toussaint.py`, `founders.py`, `attack.py`, `defense.py`, `ranged.py`, `heal.py`.
+- `glb.py`: out to Blender and back, see `Docs/fighter-modelling-spec.md`.
+
+**Menu pictures**, from the running game on `http://localhost:8765`
+
+- `node portraits.js <folder>` then `python3 portraits.py <folder>`: standing picture and face of each fighter, and where the head is for the cut-in.
+- `node icons.js <from> <to> <folder>`: six button pictures per fighter.
+
+**Spirits and ground**
+
+- `beasts.py` with `kit.py`, `paint.py` and `wear.py`: the twenty-four spirits. `ground.py --pack` repaints the arena textures into `dist/art/textures.js`.

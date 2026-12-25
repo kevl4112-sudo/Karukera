@@ -28,7 +28,7 @@ Start with **Tab → E → K → J**: lock on, close the gap, launch, then follo
 
 - **1V1** is a duel to one K.O. **4V4** puts you and three AI comrades against four AI rivals: first team to 10 K.O., or the best score after 5 minutes. Fallen fighters return after 5 seconds.
 - **Morne des Esprits** is the village and highlands. **Le Grand Cirque** is a 200 m wide vertical arena: a 48 m central rock with a shrine and waterfalls, a lagoon, a terraced town, giant trees, a wreck, a sea fort, an aqueduct, bridges, ziplines, updrafts and spring leaves. Both arenas work in both modes.
-- **Twenty-four fighters** (`dist/art/roster.js`) in four classes of six: attack, defense, ranged, heal. Each has its own sculpted body, weapon, four techniques, spirit and ultimate. Models are built by `tools/forge3d` and load only when picked (`dist/boot.js`).
+- **Twenty-four fighters** (`dist/art/roster.js`) in four classes of six: attack, defense, ranged, heal. Each has its own sculpted body, weapon, four techniques, spirit and ultimate. Clothes with thickness, living faces, five-finger hands and gripped weapons, three detail levels. Models are built by `tools/forge3d` and load only when picked (`dist/boot.js`). `index.html?viewer=1` shows them one by one. [What changed, numbers and known flaws](Docs/character-upgrade.md); [how to take a fighter to Blender and back](Docs/fighter-modelling-spec.md).
 - **Destruction** (`dist/art/ruins.js`): walls, houses, bridges, trees, masts, stalls and props crack, burst and leave rubble. Fighters thrown hard enough go through walls. A rematch restores everything.
 - **Techniques** (`dist/systems/techniques.js`, looks in `dist/art/rites.js` and `arsenal.js`): shots, waves, sky strikes, fields, twisters, bindings, wards, pulls, doubles, blinks, heals and boosts. **Spirits** (`dist/art/summons.js`) arrive, land one blow and leave within four seconds.
 - **Interface** (`dist/index.html`, `style.css`, `systems/interface.js`): poster-style select screen, illustrated buttons (`dist/art/icons`). See [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
@@ -36,9 +36,9 @@ Start with **Tab → E → K → J**: lock on, close the gap, launch, then follo
 - **Camera:** when locked on, it tilts up at rivals above you and down at rivals below.
 - **Endurance:** a wall run costs about 2 stamina a second, so a full breath lasts over half a minute.
 
-## The four original heroes (concept-sheet pass)
+## The four founders
 
-Four original fighters modelled directly from the project's concept sheets: each front and back drawing is baked into a skinned mesh that wears the original artwork as its texture (`dist/art/models`, `dist/art/sculpted.js`, bake tools in `tools/sculpt`). They have their own fighting stances, trailing-arm run, strikes, casts and springy hair and cloth. The older hand-built bodies in `dist/art/heroes.js` remain as the fallback when the models cannot load.
+The first four fighters, from the project's concept sheets. Like the rest of the cast they are now fully modelled (`tools/forge3d/hero_toussaint.py`, `founders.py`); the earlier bakes that projected the drawings came from `tools/sculpt`. The older hand-built bodies in `dist/art/heroes.js` remain as the fallback when the models cannot load.
 
 | Hero | Look |
 | --- | --- |
@@ -81,4 +81,4 @@ See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILE
 
 ## Verification
 
-`node tests/gameplay.cjs` passes **98 gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
+`node tests/gameplay.cjs` passes **104 checks and gameplay simulations** (add `1/4` … `4/4` to split the suite over processes) using real Three.js geometry/transforms/math with mocked DOM/WebGL. All application JavaScript files pass `node --check`. These checks do not establish rendered appearance or hardware compatibility. CPU pose projections help inspect geometry but omit textures and WebGL shading. The game has also been rendered and screenshotted in headless Chromium with software WebGL, at desktop and phone sizes. Real GPU frame rate, real phones, physical controllers and audible sound remain unverified.
