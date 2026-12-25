@@ -28,25 +28,57 @@ function refit(m,pos,si,sw){
   const top=[-1,-1,-1,-1];for(let k=0;k<4;k++){let best=-1,v=1e-4;for(let b=0;b<W.length;b++)if(W[b]>v&&!top.includes(b)){v=W[b];best=b;}top[k]=best;}
   let tot=0;for(const b of top)if(b>=0)tot+=W[b];let left=255;for(let k=3;k>=0;k--){const b=top[k];if(b<0)continue;const u=k?Math.round(W[b]/tot*255):left;nsi[i*4+k]=b;nsw[i*4+k]=u;left-=u;}}
  return {J,bones,si:nsi,sw:nsw};}
+// Triangles of the drawn head and hair are left out for fighters who bring their own.
+function bodyOnly(m,index,si,sw,pos){const own=['head','hair0','hair1','hair2'].map(b=>m.bones.indexOf(b)),n=si.length/4,cut=new Uint8Array(n);for(let i=0;i<n;i++){let w=0;for(let k=0;k<4;k++)if(own.includes(si[i*4+k]))w+=sw[i*4+k];cut[i]=w>110?1:0;}const out=[];for(let t=0;t<index.length;t+=3)if(cut[index[t]]+cut[index[t+1]]+cut[index[t+2]]<2)out.push(index[t],index[t+1],index[t+2]);return new Uint16Array(out);}
+// Distant fighters share the same vertices through a thinned index: neighbours in a 2.6 cm cell collapse into one.
+function thin(pos,index,cell=.026){const map=new Map(),rep=i=>{const k=Math.round(pos[i*3]/cell)+','+Math.round(pos[i*3+1]/cell)+','+Math.round(pos[i*3+2]/cell);if(!map.has(k))map.set(k,i);return map.get(k);},out=[];for(let t=0;t<index.length;t+=3){const a=rep(index[t]),b=rep(index[t+1]),c=rep(index[t+2]);if(a!==b&&b!==c&&a!==c)out.push(a,b,c);}return new Uint16Array(out);}
 function decode(id){
  if(cache[id])return cache[id];const m=global.KarukeraModels&&global.KarukeraModels[id];if(!m||typeof global.atob!=='function'||!T.SkinnedMesh||typeof global.Image!=='function')return null;
  const s=global.atob(m.data),raw=new Uint8Array(s.length);for(let i=0;i<s.length;i++)raw[i]=s.charCodeAt(i);
  let o=0;const take=(C,n)=>{const a=new C(raw.buffer.slice(o,o+n*C.BYTES_PER_ELEMENT));o+=n*C.BYTES_PER_ELEMENT;return a;};
  const q=take(Int16Array,m.nv*3),uvq=take(Uint16Array,m.nv*2),index=take(Uint16Array,m.nt*3),n=take(Int8Array,m.nv*3),si=take(Uint8Array,m.nv*4),sw=take(Uint8Array,m.nv*4);
  const pos=new Float32Array(q.length),uv=new Float32Array(uvq.length);for(let i=0;i<q.length;i++)pos[i]=q[i]*m.scale;for(let i=0;i<uvq.length;i+=2){uv[i]=uvq[i]/65535;uv[i+1]=1-uvq[i+1]/65535;}
- const rig=refit(m,pos,si,sw);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('uv',new T.BufferAttribute(uv,2));
+ const headless=bodyOnly(m,index,si,sw,pos),rig=refit(m,pos,si,sw);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('uv',new T.BufferAttribute(uv,2));
  g.setAttribute('skinIndex',new T.BufferAttribute(rig.si,4));g.setAttribute('skinWeight',new T.BufferAttribute(rig.sw,4,true));g.setIndex(new T.BufferAttribute(index,1));g.computeBoundingSphere();
  const img=new global.Image(),map=new T.Texture(img);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;img.onload=()=>{map.needsUpdate=true;};img.src=m.tex;
- return cache[id]={m,J:rig.J,bones:rig.bones,geometry:g,map};
+ const share=ix=>{const q=new T.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new T.BufferAttribute(ix,1));q.boundingSphere=g.boundingSphere;return q;};
+ return cache[id]={m,J:rig.J,bones:rig.bones,geometry:g,map,low:share(thin(pos,index)),bodyGeo:share(headless),bodyLow:share(thin(pos,headless))};
 }
 const inkMat=T.ShaderMaterial?new T.ShaderMaterial({uniforms:{thick:{value:.0062}},side:T.BackSide,
  vertexShader:'uniform float thick;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 mv=modelViewMatrix*vec4(transformed,1.);vec3 vn=normalize(normalMatrix*objectNormal);mv.xyz+=vn*thick*(1.+max(0.,-mv.z)*.075);gl_Position=projectionMatrix*mv;}',
  fragmentShader:'void main(){gl_FragColor=vec4(.010,.008,.016,1.);\n#include <colorspace_fragment>\n}'}):null;
 let ramp=null;
 function celRamp(){if(ramp)return ramp;ramp=new T.DataTexture(new Uint8Array([112,112,112,255,112,112,112,255,112,112,112,255,150,150,150,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255]),8,1,T.RGBAFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;return ramp;}
-function heroMaterial(map){
- const m=new T.MeshToonMaterial({map,gradientMap:celRamp()});
+// Repaint: the drawn cloth is sorted into skin, dark, light and two dyes, and each gets the fighter's own colour and print.
+const DYE={toussaint:[.955,.6],leo:[.125,.6],anselm:[.735,.6],yana:[.48,.63]};
+const rgb=c=>new T.Vector3((c>>16&255)/255,(c>>8&255)/255,(c&255)/255);
+const REPAINT=`uniform vec3 tSkin,tDark,tLight,tA,tB,tTint;uniform vec2 dye;uniform float print_,zone;varying vec3 vRest;
+float hueGap(float a,float b){float d=abs(a-b);return min(d,1.-d);}
+float n2(vec2 p){return fract(sin(dot(floor(p),vec2(41.3,289.1)))*43758.5);}
+float printMask(vec3 q){vec2 p=vec2(q.x+q.z*.6,q.y);int k=int(print_+.5);
+ if(k==1){float a=step(.62,fract(p.x*11.))*.5+step(.62,fract(p.y*11.))*.5,b=step(.90,fract(p.x*11.+.25))+step(.90,fract(p.y*11.+.25));return clamp(a+b*.8,0.,1.);}
+ if(k==2)return step(.72,fract(p.y*9.+.04*sin(p.x*30.)));
+ if(k==3){vec2 s=p*vec2(20.,17.);s.x+=mod(floor(s.y),2.)*.5;vec2 f=fract(s)-vec2(.5,1.);return smoothstep(.10,.03,abs(length(f)-.55));}
+ if(k==4){vec2 s=p*vec2(8.,7.);float d=abs(fract(s.x)-.5)+abs(fract(s.y)-.5);return step(d,.30)*(1.-step(d,.16)*.6);}
+ if(k==5){float h=smoothstep(1.15,.35,q.y);return step(.55,h+.28*sin(p.x*34.+sin(p.y*9.)*2.));}
+ if(k==6){vec2 s=p*vec2(13.,11.);s.x+=mod(floor(s.y),2.)*.5;return step(length(fract(s)-.5),.17+.13*n2(s));}
+ if(k==7){vec2 s=p*vec2(10.,8.);s.x+=mod(floor(s.y),2.)*.5;vec2 f=fract(s)-.5;f=mat2(.7,.7,-.7,.7)*f;return step(length(f*vec2(1.,2.4)),.36)*step(.035,abs(f.y));}
+ if(k==8){vec2 s=p*vec2(7.,6.);vec2 i=floor(s),f=fract(s);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 o=vec2(float(x),float(y));float d=length(o+vec2(n2(i+o),n2(i+o+7.3))-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return smoothstep(.10,.045,b-a);}
+ return 0.;}
+vec3 repaint(vec3 lin){vec3 c=pow(max(lin,0.),vec3(1./2.2));float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),d=hi-lo,s=d/max(hi,.001),h=0.;
+ if(d>.0001){if(hi==c.r)h=mod((c.g-c.b)/d,6.);else if(hi==c.g)h=(c.b-c.r)/d+2.;else h=(c.r-c.g)/d+4.;h/=6.;}
+ float grey=1.-smoothstep(.16,.30,s),gA=hueGap(h,dye.x),gB=hueGap(h,dye.y),a=(1.-grey)*step(gA,.085),b=(1.-grey)*(1.-a)*step(gB,.07);
+ float sk=(1.-grey)*(1.-a)*(1.-b)*smoothstep(.10,.075,hueGap(h,.055))*smoothstep(.24,.34,hi),rest=1.-grey-a-b-sk;
+ float m=printMask(vRest);vec3 dark=mix(tDark,tTint,zone<.5?m:0.),light=mix(tLight,tTint,zone>1.5?m:0.),A=mix(tA,tTint,zone>.5&&zone<1.5?m:0.);
+ float up=smoothstep(.40,.62,hi);vec3 neutral=mix(dark*clamp(hi/.27,.25,1.7),light*clamp(hi/.90,.35,1.1),up);
+ vec3 o=neutral*grey+A*clamp(hi/.66,.22,1.25)*a+tB*clamp(hi/.60,.22,1.3)*b+tSkin*clamp(hi/.62,.45,1.3)*sk+mix(tTint*clamp(hi/.8,.2,1.15),neutral,step(hi,.3))*max(rest,0.);
+ return pow(clamp(o,0.,1.),vec3(2.2));}
+`;
+function heroMaterial(map,hero){
+ const m=new T.MeshToonMaterial({map,gradientMap:celRamp()}),t=hero&&hero.tones;if(t)m.customProgramCacheKey=()=>'karukera-repaint';else m.customProgramCacheKey=()=>'karukera-hero';
  m.onBeforeCompile=s=>{
+  if(t){const d=DYE[hero.base];Object.assign(s.uniforms,{tSkin:{value:rgb(hero.skin)},tDark:{value:rgb(t.dark)},tLight:{value:rgb(t.light)},tA:{value:rgb(t.accA)},tB:{value:rgb(t.accB)},tTint:{value:rgb(t.tint)},dye:{value:new T.Vector2(...d)},print_:{value:t.pattern||0},zone:{value:t.zone||0}});
+   s.vertexShader='varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;');s.fragmentShader=REPAINT+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=repaint(diffuseColor.rgb);');}
   // Two-tone cel light, cool painted shadow and a thin sun-side rim: the drawn art carries the detail.
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 V0=normalize(vViewPosition);float fr=1.-max(0.,dot(normal,V0));
@@ -61,7 +93,7 @@ function heroMaterial(map){
 A.hasModel=id=>!!decode(id);
 A.modelReady=id=>{const d=decode(id);return !d||(d.map.image.complete&&d.map.image.naturalWidth>0);};
 A.makeSculpted=function(scene,hero,heroIndex,enemy){
- const d=decode(hero.id);if(!d)return null;const J=d.J,bones={},list=d.bones;
+ const d=decode(hero.base||hero.id);if(!d)return null;const own=!!hero.tones;const J=d.J,bones={},list=d.bones;
  const root=new T.Group();root.name=hero.name;for(const b of list){bones[b]=new T.Bone();bones[b].name=b;}
  const v=a=>new T.Vector3(a[0],a[1],a[2]);
  // Each limb bone points down its own -Y at rest, so a zero rotation means "hanging straight" for the shared poses.
@@ -77,15 +109,17 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  place('hair0','head',at(0,J.neck[1]+.16,.1));place('hair1','hair0',at(0,J.neck[1]-.14,.14));place('hair2','head',at(0,J.neck[1]+.3,.04));
  root.updateMatrixWorld(true);const palette=list.map(b=>bones[b]);while(palette.length<64)palette.push(bones.rig); // a 16x16 bone texture: power-of-two on every driver
  const skeleton=new T.Skeleton(palette);
- const material=heroMaterial(d.map),body=new T.SkinnedMesh(d.geometry,material),ink=new T.SkinnedMesh(d.geometry,inkMat);
+ const full=own?d.bodyGeo:d.geometry,small=own?d.bodyLow:d.low,material=heroMaterial(d.map,hero),body=new T.SkinnedMesh(full,material),ink=new T.SkinnedMesh(full,inkMat);let wear=null,wearInk=null;
+ if(own){const w=A.forge(hero,bones,list,J),wm=heroMaterial(w.map);wm.vertexColors=true;wm.customProgramCacheKey=()=>'karukera-wear';wear=new T.SkinnedMesh(w.geometry,wm);wearInk=new T.SkinnedMesh(w.geometry,inkMat);for(const m of [wear,wearInk]){m.frustumCulled=false;m.bind(skeleton,new T.Matrix4());root.add(m);}wear.castShadow=true;}
  for(const m of [body,ink]){m.frustumCulled=false;m.bind(skeleton,new T.Matrix4());root.add(m);}
  body.castShadow=true;body.receiveShadow=false;for(const b of list)bones[b].rotation.set(0,0,0);
  const shadow=new T.Mesh(new T.CircleGeometry(.42,24),new T.MeshBasicMaterial({color:0x1b2226,transparent:true,opacity:.25,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
  const marker=new T.Mesh(new T.RingGeometry(.6,.63,48),new T.MeshBasicMaterial({color:enemy?0xf7a760:0x71e2df,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.position.y=.025;root.add(marker);
- scene.add(root);
+ if(hero.scale)root.scale.set(hero.scale[0],hero.scale[1],hero.scale[0]);scene.add(root);
  const pair=k=>[bones[k+'B'],bones[k+'A']],len=b=>b.position.length(),halves=[];for(const s of 'BA')halves.push([bones['shM_'+s],bones['arm'+s]],[bones['elM_'+s],bones['elbow'+s]],[bones['hiM_'+s],bones['leg'+s]],[bones['knM_'+s],bones['knee'+s]]);
- return {hero,heroIndex,sculpted:true,root,bones,halves,rig:bones.rig,hips:bones.hips,spine:bones.spine,chest:bones.chest,neck:bones.neck,headPivot:bones.head,torso:body,head:bones.head,cloth:material,bodymat:material,clavs:pair('clav'),arms:pair('arm'),elbows:pair('elbow'),hands:pair('hand'),fingers:pair('fing'),legs:pair('leg'),knees:pair('knee'),feet:pair('foot'),toes:pair('toe'),flaps:pair('flap'),sash:bones.sash,locs:[bones.hair0,bones.hair1,bones.hair2],shadow,marker,body,ink,skeleton,
-  dims:{hip:hipY,chest:chestY,shoulder:(J.shoulderA[1]+J.shoulderB[1])/2,upper:len(bones.elbowA),fore:len(bones.handA),thigh:len(bones.kneeA),shin:len(bones.footA),ankle:J.ankleA[1],curl:-1},collisionHeight:2.34};
+ return {hero,heroIndex,sculpted:true,root,bones,halves,rig:bones.rig,hips:bones.hips,spine:bones.spine,chest:bones.chest,neck:bones.neck,headPivot:bones.head,torso:body,head:bones.head,cloth:material,bodymat:material,clavs:pair('clav'),arms:pair('arm'),elbows:pair('elbow'),hands:pair('hand'),fingers:pair('fing'),legs:pair('leg'),knees:pair('knee'),feet:pair('foot'),toes:pair('toe'),flaps:pair('flap'),sash:bones.sash,locs:[bones.hair0,bones.hair1,bones.hair2],shadow,marker,body,ink,wear,wearInk,skeleton,
+  setDetail(near){if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(wearInk)wearInk.visible=near;},near:true,
+  dims:{hip:hipY,chest:chestY,shoulder:(J.shoulderA[1]+J.shoulderB[1])/2,upper:len(bones.elbowA),fore:len(bones.handA),thigh:len(bones.kneeA),shin:len(bones.footA),ankle:J.ankleA[1],curl:-1},collisionHeight:2.34*(hero.scale?Math.min(1.1,hero.scale[1]):1)};
 };
 
 // Frozen silhouette of the current pose for speed after-images. The skeleton pose is copied, the geometry is shared.

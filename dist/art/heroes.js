@@ -106,7 +106,7 @@ function strand(points,r0,r1,flat=1,seg=16,rad=8){
 function shapePanel(points){const s=new T.Shape();points.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));return new T.ShapeGeometry(s);}
 
 A.makeHero=function(scene,heroIndex,enemy,gradient){
- const hero=A.HEROES[((heroIndex%4)+4)%4],female=!!hero.female;
+ const roster=A.HEROES.length,hero=A.HEROES[((heroIndex%roster)+roster)%roster],female=!!hero.female,kin=hero.base||hero.id;
  const stats=()=>({enemy,hp:enemy?140:100,stamina:100,energy:100,vy:0,jumps:0,ground:true,angle:0,attack:null,recovery:0,invuln:0,block:false,blockAge:0,combo:0,chain:0,cool:[0,0,0,0],flash:0,wall:0,dash:0,dashDir:new T.Vector3(),moveSpeed:0,guardBroken:0,hurt:0,castPose:null,land:0,evade:0});
  const sculpted=A.makeSculpted&&A.makeSculpted(scene,hero,A.HEROES.indexOf(hero),enemy);if(sculpted)return Object.assign(sculpted,stats());
  const mats=[];const M=(c,map,extra)=>{const m=new T.MeshToonMaterial(Object.assign({color:c,gradientMap:gradient},map?{map}:{},extra||{}));mats.push(m);return m;};
@@ -122,14 +122,14 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
   leo:{under:0x22232c,cloth:D(0xffffff,TEX.leoJacket()),trim:M(0xffcc1f),metal:M(0xffcc1f),dark:M(0x1c1c22),pants:D(0xffffff,TEX.leoPants()),boot:M(0x1d1d24)},
   anselm:{under:0x1f1a28,cloth:D(0xffffff,TEX.robe()),trim:M(0xc8b2ef),metal:M(0xd8c7ff,null,{emissive:0x3a2266}),dark:M(0x1c1824),pants:D(0x1e1a26),boot:M(0x1d1a24)},
   yana:{under:0xf3f3f8,cloth:D(0xffffff,TEX.scales()),trim:M(0x1f3fa8),metal:M(0xe2b84e),dark:M(0x1d2850),pants:D(0x1c2348),boot:M(0x1c2348)}
- }[hero.id];
- const cloth=palette.cloth,trim=palette.trim,metal=palette.metal,dark=palette.dark,under=M(palette.under,hero.id==='yana'?TEX.scales():null);
+ }[kin];
+ const cloth=palette.cloth,trim=palette.trim,metal=palette.metal,dark=palette.dark,under=M(palette.under,kin==='yana'?TEX.scales():null);
 
  // ----- body base -----
  const W=female?.92:1;
  const torsoPts=female?[[0,-.37],[.19,-.37],[.2,-.28],[.175,-.14],[.2,.02],[.235,.16],[.225,.28],[.16,.38],[.075,.43],[0,.44]]:[[0,-.37],[.2,-.37],[.215,-.26],[.205,-.12],[.24,.04],[.275,.19],[.262,.3],[.18,.39],[.08,.44],[0,.45]];
  const torso=add(lathe(torsoPts),under,spine,[0,0,0],[0,0,0],[1,1,female?.78:.7]);
- add(lathe([[0,-.16],[.185*W,-.15],[.215*W,-.05],[.205*W,.08],[0,.1]]),hero.id==='yana'?palette.pants:dark,rig,[0,1.02,0],[0,0,0],[1,1,.78]);
+ add(lathe([[0,-.16],[.185*W,-.15],[.215*W,-.05],[.205*W,.08],[0,.1]]),kin==='yana'?palette.pants:dark,rig,[0,1.02,0],[0,0,0],[1,1,.78]);
  const headPivot=new T.Group();headPivot.position.set(0,.5,0);headPivot.scale.setScalar(.86);spine.add(headPivot);
  add(lathe(limbPts(.058,.066,.14,0,false)),skin,headPivot,[0,.07,0],[0,0,0],[1,1,1],false);
  // head: sphere with an anime chin, face painted on
@@ -143,13 +143,13 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
  const sx=female?.265:.295;
  for(const s of [-1,1]){
   const shoulder=new T.Group();shoulder.position.set(s*sx,.26,0);spine.add(shoulder);
-  ball(.095,hero.id==='yana'?skin:under,shoulder,[0,-.01,0],[1,.95,1]);
+  ball(.095,kin==='yana'?skin:under,shoulder,[0,-.01,0],[1,.95,1]);
   add(lathe(limbPts(.075*W,.062*W,.37,.008)),skin,shoulder,[0,-.02,0]);
   const elbow=new T.Group();elbow.position.set(0,-.39,0);shoulder.add(elbow);
   add(lathe(limbPts(.062*W,.047*W,.34,.006)),skin,elbow);
   const hand=ball(.052,skin,elbow,[0,-.41,-.005],[.95,1.25,.62]);
   add(new T.CapsuleGeometry(.03,.05,4,8),skin,hand,[.045*s*-1,.02,-.03],[.4,0,s*.5],[1,1,1]);
-  add(lathe(limbPts(.056,.05,.06,0)),hero.id==='anselm'||hero.id==='leo'||hero.id==='toussaint'||hero.id==='yana'?ink2:skin,elbow,[0,-.37,0],[0,0,0],[1.05,1,.75]);
+  add(lathe(limbPts(.056,.05,.06,0)),kin==='anselm'||kin==='leo'||kin==='toussaint'||kin==='yana'?ink2:skin,elbow,[0,-.37,0],[0,0,0],[1.05,1,.75]);
   arms.push(shoulder);elbows.push(elbow);hands.push(hand);
   const hip=new T.Group();hip.position.set(s*.125*W,1.05,0);rig.add(hip);
   add(lathe(limbPts(.105*W,.075,.48,.012)),skin,hip,[0,-.02,0]);
@@ -175,7 +175,7 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
  function boots(mat,top=-.22){for(let i=0;i<2;i++){shell([[.07,-.46],[.074,-.36],[.082,top]],mat,knees[i]);ball(.07,mat,feet[i],[0,.005,-.03],[.95,.65,1.35]);}}
 
  // ----- per-hero outfit -----
- if(hero.id==='toussaint'){
+ if(kin==='toussaint'){
   sleeves(cloth,cloth);pants(palette.pants,1.35,-.28);
   shell([[.27,-.36],[.29,-.1],[.31,.12],[.29,.3],[.2,.4],[.12,.44]],cloth,spine,[0,0,0],.74);
   shell([[.13,.38],[.15,.5],[.16,.56]],trim,spine,[0,0,0],.8,Math.PI*1.2,Math.PI*1.6); // high collar
@@ -207,7 +207,7 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
   for(const s of [-1,1]){const piv=new T.Group();piv.position.set(s*.12,.3,-.06);headPivot.add(piv);locs.push(piv);add(strand([[0,0,0],[s*.04,-.08,-.02],[s*.05,-.22,-.02],[s*.04,-.32,-.01]],.018,.013),hairMat,piv);add(new T.CylinderGeometry(.021,.021,.03,8),metal,piv,[s*.05,-.2,-.02],[0,0,0],[1,1,1],false);add(new T.CylinderGeometry(.021,.021,.03,8),metal,piv,[s*.045,-.28,-.015],[0,0,0],[1,1,1],false);}
   ring(.02,.006,metal,headPivot,[.16,.17,-.01],[0,Math.PI/2,0]);
  }
- if(hero.id==='leo'){
+ if(kin==='leo'){
   sleeves(cloth,null,{upLen:.2});pants(palette.pants,1.3,-.26);
   shell([[.265,-.12],[.285,.05],[.3,.2],[.28,.32],[.19,.41],[.12,.45]],cloth,spine,[0,0,0],.74,Math.PI+.24,TAU-.48);
   for(const s of [-1,1])add(new T.BoxGeometry(.03,.52,.03),trim,spine,[s*.075,.12,-.215],[0,0,s*.04]);
@@ -233,7 +233,7 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
   for(let i=0;i<3;i++){const piv=new T.Group();piv.position.set(-.06+i*.06,.33,-.13);headPivot.add(piv);locs.push(piv);add(strand([[0,0,0],[0,.02,-.04],[.02,-.06,-.07],[.03,-.13,-.06]],.016,.012,1,8,6),hairMat,piv);}
   for(const s of [-1,1])ring(.018,.005,trim,headPivot,[s*.16,.17,-.01],[0,Math.PI/2,0]);
  }
- if(hero.id==='anselm'){
+ if(kin==='anselm'){
   sleeves(cloth,M(0xffffff,TEX.sleeve(),{side:T.DoubleSide}),{wide:true,upLen:.38});pants(palette.pants,1.35,-.26);shins(M(0xffffff,TEX.wrapsPurple()),-.18,-.43);boots(palette.boot,-.42);
   shell([[.26,-.37],[.27,-.1],[.29,.12],[.275,.3],[.19,.4],[.11,.44]],cloth,spine,[0,0,0],.74);
   // crossed kimono lapels
@@ -264,7 +264,7 @@ A.makeHero=function(scene,heroIndex,enemy,gradient){
   for(const s of [-1,1]){add(new T.PlaneGeometry(.035,.07),tagMat,headPivot,[s*.17,.1,-.01],[0,s*Math.PI/2,0]);}
   const ribbons=new T.Group();ribbons.position.set(0,.4,.1);headPivot.add(ribbons);locs.push(ribbons);for(const s of [-1,1]){add(strand([[0,0,0],[s*.04,-.1,.03],[s*.03,-.25,.05]],.012,.008),trim,ribbons);ball(.022,beadMat,ribbons,[s*.03,-.26,.05],[1,1,1],true,10);}
  }
- if(hero.id==='yana'){
+ if(kin==='yana'){
   sleeves(null,M(0xffffff,TEX.guard()),{foreLen:.3});pants(palette.pants,1.3,-.27);shins(M(0xffffff,TEX.wraps()),-.18,-.36);boots(palette.boot,-.34);
   for(let i=0;i<2;i++){ring(.08,.014,metal,arms[i],[0,-.12,0]);ring(.074,.012,metal,elbows[i],[0,-.04,0]);ring(.06,.012,metal,elbows[i],[0,-.31,0]);ring(.078,.012,metal,knees[i],[0,-.34,0]);}
   shell([[.11,.38],[.12,.47],[.12,.52]],cloth,spine,[0,0,0],.85); // mandarin collar

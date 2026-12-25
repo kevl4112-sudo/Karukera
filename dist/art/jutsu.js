@@ -16,7 +16,12 @@ const INK={
  sea:[[1.9,2.3,2.2],[.42,1.55,1.5],[.03,.55,.85],[.01,.08,.28]],
  iron:[[2.3,1.75,1.3],[1.8,.55,.2],[.85,.09,.06],[.13,.01,.02]],
  wind:[[1.9,2.0,1.9],[1.05,1.35,1.25],[.45,.80,.80],[.08,.18,.24]],
- gold:[[2.3,2.1,1.5],[1.9,1.35,.35],[1.1,.55,.06],[.25,.07,.02]]};
+ gold:[[2.3,2.1,1.5],[1.9,1.35,.35],[1.1,.55,.06],[.25,.07,.02]],
+ leaf:[[2.0,2.3,1.2],[.95,1.6,.25],[.20,.72,.10],[.03,.14,.05]],
+ coral:[[2.4,2.0,1.7],[2.0,.85,.60],[1.05,.22,.20],[.22,.02,.06]],
+ shadow:[[2.3,.9,1.2],[1.25,.10,.35],[.30,.02,.16],[.025,.005,.05]],
+ salt:[[2.3,2.4,2.5],[1.5,1.8,2.1],[.62,.95,1.35],[.10,.18,.36]],
+ sand:[[2.2,2.0,1.5],[1.6,1.20,.62],[.85,.52,.22],[.18,.09,.04]]};
 for(const k in INK)INK[k]=INK[k].map((c,i)=>c.map(v=>v*[.50,.62,.86,1][i]));
 const ELEMENT=['iron','storm','spirit','sea'];
 const VERT='varying vec2 vUv;varying float vRim;void main(){vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);vRim=1.-abs(dot(n,normalize(-p.xyz)));gl_Position=projectionMatrix*p;}';
@@ -28,7 +33,7 @@ void main(){vec2 q=vUv*tile+scroll*time+seed;float n=texture2D(tN,q).r*.62+textu
  float w=.012;vec3 c=mix(c3,c2,smoothstep(.045-w,.045+w,f));c=mix(c,c1,smoothstep(.17-w,.17+w,f));c=mix(c,c0,smoothstep(.33-w,.33+w,f));gl_FragColor=vec4(c,alpha);}`;
 function energy(kind,o={}){const c=(INK[kind]||INK.gold).map(v=>new T.Color(v[0],v[1],v[2]));const v=(a,b)=>new T.Vector2(...(a||b));
  return new T.ShaderMaterial({transparent:true,depthWrite:false,side:o.side??T.DoubleSide,vertexShader:VERT,fragmentShader:FRAG,uniforms:{tN:{value:noise()},time:clock,erode:{value:0},alpha:{value:o.alpha??1},cut:{value:2},rim:{value:o.rim||0},bias:{value:o.bias||0},seed:{value:Math.random()*7},tile:{value:v(o.tile,[1,1])},scroll:{value:v(o.scroll,[0,0])},ends:{value:v(o.ends,[.2,.2])},sides:{value:v(o.sides,[.3,.3])},c0:{value:c[0]},c1:{value:c[1]},c2:{value:c[2]},c3:{value:c[3]}}});}
-A.energy=energy;A.energyClock=clock;A.elementOf=f=>ELEMENT[(f.heroIndex||0)%4];
+A.energy=energy;A.energyClock=clock;A.elementOf=f=>f.hero&&f.hero.el||ELEMENT[(f.heroIndex||0)%4];
 const own=m=>{m.userData.ownGeometry=true;m.renderOrder=6;return m;};
 // crescent in the XY plane: u runs with the blade, v from inner to outer edge, widest just behind the leading tip
 function crescent(r,width,span,depth=0){const n=40,p=[],uv=[],id=[];for(let i=0;i<=n;i++){const u=i/n,a=(u-.5)*span,w=width*Math.pow(Math.sin(PI*Math.pow(u,1.45)),.8);for(let j=0;j<3;j++){const k=r-w*(1-j/2);p.push(Math.cos(a)*k,Math.sin(a)*k,depth*Math.sin(u*PI)*(j-1));uv.push(u,j/2);}if(i<n){const b=i*3;for(const q of [b,b+1])id.push(q,q+1,q+3,q+1,q+4,q+3);}}return build(p,uv,id);}
@@ -51,7 +56,7 @@ A.makeJutsu=function(scene,fx,gradient){
  J.thrust=(f,kind,at,len=1.5,r=.32)=>{const d=fwd(f),m=mine(column(r,.03,len,.05),energy(kind,{tile:[2,1],scroll:[0,-3.4],ends:[0,0],sides:[.06,.75],bias:.06}),.2,(m,t,u)=>{m.scale.set(1+t*.9,1,1+t*.9);u.erode.value=t*.8;},at);m.position.addScaledVector(d,.12);m.quaternion.setFromUnitVectors(Y,d.negate());J.ring(at,fwd(f),kind,.75,.2);return m;};
  J.ring=(at,normal,kind,radius=2,life=.4,width=.5)=>{const m=add(disc,energy(kind,{tile:[4,.7],scroll:[.4,-1.5],ends:[0,0],sides:[width,.12],bias:-.02}),life,(m,t,u)=>{const k=radius*(.25+out(t)*.75);m.scale.set(k,1,k);u.erode.value=Math.pow(t,1.6);},at);m.quaternion.setFromUnitVectors(Y,v.copy(normal).normalize());return m;};
  J.strike=f=>{const a=f.attack;if(!a)return;const k=A.elementOf(f);f.root.updateMatrixWorld(true);const part=(o)=>o.getWorldPosition(new T.Vector3());
-  if(a.heavy){if(a.air)J.sweep(f,k,{r:2.2,w:1.15,span:PI*1.05,y:1.5,f:.35,rot:[0,-PI/2,PI*.1],life:.34});else if((f.heroIndex||0)===3)J.sweep(f,k,{r:2.3,w:1.0,span:PI*1.75,y:1.15,rot:[-PI/2+.42,.3,.5],life:.42});else if((f.heroIndex||0)===2){for(const s of [-.42,.42])J.sweep(f,k,{r:2.1,w:.95,span:PI*.95,y:1.25,f:.3,rot:[s,PI/2,-.25],life:.4});}else J.sweep(f,k,{r:2.25,w:1.25,span:PI*1.05,y:1.25,f:.2,rot:[.18,PI/2,-.3],life:.4});
+  if(a.heavy){if(a.air)J.sweep(f,k,{r:2.2,w:1.15,span:PI*1.05,y:1.5,f:.35,rot:[0,-PI/2,PI*.1],life:.34});else if((f.hero&&f.hero.heavy||0)===3)J.sweep(f,k,{r:2.3,w:1.0,span:PI*1.75,y:1.15,rot:[-PI/2+.42,.3,.5],life:.42});else if((f.hero&&f.hero.heavy||0)===2){for(const s of [-.42,.42])J.sweep(f,k,{r:2.1,w:.95,span:PI*.95,y:1.25,f:.3,rot:[s,PI/2,-.25],life:.4});}else J.sweep(f,k,{r:2.25,w:1.25,span:PI*1.05,y:1.25,f:.2,rot:[.18,PI/2,-.3],life:.4});
    J.burst(f.root.position.clone().addScaledVector(fwd(f),1.1),k,1);return;}
   if(a.style===2)J.sweep(f,k,{r:1.9,w:.7,span:PI*.95,y:1.1,f:.1,rot:[0,-PI/2,.1]});
   else if(a.style===1)J.sweep(f,k,{r:1.25,w:.6,span:PI*.8,y:1.05,f:.1,rot:[.1,PI/2,-.2],life:.22});

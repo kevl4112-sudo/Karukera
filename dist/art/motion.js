@@ -9,6 +9,7 @@ const C={hip:0,hr:3,tor:6,head:9,L:12,R:19,FL:26,FR:31,body:36},N=40,SIZE={hip:3
 //  hip [x,y,f]   hr/tor/head [lean forward, turn (+ brings the right side forward), tilt left]
 //  L/R [x,y,f, curl, forearm twist, elbow out 0..1, wrist]   FL/FR [x,y,f, turn, heel lift]   body [pitch, spin, roll, lift]
 function P(base,o){const a=base?Float32Array.from(base):new Float32Array(N);for(const k in o){const v=o[k],i=C[k];for(let j=0;j<v.length;j++)if(v[j]!==null)a[i+j]=v[j];}return a;}
+const stanceOf=f=>f.hero&&f.hero.stance||0;
 const FIST=1.55,OPEN=.12;
 const GUARD=P(null,{hip:[0,-.15,0],hr:[.06,-.42,0],tor:[.14,-.14,0],head:[.04,0,0],L:[-.12,-.10,.44,FIST,.9,.12,0],R:[.15,-.20,.25,FIST,.7,.12,0],FL:[-.18,0,.32,.12,0],FR:[.21,0,-.42,-.75,.22],body:[0,0,0,0]});
 const STANCES=[
@@ -112,7 +113,7 @@ function gait(p,s,f,wall){const v=s.v,sprint=sm((v-9)/3),run=sm(v/6),ph=s.phase,
   const rx=side*lerp(.27,.17,fwd*run),ry=lerp(-.46,lerp(-.5,-.10,fwd),run),rf=lerp(-.08+fwd*.24,lerp(-.24,.42,fwd),run),flap=Math.sin(ph*2+i*1.4)*.025;
   p[o]=lerp(rx,side*(.25+flap),sprint);p[o+1]=lerp(ry,-.47+flap,sprint);p[o+2]=lerp(rf,-.50,sprint);p[o+3]=lerp(lerp(.7,1.2,run),.35,sprint);p[o+4]=lerp(.5,.1,sprint);p[o+5]=lerp(.1,.45,sprint);p[o+6]=sprint*-.25;}
  p[36]=0;p[37]=0;p[38]=clamp(s.turn*-.05,-.34,.34)*run;p[39]=0;}
-function idle(p,f,time,s){const i=f.heroIndex||0,b=Math.sin(time*2.2),g=Math.sin(time*1.1+.6),calm=f.enemy?0:sm(f.calm||0);p.set(STANCES[i%4]);
+function idle(p,f,time,s){const i=stanceOf(f),b=Math.sin(time*2.2),g=Math.sin(time*1.1+.6),calm=f.enemy?0:sm(f.calm||0);p.set(STANCES[i]);
  p[0]+=g*.022;p[1]+=b*.012-.006;p[6]+=b*.022;p[7]+=g*.03;for(const o of [C.L,C.R]){const q=o===C.L?0:1.7;p[o]+=Math.sin(time*1.6+q)*.012;p[o+1]+=Math.sin(time*2.2+.7+q)*.018;p[o+2]+=Math.cos(time*1.6+q)*.016;}
  if(i===1){const h=Math.abs(Math.sin(time*5));p[1]+=h*.05-.03;p[C.FL+4]+=h*.22;p[C.FR+4]+=h*.15;p[C.L+1]+=h*.02;}
  if(i===3){p[C.L]+=Math.sin(time*1.3)*.05;p[C.L+1]+=Math.cos(time*1.3)*.05;p[C.R+1]+=Math.sin(time*1.3)*.04;}
@@ -127,7 +128,7 @@ function target(f,time,s){const p=s.want,speed=f.moveSpeed||0;
  else if(f.skid>0){mix(p,SKID,sm(f.skid/.16));s.k=18;}
  if(f.block&&speed<=.15){p.set(BLOCK);p[1]+=Math.sin(time*3)*.008;s.k=30;}
  if(f.attack){const a=f.attack;if(s.attack!==a){s.attack=a;from.set(s.x);s.from.set(s.x);s.from[37]=0;}
-  let clip=a.heavy?(a.air?hammer:HEAVY[(f.heroIndex||0)%4]):a.style===3?elbow:a.style===1?knee:a.style===2?axe:a.kick?roundhouse:a.side?cross:jab;
+  let clip=a.heavy?(a.air?hammer:HEAVY[(f.hero&&f.hero.heavy||0)%HEAVY.length]):a.style===3?elbow:a.style===1?knee:a.style===2?axe:a.kick?roundhouse:a.side?cross:jab;
   play(p,clip,a.age,s.from);s.k=a.heavy?70:90;s.spin=true;
   if(a.air&&!a.heavy&&!a.kick&&a.style!==1&&a.style!==2){part(p,P(null,AIRLEGS),1,'FL');part(p,P(null,AIRLEGS),1,'FR');}else if(a.air&&a.kick){p[C.FL+1]=.55;p[C.FL+2]=-.05;}}else s.attack=null;
  if(f.castPose&&!f.attack){const c=f.castPose;if(s.cast!==c){s.cast=c;s.from.set(s.x);}if(CAST[c.slot]){play(p,CAST[c.slot],c.age,s.from);s.k=60;}}
@@ -179,7 +180,7 @@ function solve(f,p,s,dt){const b=f.bones,d=f.dims,grounded=(f.ground||f.wallRun)
  for(const [half,full] of f.halves)half.quaternion.copy(I).slerp(full.quaternion,.5);}
 const TIGHT=[1,1,1,1,1,1,1,1,1,.8,.8,.8,1.05,1.05,1.05,.9,.9,.9,.55,1.05,1.05,1.05,.9,.9,.9,.55,1.2,1.2,1.2,1.2,1.1,1.2,1.2,1.2,1.2,1.1,1,1,1,1];
 A.animateBody=function(f,time,dt){
- const s=f.sim||(f.sim={x:Float32Array.from(STANCES[f.heroIndex%4]),v_:new Float32Array(N),want:new Float32Array(N),from:new Float32Array(N),gait:new Float32Array(N),lag:[0,0,0],drop:0,trail:1,k:11,phase:0,period:.5,v:0,fw:1,sd:0,turn:0,move:0,wall:0,hair:0,hv:0,hz:0,hzv:0,cl:0,cv:0,ox:f.root.position.x,oy:f.root.position.y,oz:f.root.position.z,a:f.angle});
+ const s=f.sim||(f.sim={x:Float32Array.from(STANCES[stanceOf(f)]),v_:new Float32Array(N),want:new Float32Array(N),from:new Float32Array(N),gait:new Float32Array(N),lag:[0,0,0],drop:0,trail:1,k:11,phase:0,period:.5,v:0,fw:1,sd:0,turn:0,move:0,wall:0,hair:0,hv:0,hz:0,hzv:0,cl:0,cv:0,ox:f.root.position.x,oy:f.root.position.y,oz:f.root.position.z,a:f.angle});
  // travel relative to the chest
  const mv=f.moveVec,sp=f.wallRun?f.wallRun.speed:f.moveSpeed||0,ca=Math.cos(f.angle),sa=Math.sin(f.angle),m=1-Math.exp(-dt*13);let fw=1,sd=0;if(!f.wallRun&&mv&&sp>.2&&mv.lengthSq()>.01){const l=mv.length();fw=(-mv.x*sa-mv.z*ca)/l;sd=(mv.x*ca-mv.z*sa)/l;}
  s.fw+=(fw-s.fw)*m;s.sd+=(sd-s.sd)*m;s.v+=(sp-s.v)*(1-Math.exp(-dt*11));s.move+=((sp>.15?1:0)-s.move)*(1-Math.exp(-dt*(sp>.15?16:12)));
