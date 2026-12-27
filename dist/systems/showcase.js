@@ -6,8 +6,8 @@ const T=global.THREE,PI=Math.PI,AT=new T.Vector3(0,0,900),Y=new T.Vector3(0,1,0)
 global.KarukeraShowcase=function(G){
  const {scene,camera,art,fx,tech,post,$}=G,stand=$('stand'),doc=document;if(!stand||!stand.getBoundingClientRect||!art.makeSculpted)return null;
  const load=(url,done)=>new T.TextureLoader().load(url,t=>{t.colorSpace=T.SRGBColorSpace;if(done)done(t);});
- const paper=load('art/ui/paper.webp',t=>{t.wrapS=t.wrapT=T.MirroredRepeatWrapping;}),strokes={},stroke=c=>strokes[c]||(strokes[c]=load(`art/ui/brush_${c}.webp`));
- const flat=(map,o)=>new T.MeshBasicMaterial(Object.assign({map,toneMapped:false,fog:false,depthWrite:false},o)),wall=new T.Mesh(new T.PlaneGeometry(1,1),flat(paper,{color:0xffffff})),brush=new T.Mesh(new T.PlaneGeometry(1,1),flat(null,{transparent:true}));wall.renderOrder=-20;brush.renderOrder=-10;wall.visible=brush.visible=false;scene.add(wall,brush);
+ const views={},viewOf=n=>views[n]||(views[n]=load(`art/maps/${n}.webp?v=${art.build||1}`)),strokes={},stroke=c=>strokes[c]||(strokes[c]=load(`art/ui/brush_${c}.webp`));
+ const flat=(map,o)=>new T.MeshBasicMaterial(Object.assign({map,toneMapped:false,fog:false,depthWrite:false},o)),wall=new T.Mesh(new T.PlaneGeometry(1,1),flat(null,{color:0xffffff})),brush=new T.Mesh(new T.PlaneGeometry(1,1),flat(null,{transparent:true}));wall.renderOrder=-20;brush.renderOrder=-10;wall.visible=brush.visible=false;scene.add(wall,brush);
  const pool=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshBasicMaterial({color:0x3a2a22,transparent:true,opacity:.20,depthWrite:false,fog:false}));pool.rotation.x=-PI/2;pool.visible=false;scene.add(pool);
  let on=false,spin=0,spinV=0,turn=0,wanted=0,shown=-1,show=null,time=0,since=9,held=null,px=0,py=0,ready=false,spirit=null;const eye=new T.Object3D();eye.position.copy(AT);
  const usable=()=>!global.matchMedia||!global.matchMedia('(max-width:760px) and (orientation:portrait)').matches;
@@ -34,8 +34,8 @@ global.KarukeraShowcase=function(G){
   // place the camera so that the fighter stands exactly in its part of the page
   const W=global.innerWidth,H=global.innerHeight,r=stand.getBoundingClientRect(),fov=26,tall=2.42,d=(tall*H/Math.max(120,r.height))/2/Math.tan(fov*PI/360),cx=r.left+r.width*.5,cy=r.top+r.height*.5,sway=Math.sin(time*.5)*.03;
   camera.fov=fov;camera.near=.1;camera.far=330;camera.layers.mask=1;camera.position.set(AT.x+sway*d*.4,1.02,AT.z+d);camera.lookAt(AT.x,1.10,AT.z);camera.setViewOffset(W,H,Math.round(W/2-cx),Math.round(H/2-cy),W,H);camera.updateProjectionMatrix();
-  const back=8,h=2*Math.tan(fov*PI/360)*(d+back),unit=h/H;wall.position.set(AT.x,1.17,AT.z-back);wall.scale.set(W*unit*2.4,H*unit*2.4,1);if(paper.image&&paper.image.width)paper.repeat.set(W*2.4/paper.image.width,H*2.4/paper.image.height);
-  const b=2.2,hb=2*Math.tan(fov*PI/360)*(d+b)/H;brush.position.set(AT.x,1.10,AT.z-b);brush.scale.set(r.width*1.28*hb,r.height*.54*hb,1);brush.rotation.z=.12;
+  const back=8,h=2*Math.tan(fov*PI/360)*(d+back),unit=h/H;const view=viewOf(doc.body.dataset&&doc.body.dataset.arena||'island');if(view.image&&view.image.width&&wall.material.map!==view){wall.material.map=view;wall.material.needsUpdate=true;}wall.position.set(AT.x+(W/2-cx)*unit-sway*2,1.10+.08*back/d-(H/2-cy)*unit,AT.z-back);wall.scale.set(W*unit*1.05,H*unit*1.05,1);if(view.image&&view.image.width){const a=W/H/(view.image.width/view.image.height);view.repeat.set(Math.min(1,a),Math.min(1,1/a));view.offset.set((1-view.repeat.x)/2,(1-view.repeat.y)*.35);}wall.visible=!!wall.material.map;
+  const b=2.2,hb=2*Math.tan(fov*PI/360)*(d+b)/H;brush.position.set(AT.x,1.10,AT.z-b);brush.scale.set(r.width*1.28*hb,r.height*.38*hb,1);brush.rotation.z=.12;
   G.sun(AT);G.hide();return true;}
  stand.addEventListener('pointerdown',e=>{held=e.pointerId;px=e.clientX;if(stand.setPointerCapture)try{stand.setPointerCapture(e.pointerId);}catch{}});stand.addEventListener('pointermove',e=>{if(held!==e.pointerId)return;const dx=e.clientX-px;px=e.clientX;spin+=dx*.011;spinV=dx*.5;});for(const n of ['pointerup','pointercancel'])stand.addEventListener(n,()=>{held=null;});
  return {frame,leave,play,next,get on(){return on;},get ready(){return ready;},get show(){return show;},at:AT,wall,brush};};

@@ -40,3 +40,18 @@ Still short of a big-studio game after this pass: faces do not lip-sync or chang
 - **Blows with weight**: the struck body is thrown into its reaction before the picture freezes, then rattles while time holds. Seven strikes, six reactions. The camera closes in and slides round to the side while blows are traded.
 - **Drawn faces**: eyes, brows, jaw and head size follow drawn proportions, not a scan's; the paintings on the select screen are rendered from the same models.
 - **Interface**: 144 illustrated buttons rendered from the real 3D models (`dist/art/icons`), a poster-style select screen, new fight HUD, ultimate cut-in with the fighter's own art, new pause and result screens, separate layouts for phones held sideways and upright.
+
+## 4. The French edition: ink and gold, five places
+
+Six reference photos set the direction. What was taken is the staging, never a design: no character, costume, sign, gate or building from them appears here.
+
+| Photo shows | In KARUKERA |
+| --- | --- |
+| Pale leaning trunks, torn moss, ropes and nets in green gloom | Forêt des Fromagers: silk-cotton trees, fishermen's nets as springboards, huts in the branches |
+| Pointed spires with ledges in blue haze | Limestone spires around the Grand Cirque, the Morne and the town (`A.crag`) |
+| A cliff carved with heads above a town | La Ville aux Ancêtres: three ancestors with cowrie eyes, locs of stone and spiral ears, over Creole houses |
+| Night, rain, towers of metal, a six-sided floor | L'Usine sous l'Orage: a sugar works with boilers, pipes, cane wagons |
+| Round pictures in ragged ink, black flame, lime life bar, gold ends | The whole HUD, drawn as our own vectors (`tools/forge3d/ui.py`) with a spiral motif |
+| Huge sound words with a white edge | BIM! VLAN! BADAM! in dark red |
+
+**Rules of the interface.** Dark ink holds the text, gold marks what is chosen or ready, one brush colour per class, blue for allies and red for rivals. Pictures grow from the first technique to the ultimate. The menu always shows the arena you are about to fight in.

@@ -56,7 +56,7 @@ global.KarukeraPad=function(G){
   const a=p.axes||[],l=stick(a[0],a[1],.18,1),r=stick(a[2],a[3],.14,1.7);api.x=l[0];api.y=l[1];const k=.55+prefs.speed*.15;api.yaw=r[0]*k;api.pitch=r[1]*k*(prefs.invert?-1:1);
   if(now.some((v,i)=>v&&!was[i])||Math.hypot(api.x,api.y)>.35||Math.hypot(r[0],r[1])>.3)setActive(true);
   if(!api.active){still();return;}if(G.playing())fight();else{const mx=api.x,my=api.y;if(api.palette||api.guard||api.sprint)still();api.x=mx;api.y=my;menu(dt);api.x=api.y=api.yaw=api.pitch=0;}}
- function options(){const set=(id,text)=>{const e=$(id);if(e)e.textContent=text;};set('padvib','Vibration: '+(prefs.vibration?'ON':'OFF'));set('padinv','Camera up and down: '+(prefs.invert?'INVERTED':'NORMAL'));set('padspeed','Camera speed: '+prefs.speed);}
+ function options(){const set=(id,text)=>{const e=$(id);if(e)e.textContent=text;};set('padvib','Vibration : '+(prefs.vibration?'OUI':'NON'));set('padinv','Caméra haut-bas : '+(prefs.invert?'INVERSÉE':'NORMALE'));set('padspeed','Vitesse caméra : '+prefs.speed);}
  const button=(id,fn)=>{const e=$(id);if(e)e.onclick=()=>{fn();save();options();};};button('padvib',()=>{prefs.vibration=!prefs.vibration;rumble(.6,160);});button('padinv',()=>{prefs.invert=!prefs.invert;});button('padspeed',()=>{prefs.speed=prefs.speed%5+1;});options();
  for(const n of ['keydown','mousedown','touchstart'])global.addEventListener(n,()=>setActive(false),{passive:true});
  glyphs();return api;};

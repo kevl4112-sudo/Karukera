@@ -41,8 +41,19 @@ def poster(f,n,S=640,out=288):
     yy=np.mgrid[0:S,0:S][0]/S;c*=(1-.38*np.clip((yy-.72)/.28,0,1))[...,None]
     ink=cv2.dilate(al,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13)));glow=cv2.GaussianBlur(ink,(0,0),16);o=bg*(1-.45*glow[...,None]*np.clip(yy*1.4,0,1)[...,None]);o=o*(1-ink[...,None])+np.array([.10,.06,.08])*ink[...,None];o=o*(1-al[...,None])+np.clip(c,0,1)*al[...,None]
     return cv2.resize((np.clip(o,0,1)*255).astype(np.uint8),(out,out),interpolation=cv2.INTER_AREA)
+# ---- the tall card: the same painted ground, higher, with the fighter from the belt up breaking out of it
+def card(f,n,W=600,H=800,out=(300,400)):
+    i=cv2.imread(f,-1).astype(np.float32)/255;hx,hy,lean,side=map(float,open(f[:-4]+'.head').read().split());side=1 if side>0 else -1;i[...,:3]*=i[...,3:]
+    M=cv2.getRotationMatrix2D((hx,hy),lean,1.30);M[0,2]+=W*.5-hx;M[1,2]+=H*.33-hy;i=cv2.warpAffine(i,M,(W,H),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_CONSTANT);al=np.clip(i[...,3],0,1);el=element(n);x=HUE[el];hue=np.array([x&255,x>>8&255,x>>16&255],np.float32)/255
+    bg=ground(el,sum(map(ord,n))+7,H,side)[:,(H-W)//2:(H-W)//2+W];c=i[...,:3]/np.maximum(al,.01)[...,None];l=c.mean(2,keepdims=True);c=np.clip((l+(c-l)*1.05)*1.06,0,1);c=c+(c*c*(3-2*c)-c)*.34
+    sh=lambda dx,dy,b:cv2.GaussianBlur(cv2.warpAffine(al,np.float32([[1,0,dx],[0,1,dy]]),(W,H),borderMode=cv2.BORDER_REPLICATE),(0,0),b);yy=np.mgrid[0:H,0:W][0]/H
+    edge=np.clip(al-sh(side*11,6,2.),0,1)*(1-yy*.5);c=c+(np.minimum(1,hue*.75+.42)-c)*(np.clip(edge*1.6,0,1)*.80)[...,None];c*=(1-.30*np.clip((yy-.7)/.3,0,1))[...,None]
+    ink=cv2.dilate(al,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)));light=cv2.dilate(al,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(25,25)));light=cv2.GaussianBlur(light,(0,0),1.2);o=bg*(1-light[...,None])+np.minimum(1,hue*.35+.68)*light[...,None];o=o*(1-ink[...,None])+np.array([.10,.05,.08])*ink[...,None];o=o*(1-al[...,None])+np.clip(c,0,1)*al[...,None]
+    return cv2.resize((np.clip(o,0,1)*255).astype(np.uint8),out,interpolation=cv2.INTER_AREA)
 def one(f):
     n=os.path.basename(f)[:-4]
+    if n.endswith('_c'):
+        i=card(f,n[:-2]);cv2.imwrite(D+n+'.webp',i,[cv2.IMWRITE_WEBP_QUALITY,85]);return n,i
     if n.endswith('_f'):
         i=poster(f,n[:-2]);cv2.imwrite(D+n+'.webp',i,[cv2.IMWRITE_WEBP_QUALITY,86]);return n,i
     i=cv2.imread(f,-1);a=i[...,3]>24;ys,xs=np.where(a)

@@ -14,8 +14,11 @@ Needs `pip install numpy scipy numba opencv-python-headless xatlas fast-simplifi
 **Menu pictures**, from the running game on `http://localhost:8765`
 
 - `node portraits.js <folder>` then `python3 portraits.py <folder>`: standing picture and face of each fighter. Angle, light, expression and pose of each face are in the `FACE` table; `FACES=1` renders only the faces.
-- `node icons.js <from> <to> <folder>`: six button pictures per fighter.
+- `CARDS=1 node portraits.js <folder>` then `python3 portraits.py <folder>`: the tall card of each fighter (`<id>_c.webp`).
+- `node icons.js <from> <to> <folder>`: six button pictures per fighter, composed for round frames; copy them to `dist/art/signs`.
+- `node maps.js <folder>` then `python3 maps.py <folder>`: the picture of each arena, large and small.
+- `python3 ui.py`: ink rings, flame, gold frames and button plates (`dist/art/ui/*.svg`).
 
 **Spirits and ground**
 
-- `beasts.py` with `kit.py`, `paint.py` and `wear.py`: the twenty-four spirits. `ground.py --pack` repaints the arena textures into `dist/art/textures.js`.
+- `beasts.py` with `kit.py`, `paint.py` and `wear.py`: the twenty-four spirits. `ground.py --pack` repaints the arena textures into `dist/art/textures.js`. `lush.py` paints the second set (house fronts, nets, plates, ferns) into `dist/art/textures-lush.js`, `sky.py` the painted skies.
