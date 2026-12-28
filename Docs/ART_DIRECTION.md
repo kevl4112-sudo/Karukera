@@ -146,3 +146,15 @@ What was wrong: the fighters were well modelled and looked it. Soft half-tones, 
 **The ultimate.** Behind the eyes, the hands and the name, the place disappears and only drawn lines of speed are left, in the colour of the technique, redrawn twelve times a second (`streak`). With reduced motion they stand still.
 
 SIKLÒN uses the same fighters, so their faces changed there as well; its light and its places did not.
+
+## 9. Version 1.2: the character sheets
+
+The line-ups of twenty fighters are now the measure: the models are compared with them side by side, same height, same angle, until face, hair, clothes, colours, weapon and stance agree. Toussaint, Léo Zéklè, Ansèlm and Yana are on none of the sheets; they keep who they were and were redrawn in the same hand.
+
+**What the sheets have in common** (`look.py`). Warm brown skin in one tone. Heavy slanted brows, brown irises, visible ears with gold hoops. Broad shoulders and forearms, harem trousers gathered under the knee, white shin wraps, deep sandals. Matte cloth with a few large painted planes instead of small folds, wide pale or gold borders, one large plain emblem on the hanging cloth, leather pouches.
+
+**The stance is part of the drawing.** Each fighter stands the way the sheet shows them (`SHOW` in `motion.js`): fists up, hands folded, bow drawn, a spear in each hand. `HELD` in `visage.js` says where fingers and palm point while they are calm, `rest` in `arsenal.js` how the weapon lies in the hand; both fade out as soon as a fight starts.
+
+**Own signs.** Emblems are drawn for this game: snail spiral, wave, flame, leaf, crescent, sun with separate rays, flower, turtle, hummingbird, fort and star. Rafael's sash carries a heart-shaped snail spiral over a line and three dots. The mark in the picture he was modelled after was too close to the emblem of an existing series and was not used.
+
+SIKLÒN uses the same fighters, so they changed there as well.

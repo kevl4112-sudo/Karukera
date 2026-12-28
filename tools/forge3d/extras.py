@@ -1,6 +1,6 @@
 """Things several fighters share: head wraps, beards, fur, feathers, raised hoods, rock fists, sticks and tins for the belt, island prints."""
 from garb import *
-from visage import goatee
+from visage import goatee,stubble,trimmed,fullbeard
 from paint import kente,flag,crest,zig,camo,waves,hibiscus,stamp,stars,madras,star
 from scipy.spatial import cKDTree
 uvp3=lambda paint:(lambda q:paint(q['u']*2-1,1-2*q['v'],q))
@@ -14,9 +14,9 @@ def border(paint,w,line=None,lw=.0022):
     def f(q,o):
         d=q['Lv']-q['t'];b=paint(dict(q,t=d));m=aaw(d-w,q);o=mix(o,np.array([0,0,0.]),0*m);o=o*(1-m[:,None])+b*m[:,None];return o if line is None else mix(o,line,aaw(np.abs(d-w)-lw,q))
     return f
-def lavap(rock=0x2a2427,hot=0xff6a14,core=0xffc83c,s=26,w=.15,seed=1,fade=None,skin=None):
+def lavap(rock=0x2a2427,hot=0xff6a14,core=0xffc83c,s=26,w=.15,seed=1,fade=None,skin=None,cell=None):
     """black rock with fire in the cracks: (colour, glow)"""
-    rs=np.random.RandomState(seed);keep=cKDTree((rs.rand(9000,3)*4-[2,.5,2])*s/10)
+    rs=np.random.RandomState(seed);keep=cKDTree((rs.rand(9000,3)*4-[2,.5,2])*s/10) if cell is None else cKDTree((rs.rand(int(1.1/cell**3),3)*[1.,1.1,1.]+[.12,.75,-.5])*s/10) # cell: how wide the plates between the cracks are, in metres, on the right arm
     def f(q):
         P=q['P']+.007*np.sin(q['P'][:,[1,2,0]]*47);d,i=keep.query(P*s/10,k=2);e=(d[:,1]-d[:,0])/(d.mean(1)+1e-9);h=np.abs(np.sin(i[:,0]*127.1)*43758.5453)%1;o=fill(len(P),rock)*(.75+.55*h)[:,None];k=1. if fade is None else fade(q);a=aaw(-(e*.010-.0045),q);o=o*(.82+.30*ss(.1,.8,e))[:,None];g=np.clip(1-e/w,0,1)*k
         if skin is not None: o=mix(np.array([C(skin)]*len(P)),o,0) if 0 else o*np.clip(np.asarray(k)*1.6-.2,0,1)[:,None]+C(skin)*(1-np.clip(np.asarray(k)*1.6-.2,0,1))[:,None]
@@ -29,12 +29,6 @@ def ember(a=0xffd24a,b=0xf0541a): return lambda q:dict(rgb=lerpc(q,mul(b,.55),mu
 def featherp(root,mid,tip,at=(.35,.75)):
     def f(q):
         v,x=q['v'],np.abs(q['u']-.5)*2;o=lerpc(q,root,mid,ss(at[0]-.12,at[0]+.05,v+.10*x));t=ss(at[1]-.03,at[1]+.03,v+.12*x);o=o*(1-t[:,None])+C(tip)*t[:,None];o=mix(o,o*.62,(x<.09)&(v<.93));return mix(o,o*.74,(tri(v*7-x*.9)<.17)*(x>.12))
-    return f
-def fullbeard(up=0.,cheek=0.):
-    """a full beard drawn on the face, under the modelled one"""
-    def f(vis,x,y,z,ax,col,A,hr,sk):
-        my,mw=vis.o['mouth'];jag=.0013*np.sin(ax*1500+3*np.sin(y*500))+.0009*np.sin(ax*3100);yb=np.interp(ax,[0,.010,.0225,.0290,.0350,.050,.064,.074,.080,.1],[my-.0125,my-.0118,my-.0075,my+.0040,my+.0090,my+.008+cheek,my+.022+cheek,.004,.012,.012]);col=mix(col,hr*1.25,A(y-yb+jag-up));col=mix(col,hr*2.0,A(y-yb+jag+.004)*((np.sin(ax*900+y*300)>.93))*.5)
-        return mix(col,hr*1.25,A(stroke(ax,y,[(.0030,my+.0096),(.0130,my+.0098),(.0240,my+.0050),(.0305,my-.0040)],.0026,.0016)+jag*.4))
     return f
 def cellmap(sz,seed=1,squash=1.):
     """a scattered lattice on the chart, in metres: distance to the nearest border, cell number"""
@@ -87,7 +81,7 @@ def lacep(base=0xf0e9dd,hole=0x8c84a4,sz=.026):
 class Armour:
     def tasset(s,a,w,y1,h,out,flare,paint,W=None,nu=6,nv=4,thick=.011,bw=.008,rise=.0035,name='tasset',mirror=False,cut=.0,wave=0.,**k):
         """a hip plate that hangs from the belt; it swings out with the thigh"""
-        WT=W or s.flapw(1.22,.16)
+        F_=W or s.flapw(1.22,.16);H_=s.w1(hips=1);WT=lambda P:F_(P)*.50+H_*.50
         def at(U,Q,lift): d=(U-.5)*2;t=a+d*w;y=y1-h*(1-Q)*(1-cut*np.abs(d)**2);k_=(y1-y);r=out+flare*k_+lift+.010*(1-d*d);return s.E(t,r,y)
         return s.on('AB' if mirror else 'A',s.plate,at,2*w*.17,h,nu,nv,thick,paint,WT,np.zeros((nv+4,nu+4,3))+V(math.sin(a),0,-math.cos(a)),bw=bw,rise=rise,name=name,**k)
     def shard(s,p,d,l,r,paint,W,i=0,m=4,key='shard',nu=5,tw=0.,low=2):
@@ -113,9 +107,9 @@ class Extras(Armour):
             if abs(p[0])<.030 and p[1]>-.0835: continue
             L=l*(.55+.65*k*k+.3*rs.rand());q=s.hc+p*s.hh;e=norm(V(math.sin(a)*.55+rs.normal(0,.15),-1.,-.30*k+rs.normal(0,.10)));o=norm(V(math.sin(a),0,-math.cos(a)));s.clump([q-e*.006,q+e*L*.5+o*.005,q+e*L+o*.002*curl],r*(.8+.5*rs.rand()),pt,W,3,5,.6,up=o,key='beard',i=i,m=4,low=2 if i%3 else 3,prof=([0,.35,.7,1],[.8,1.05,.8,.10]))
         return s
-    def hoodup(s,paint,lining,trim=None,W=None,rx=.152,ry=.176,back=.185,cy=.018,front=-.098,open_=2.35,peak=.0,nu=26,thick=.012,drop=.0,name='hoodup',low_=.0):
+    def hoodup(s,paint,lining,trim=None,W=None,rx=.152,ry=.176,back=.185,cy=.018,front=-.098,open_=2.35,peak=.0,nu=26,thick=.012,drop=.0,name='hoodup',low_=.0,rim=(.92,.93)):
         """a hood over the head: arches from the edge around the face to the point at the back"""
-        rows=[];prof=((0,.92,.93),(.03,1.0,1.0),(.16,1.03,1.03),(.40,1.03,1.03),(.62,.98,.99),(.80,.82,.86),(.93,.52,.60),(1.,.12,.20))
+        rows=[];prof=((0,*rim),(.03,(rim[0]+.10)*.98,(rim[1]+.09)*.98),(.16,1.03,1.03),(.40,1.03,1.03),(.62,.98,.99),(.80,.82,.86),(.93,.52,.60),(1.,.12,.20))
         for v,a,b in prof:
             t=np.linspace(-1,1,nu+1)*lerp(open_,np.pi,ss(.0,.55,v));z=front+(back-front)*v;c=np.cos(t);y=cy+c*ry*b*(1+peak*v)*np.where(c<0,1.05+low_,1.);x=np.sin(t)*rx*a*np.where(c<0,1-.10*np.abs(c),1.);zz=z+.026*np.clip(-c,0,1)*(1-v)*1.+.016*np.clip(c,0,1)*(v<.1)*-1;rows.append(np.stack([x,y-drop*v*v,zz],1))
         P=s.hc+np.array(rows)*s.hh

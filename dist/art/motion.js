@@ -17,6 +17,34 @@ const STANCES=[
  P(GUARD,{hip:[0,-.13,.03],tor:[.24,-.1,.03],L:[-.1,-.07,.36,FIST,.9,.1],R:[.13,-.12,.22,FIST,.7,.1],FL:[-.17,0,.32,.05,.12],FR:[.2,0,-.42,-.55,.5]}),                               // storm runner: high guard, on the toes
  P(GUARD,{hip:[0,-.09,-.03],hr:[-.02,-.55,0],tor:[.05,-.2,0],head:[.1,.05,0],L:[-.02,-.06,.52,OPEN,1.4,.35,-.5],R:[.2,-.52,-.08,.5,.3,.2],FL:[-.1,0,.2,.05,0],FR:[.14,0,-.26,-.9,0]}),  // spirit flame: upright, one hand forming a sign
  P(GUARD,{hip:[0,-.22,-.05],hr:[.0,-.75,0],tor:[.1,-.15,-.05],L:[-.12,.02,.58,OPEN,1.5,.35,-.35],R:[.42,.10,-.16,OPEN,.9,.8,-.6],FL:[-.12,0,.36,.0,0],FR:[.2,0,-.34,-1.1,0]})];        // sea dragon: long flowing palms
+// how each fighter stands on the character sheets: the pose they return to whenever nothing else is asked of them
+const LF={FL:[-.25,0,.24,.34,0],FR:[.25,0,-.16,-.62,0]},RF={FL:[-.25,0,-.16,.62,0],FR:[.25,0,.24,-.34,0]};
+const show=(feet,y,turn,R,L,o={})=>P(GUARD,Object.assign({hip:[0,-y,0],hr:[.02,turn,0],tor:[.06,turn*.4,0],head:[.04,turn*.25,0],R,L,body:[0,0,0,0]},feet,o));
+const SHOW={
+ toussaint:show(LF,.13,-.08,[.27,-.10,.36,FIST,1.0,.50,0],[-.27,-.34,.32,FIST,.9,.55,0]),
+ leo:show(LF,.14,-.12,[.10,-.16,.38,.5,1.5,.45,0],[-.36,-.36,.20,FIST,.6,.30,0],{tor:[.16,-.04,.03]}),
+ anselm:show(RF,.06,.08,[.05,-.13,.30,.5,1.5,.40,0],[-.12,-.33,.30,OPEN,.6,.55,0]),
+ yana:show(LF,.09,-.10,[.36,-.20,.40,OPEN,-1.0,.25,0],[-.14,-.16,.40,OPEN,1.5,.45,0]),
+ kairo:show(LF,.13,-.10,[.25,-.03,.33,FIST,.9,.12,0],[-.10,-.13,.43,FIST,.9,.18,0],{tor:[.16,-.04,0]}),
+ zaria:show(LF,.11,-.12,[.46,.08,.16,FIST,.6,.10,0],[-.05,-.40,.32,FIST,.7,.42,0]),
+ makoa:show(RF,.13,.10,[.31,-.28,.34,FIST,.8,.50,0],[-.29,-.14,.36,FIST,.8,.50,0]),
+ amara:show(RF,.09,.10,[.058,-.15,.28,OPEN,1.35,.75,0],[-.058,-.15,.28,OPEN,1.35,.75,0]),
+ diego:show(RF,.18,.16,[.18,-.42,.30,FIST,.7,.45,0],[-.13,-.05,.33,FIST,1.2,.80,0],{tor:[.18,.06,-.04]}),
+ nyla:show(LF,.09,-.08,[.44,-.10,.20,FIST,.8,.10,0],[-.06,-.17,.30,.5,1.5,.30,0]),
+ malik:show(LF,.11,.25,[.10,.02,.24,FIST,1.2,1.0,0],[-.44,-.03,.34,FIST,1.1,.30,0],{tor:[.02,.10,0],head:[.04,.22,0]}),
+ solene:show(LF,.05,-.06,[.17,-.36,.26,OPEN,1.0,.62,0],[.04,-.14,.36,OPEN,1.5,.72,-.50]),
+ rafael:show({FL:[-.34,0,.34,.40,0],FR:[.36,0,-.20,-.80,0]},.25,-.10,[.33,-.40,.20,FIST,.5,.35,0],[-.17,-.24,.42,OPEN,1.5,.30,0],{tor:[.16,-.05,.05]}),
+ aaliyah:show(RF,.07,.05,[.060,-.18,.26,OPEN,1.4,.80,0],[-.060,-.18,.26,OPEN,1.4,.80,0]),
+ imani:show(LF,.10,-.06,[.43,-.16,.20,FIST,.8,.10,0],[-.04,-.16,.30,.5,1.5,.30,0]),
+ celeste:show(LF,.09,-.30,[.30,-.16,.42,OPEN,-1.0,.20,.10],[.10,-.27,.32,OPEN,-.4,.40,0]),
+ kwame:show(LF,.13,-.06,[.095,-.16,.30,1.1,1.3,.60,0],[-.095,-.17,.29,1.1,1.3,.60,0]),
+ anya:show({FL:[-.32,0,-.22,.75,0],FR:[.30,0,.30,-.25,0]},.21,.30,[-.10,-.12,.42,FIST,1.0,.62,0],[-.30,-.32,.38,FIST,.8,.45,0],{tor:[.18,.10,-.05],head:[.02,.06,0]}),
+ lucien:show(RF,.06,.08,[.04,-.15,.30,.5,1.5,.30,0],[-.44,-.28,.20,FIST,.8,.15,0]),
+ jabari:show(LF,.11,-.10,[.24,-.20,.32,FIST,1.0,.55,0],[-.24,-.34,.34,FIST,.9,.70,0]),
+ darius:show(LF,.09,-.08,[.47,-.12,.20,FIST,.8,.15,0],[-.33,-.56,.10,FIST,.3,.12,0]),
+ kalina:show(LF,.08,-.04,[.060,-.14,.28,OPEN,1.4,.80,0],[-.060,-.14,.28,OPEN,1.4,.80,0]),
+ baptiste:show(RF,.12,.08,[.20,-.08,.40,OPEN,1.5,.45,0],[-.33,-.36,.30,FIST,.5,.30,0]),
+ taneisha:show(RF,.09,.04,[.45,-.34,.16,FIST,.8,.10,0],[-.45,-.34,.16,FIST,.8,.10,0])};
 const RELAX=P(null,{hip:[.02,-.03,0],hr:[0,-.1,.02],tor:[.03,.02,-.03],head:[.02,0,0],L:[-.31,-.62,.07,.55,.2,.1,.1],R:[.31,-.62,.05,.55,.2,.1,.1],FL:[-.15,0,.05,.22,0],FR:[.16,0,-.05,-.3,0]});
 // ---- strikes. Keys: [time, pose, ease] ('x' explodes into the key, 's' eases, 'o' settles). hit = the blow's frame.
 const K=(...k)=>k;
@@ -154,7 +182,8 @@ function gait(p,s,f,wall){const v=s.v,sprint=sm((v-9)/3),run=sm(v/6),ph=s.phase,
   const rx=side*lerp(.27,.17,fwd*run),ry=lerp(-.46,lerp(-.5,-.10,fwd),run),rf=lerp(-.08+fwd*.24,lerp(-.24,.42,fwd),run),flap=Math.sin(ph*2+i*1.4)*.025;
   p[o]=lerp(rx,side*(.25+flap),sprint);p[o+1]=lerp(ry,-.47+flap,sprint);p[o+2]=lerp(rf,-.50,sprint);p[o+3]=lerp(lerp(.7,1.2,run),.35,sprint);p[o+4]=lerp(.5,.1,sprint);p[o+5]=lerp(.1,.45,sprint);p[o+6]=sprint*-.25;}
  p[36]=0;p[37]=0;p[38]=clamp(s.turn*-.05,-.34,.34)*run;p[39]=0;}
-function idle(p,f,time,s){const i=stanceOf(f),b=Math.sin(time*2.2),g=Math.sin(time*1.1+.6),calm=f.enemy?0:sm(f.calm||0);p.set(STANCES[i]);
+function idle(p,f,time,s){const i=stanceOf(f),b=Math.sin(time*2.2),g=Math.sin(time*1.1+.6),calm=f.enemy?0:sm(f.calm||0);const own=f.hero&&SHOW[f.hero.id];p.set(own||STANCES[i]);
+ if(own){p[0]+=g*.016;p[1]+=b*.010-.004;p[6]+=b*.020;p[7]+=g*.02;p[C.L+1]+=b*.010;p[C.R+1]+=b*.010;if(f.hero.id==='kairo'){const h=Math.abs(Math.sin(time*4));p[1]+=h*.03-.02;p[C.FL+4]+=h*.12;p[C.FR+4]+=h*.10;}if(calm>0){p[10]+=Math.sin(time*.5)*.30*sm(Math.sin(time*.23)*2)*calm;p[1]+=.03*calm;}return;}
  p[0]+=g*.022;p[1]+=b*.012-.006;p[6]+=b*.022;p[7]+=g*.03;for(const o of [C.L,C.R]){const q=o===C.L?0:1.7;p[o]+=Math.sin(time*1.6+q)*.012;p[o+1]+=Math.sin(time*2.2+.7+q)*.018;p[o+2]+=Math.cos(time*1.6+q)*.016;}
  if(i===1){const h=Math.abs(Math.sin(time*5));p[1]+=h*.05-.03;p[C.FL+4]+=h*.22;p[C.FR+4]+=h*.15;p[C.L+1]+=h*.02;}
  if(i===3){p[C.L]+=Math.sin(time*1.3)*.05;p[C.L+1]+=Math.cos(time*1.3)*.05;p[C.R+1]+=Math.sin(time*1.3)*.04;}
@@ -261,5 +290,5 @@ function dress(f,s,time,dt,x){const P=f.root.position,h=Math.max(dt,.004),ca=Mat
  if(f.flaps&&f.bones)f.flaps.forEach((b,i)=>{v1.set(0,-1,0).applyQuaternion(f.legs[i].quaternion);const a=Math.atan2(-v1.z,-v1.y);b.rotation.x=clamp(a*.62,-.9,1.1)+breeze+flutter*.6;b.rotation.z=(i?1:-1)*(.03+Math.min(.22,Math.abs(a)*.12+Math.abs(fwd)*.006));});
  f.sash.rotation.x=Math.max(Math.min(front,1.7)*.62,s.cl*.4)+breeze+flutter;f.sash.rotation.z=s.hz*.25;if(f.levels&&A.enliven)A.enliven(f,s,time,dt,x);
  const M=f.marker;M.material.color.setHex(f.enemy?(f.attack?0xffe2a1:0xf7a760):0x71e2df);M.material.opacity=f.attack?.7:.32;f.shadow.material.opacity=f.ground?.25:.08;}
-A.motionClips={STANCES,HEAVY,CAST,N,C};
+A.motionClips={STANCES,SHOW,HEAVY,CAST,N,C};
 })(window);

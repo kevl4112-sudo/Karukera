@@ -23,7 +23,7 @@ The brief was written for an earlier build. This is what the code and the runnin
 ## Plan
 
 1. **Viewer** (`dist/viewer.js`): done.
-2. **New modelling tools** (`tools/forge3d/`): `mesh.py` for structured surfaces with clean loops, real thickness and rectangular unwraps; `visage.py` for the head, eyes, mouth, expressions; `hands.py` for five fingers; `hero_toussaint.py` for his outfit.
+2. **New modelling tools** (`tools/forge3d/`): `mesh.py` for structured surfaces with clean loops, real thickness and rectangular unwraps; `visage.py` for the head, eyes, mouth, expressions; `hands.py` for five fingers; a recipe of his own for Toussaint (since 1.2.0 in `founders.py`).
 3. **Loader and material** (`dist/art/sculpted.js`): model format 3 with a mask atlas, face morph targets, finger and cloth bones, three detail levels, ramps by material, coloured shadows and tinted ink. Formats 1 and 2 keep working as a fallback.
 4. **Ink** (`dist/systems/anime-post.js`): the depth lines read a strength that the fighter writes, so a face never gets two lines.
 5. **Movement** (`dist/art/motion.js`): expressions, blinking, gaze, finger poses, coat tails with leg collision. Clip timings, hit frames, reach and `collisionHeight` do not change.

@@ -18,13 +18,27 @@ function mood(f){
  if(f.block)return 'effort';if(f.calm)return 'neutral';if(f.hp<(f.maxHp||100)*.25)return 'tired';return f.dash>0||f.chase>0||f.moveSpeed>9?'focused':'neutral';}
 // ---- hands: [thumb across, thumb bend, thumb tip, index root, index mid, fingers root, fingers mid]
 const HAND={open:[-.30,-.12,.02,-.06,.05,-.02,.08],relax:[.10,.12,.22,.22,.34,.42,.56],fist:[1.02,.50,.85,1.42,1.62,1.46,1.70],grip:[1.05,.30,.55,1.12,1.18,1.22,1.25],point:[.95,.52,.80,.02,.04,1.46,1.72],
- seal:[.62,.35,.55,.00,.03,1.46,1.72],wings:[.55,-.10,.0,-.10,.02,.06,.10]};
+ seal:[.62,.35,.55,.00,.03,1.46,1.72],wings:[.55,-.10,.0,-.10,.02,.06,.10],sign:[.66,.62,.80,-.02,.03,1.50,1.75],flat:[.02,-.02,.05,.02,.06,.04,.08],cup:[-.20,-.05,.10,.10,.24,.20,.34],clasp:[.75,.30,.45,.55,1.10,.70,1.25]};
 function handOf(f,i,curl){
  const c=f.castPose,u=f.ultimatePose;
  if(u&&u.age<.80)return u.age<.42?HAND.seal:HAND.wings;
  if(c&&c.age<.155)return c.age<.085?HAND.seal:HAND.wings;
  if(f.grips&&f.grips[i])return HAND.grip;
  if(c&&c.pose===0&&i===1&&c.age>.16&&c.age<.5)return HAND.open;return null;}
+// how the hands are held on the character sheets: where the fingers point, where the palm looks (fighter's own space), and what the fingers do.
+// {t} is a grip: the thumb looks along the object, the rest follows from the forearm
+const pray=o=>({R:{f:[-.30,.95,-.10],n:[-.95,-.30,.10],h:'open'},L:{f:[.30,.95,-.10],n:[.95,-.30,.10],h:'open'}}),signL={f:[.08,1,-.10],n:[1,-.08,.25],h:'sign'},signR={f:[-.08,1,-.10],n:[-1,-.08,.25],h:'sign'},pole={t:[0,1,.02]};
+const box={R:{f:[-.25,.72,-.62],n:[-.80,-.38,.20],h:'fist'},L:{f:[.25,.72,-.62],n:[.80,-.38,.20],h:'fist'}};
+const HELD={kairo:box,toussaint:{R:{f:[-.62,.42,-.66],n:[-.30,-.20,.93],h:'fist'},L:{f:[.55,.10,-.83],n:[.80,-.10,.55],h:'fist'}},leo:{R:signR,L:{f:[.30,-.40,-.86],n:[.85,-.20,.45],h:'fist'}},anselm:{R:signR,L:{f:[.80,.05,-.60],n:[0,1,.1],h:'flat'}},yana:{R:{f:[.20,.10,-.97],n:[0,1,.12],h:'cup'},L:{f:[.20,.95,-.25],n:[.12,-.28,-.95],h:'flat'}},jabari:{R:{f:[-.70,.35,-.62],n:[-.25,-.15,.95],h:'fist'},L:{f:[.86,-.10,-.50],n:[.10,.05,1],h:'fist'}},anya:{R:{f:[-.88,.30,-.36],n:[.10,-.62,.78],h:'fist'},L:{f:[-.92,-.02,-.38],n:[.06,-.75,.65],h:'fist'}},amara:pray(),aaliyah:pray(),kalina:pray(),nyla:{R:pole,L:signL},imani:{R:pole,L:signL},lucien:{L:pole,R:signR},taneisha:{R:{t:[-.09,1,0]},L:{t:[.09,1,0]}},darius:{R:{t:[.06,.97,.20]}},
+ malik:{R:{f:[-.95,.05,-.30],n:[.25,0,1],h:'grip'},L:{t:[-.08,.99,-.06]}},solene:{R:{f:[-.90,.05,-.35],n:[0,-.3,1],h:'relax'},L:{f:[.95,.16,-.30],n:[.16,-1,0],h:'flat'}},
+ rafael:{R:{t:[-.80,-.42,-.42]},L:{f:[.14,.95,-.22],n:[0,-.2,-1],h:'open'}},zaria:{R:{t:[.22,.95,-.12]},L:{t:[.95,.10,-.22]}},diego:{R:{t:[.80,-.52,-.30]},L:{t:[-.62,-.66,-.42]}},
+ kwame:{R:{f:[-.62,.72,-.22],n:[-.45,-.10,.88],h:'clasp'},L:{f:[.62,.72,-.22],n:[.45,-.10,.88],h:'clasp'}},celeste:{R:{f:[.34,.10,-.94],n:[0,1,.10],h:'cup'},L:{f:[.70,.05,-.70],n:[.10,-1,0],h:'flat'}},baptiste:{R:{f:[.06,.90,-.40],n:[-.05,-.42,-.90],h:'open'},L:{f:[.45,-.30,-.84],n:[.80,-.20,.50],h:'fist'}}};
+const v4=new T.Vector3(),v5=new T.Vector3(),v6=new T.Vector3(),HM=new T.Matrix4(),hq=new T.Quaternion(),hq2=new T.Quaternion(),aq=new T.Quaternion(),YAX=new T.Vector3(0,1,0);
+function holdHand(f,i,e,w,phi){ // the forearm shares the turn, so the wrist never wrings
+ const B=f.bones,el=f.elbows[i],h=f.hands[i],side=i?1:-1,x0=el.rotation.x;aq.copy(B.rig.quaternion).multiply(B.hips.quaternion).multiply(B.spine.quaternion).multiply(B.chest.quaternion).multiply(f.clavs[i].quaternion).multiply(f.arms[i].quaternion);qx.setFromAxisAngle(XAX,x0);aq.multiply(qx);
+ if(e.t){v5.set(...e.t).normalize();v4.set(0,-1,0).applyQuaternion(aq);v4.addScaledVector(v5,-v4.dot(v5));if(v4.lengthSq()<.02)return phi;v4.normalize();if(side>0)v6.crossVectors(v5,v4);else v6.crossVectors(v4,v5);}else{v4.set(...e.f).normalize();v6.set(...e.n);v6.addScaledVector(v4,-v6.dot(v4)).normalize();}
+ v6.multiplyScalar(-side);v4.negate();v5.crossVectors(v6,v4);hq.setFromRotationMatrix(HM.makeBasis(v6,v4,v5));hq.premultiply(aq.invert());
+ let th=2*Math.atan2(hq.y,hq.w);if(th>PI)th-=2*PI;if(th<-PI)th+=2*PI;const ph=lerp(phi,th,w);el.rotation.set(x0,ph*.35,0);f.fine.tw[i].rotation.set(0,ph*.35,0);hq.premultiply(hq2.setFromAxisAngle(YAX,-ph*.35));h.quaternion.slerp(hq,w);return ph;}
 const mixed=new Float32Array(7);
 function pose(curl){const k=clamp(curl/1.35,0,1),a=k<.42?HAND.open:HAND.relax,b=k<.42?HAND.relax:HAND.fist,t=k<.42?k/.42:sm((k-.42)/.5);for(let j=0;j<7;j++)mixed[j]=lerp(a[j],b[j],t);return mixed;}
 // ---- hanging things: one weighted point each, held at a fixed length, kept out of the thighs and the ground
@@ -43,9 +57,10 @@ function clear(y,z,w){for(let i=0;i<2;i++)for(let s=-1;s<2;s++){if(away(s*w,y,z,
 A.enliven=function(f,s,time,dt,x){
  const L=s.life||(s.life={w:new Float32Array(9),hand:[new Float32Array(7),new Float32Array(7)],next:1+Math.random()*3,shut:0,gx:0,gy:0,dart:0,dx:0,dy:0,hy:0,hp:0,glow:0,flap:[new T.Quaternion(),new T.Quaternion()],pend:null}),B=f.bones,step=Math.min(dt,.05),near=f.detail<2;
  // forearm and wrist turn along their whole length; the palm looks where the clip asks
- for(let i=0;i<2;i++){const o=i?C.R:C.L,side=i?1:-1,phi=side*(PI/2-x[o+4]),el=f.elbows[i],h=f.hands[i],F=f.fine;
-  el.rotation.set(el.rotation.x,phi*.35,0);F.tw[i].rotation.set(0,phi*.35,0);h.rotation.set(0,phi*.65,side*x[o+6]*.9);
-  if(near){const want=handOf(f,i,x[o+3])||pose(x[o+3]),H=L.hand[i],k=1-Math.exp(-step*30);for(let j=0;j<7;j++)H[j]+=(want[j]-H[j])*(j>4?k*.8:k);
+ const still=!f.attack&&!f.castPose&&!f.ultimatePose&&!f.block&&f.ground!==false&&!(f.moveSpeed>.6)&&!(f.hurt>0)&&!(f.kbTime>0)&&!(f.dash>0)&&!f.wallRun&&!f.victory&&!f.flip&&f.hp>0,sheet=f.hero&&HELD[f.hero.id];L.still=(L.still===undefined?1:L.still)+((still?1:0)-(L.still===undefined?1:L.still))*(1-Math.exp(-step*(still?9:26)));
+ for(let i=0;i<2;i++){const o=i?C.R:C.L,side=i?1:-1,phi=side*(PI/2-x[o+4]),el=f.elbows[i],h=f.hands[i],F=f.fine,hold=sheet&&sheet[i?'R':'L'];
+  el.rotation.set(el.rotation.x,phi*.35,0);F.tw[i].rotation.set(0,phi*.35,0);h.rotation.set(0,phi*.65,side*x[o+6]*.9);if(hold&&L.still>.01)holdHand(f,i,hold,L.still,phi);
+  if(near){const want=hold&&hold.h&&L.still>.4?HAND[hold.h]:handOf(f,i,x[o+3])||pose(x[o+3]),H=L.hand[i],k=1-Math.exp(-step*30);for(let j=0;j<7;j++)H[j]+=(want[j]-H[j])*(j>4?k*.8:k);
    const idle=f.attack||f.castPose?0:.035;F.tha[i].rotation.set(0,side*H[0],-side*H[1]);F.thb[i].rotation.set(0,0,-side*H[2]);F.ixa[i].rotation.set(0,0,-side*(H[3]+Math.sin(time*1.3+i)*idle));F.ixb[i].rotation.set(0,0,-side*H[4]);f.fingers[i].rotation.set(0,0,-side*(H[5]+Math.sin(time*1.1+i*2)*idle));F.fgb[i].rotation.set(0,0,-side*H[6]);}}
  // breath lifts the shoulders
  const tired=f.hp<(f.maxHp||100)*.3?1.8:1,br=Math.sin(time*1.9*tired)*.018*tired*(f.hp>0?1:0);f.clavs[0].rotation.z-=br;f.clavs[1].rotation.z+=br;

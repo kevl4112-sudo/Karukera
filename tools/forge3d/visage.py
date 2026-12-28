@@ -10,35 +10,32 @@ class Path:
 R0=.10;YA,YB=-.070,.060
 def smin(a,b,k): h=np.maximum(k-np.abs(a-b),0)/k;return np.minimum(a,b)-h*h*k*.25
 def smax(a,b,k): return -smin(-a,-b,k)
-DEF=dict(ex=.0425,ey=.0065,ew=.0215,eh=(.0088,.0072),tilt=.0045,inner=-.0040,peak=.40,iris=.0092,lash=.0032,wing=.0050,   # eyes
- brow=(.0150,.0125,.0440,.0335,.0690,.0265),browh=.0084,nose=(.0105,.0125),bridge=.0088,mouth=(-.0700,.0235),frown=.0022,lips=(.0016,.0024),jaw=.080,chin=.024,cheek=1.,slim=.93,fem=False)
-EY0=DEF['ey'];HW=.0350 # the height the recipes were measured at; half the width of the eyeball's sheet
+HW=.0350 # half the width of the eyeball's sheet
+# The drawn face of the family, read off the character sheets in head units: hairline .097, eyes at .47 of the face, chin -.119
+WOMAN=dict(ex=.0495,ey=-.0050,ew=.0258,eh=(.0196,.0156),tilt=.0098,inner=-.0128,iris=.0154,lash=.0098,wing=.0074,brow=(.0180,.0215,.0590,.0435,.0780,.0380),browh=.0118,nose=(.0082,.0086),mouth=(-.0745,.0182),frown=.0012,lips=(.0012,.0018))
+MAN=dict(ex=.0482,ey=-.0050,ew=.0246,eh=(.0144,.0106),tilt=.0062,inner=-.0098,iris=.0138,lash=.0076,wing=.0052,brow=(.0152,.0158,.0590,.0385,.0785,.0345),browh=.0160,nose=(.0104,.0108),mouth=(-.0735,.0205),frown=.0026,lips=(.0008,.0014))
+DEF=dict(slim=.97,jaw=1.,look=.0012,heavy=0.,fem=False)
+EY0=-.0050
+W_F=([-.1186,-.1150,-.1050,-.0900,-.0700,-.0500,-.0300,0,.0300,.0600],[.0070,.0195,.0360,.0535,.0700,.0805,.0868,.0905,.0910,.0885]);W_M=([-.1200,-.1160,-.1060,-.0900,-.0700,-.0500,-.0300,0,.0300,.0600],[.0110,.0290,.0490,.0665,.0785,.0850,.0890,.0920,.0922,.0895])
+Z_F=([-.1186,-.1150,-.1050,-.0900,-.0700,-.0500,-.0300,-.0100,.0150,.0400,.0700],[-.0770,-.0865,-.0945,-.0980,-.1000,-.1003,-.0998,-.0985,-.0985,-.0970,-.0920]);Z_M=([-.1200,-.1160,-.1060,-.0900,-.0700,-.0500,-.0300,-.0100,.0150,.0400,.0700],[-.0800,-.0915,-.0985,-.1010,-.1018,-.1010,-.1000,-.0985,-.0995,-.0975,-.0920])
+MID=([-.1200,-.1050,-.0900,-.0700,-.0500,-.0300,0,.0700],[-.0550,-.0460,-.0340,-.0180,-.0060,.0020,.0100,.0180])
 def style(o):
-    """the drawn proportions of the cast: long, narrow, slanted eyes with a point at both corners, a short small nose, the mouth close under it. The recipes keep describing character, this keeps the family look"""
-    o=dict(DEF,**o)
     if o.get('styled'): return o
-    f=o['fem'];k=o['heavy']=0. if f else float(np.clip((o['jaw']-.0745)/.0115,0,1));m=lambda a,b:a+(b-a)*k;d=-.0118 if f else m(-.0106,-.0080);up,lo=o['eh'];b=o['brow'];r=.0058 if f else m(.0040,.0020);v=.0012 if f else m(.0020,.0012)
-    ew=o['ew']*(1.20 if f else m(1.17,1.10));sock=(max(.0438,ew+.0172),ew,up*(1.60 if f else m(1.50,1.22))+.0006) # the hollow of the skull stays as wide as it was: the light traced on it stays good
-    ew=o['ew']*(1.19 if f else m(1.25,1.22));up,lo=up*(1.00 if f else m(1.00,.98)),lo*(.86 if f else m(.80,.76));slant=.0062 if f else m(.0056,.0040)
-    o.update(styled=True,ey=EY0+d,ew=ew,ex=max(.0422,ew+.0156),eh=(up,lo),sock=sock,tilt=o['tilt']+slant,inner=o['inner']-.0016,look=.0030 if f else m(.0028,.0022),iris=o['iris']*(1.42 if f else m(1.30,1.16)),lash=o['lash']*(1.55 if f else m(1.62,1.45)),wing=o['wing']*(1.55 if f else m(1.25,.90)),
-     brow=(b[0],b[1]+d+r-v,b[2]+.002,b[3]+d+r+.0016,b[4]+.0035,b[5]+d+r+v),browh=o['browh']*(.92 if f else .94),nose=(o['nose'][0]*(.62 if f else m(.70,.90)),o['nose'][1]*(.66 if f else m(.74,.92))),bridge=o['bridge']*(.66 if f else m(.74,.90)),
-     lips=(o['lips'][0]*(.45 if f else .30),o['lips'][1]*(.45 if f else .30)),mouth=(o['mouth'][0]+.0014,o['mouth'][1]*(.88 if f else m(.94,1.))))
-    return o
+    r=dict(DEF,**(WOMAN if o.get('fem') else MAN));r.update(o,styled=True);return r
+class Skull:
+    """the head as a drawing gives it: its outline from the front and from the side, read off a table, joined to a round skull"""
+    def __init__(s,o):
+        f=o['fem'];H=Prims();e=H.ell;e((0,.035,.018),(.094,.103,.112),k=0);s.S=H;N=Prims();r=o['nose'];y=np.linspace(-.13,.08,212);s.y0,s.dy=y[0],y[1]-y[0];ip=lambda T:np.interp(y,np.linspace(-.13,.08,600),nd.gaussian_filter1d(PchipInterpolator(np.r_[-.140,T[0],.090],np.r_[T[1][0]*.5 if T[1][0]>0 else T[1][0],T[1],T[1][-1]])(np.linspace(-.13,.08,600)),6))
+        w=ip(W_F if f else W_M);s.w=np.maximum(w*(1+(o['jaw']-1)*ss(-.02,-.07,y)),.004);s.z=ip(Z_F if f else Z_M);s.m=ip(MID);s.n=2.45 if f else 2.65;s.lo=-.1190 if f else -.1205;u=norm(V(0,-.0900,.0585 if f else .0540));s.u=u;s.p=V(0,s.lo+.004,-.066 if f else -.070)
+        m=(lambda a,b:a if f else b);N.cone((0,.010,-.0955),(0,-.034,m(-.1030,-.1040)),m(.0060,.0085),m(.0070,.0095),k=0);N.ell((0,-.0425,m(-.1055,-.1065)),(r[0],m(.0068,.0080),m(.0098,.0110)),k=.010)
+        for x in (-1,1): N.ell((x*r[1],-.0450,-.1010),(m(.0056,.0068),m(.0050,.0062),.0085),k=.008)
+        s.N=N;L=Prims();L.ell((0,-.0755,-.0955),(.0250,.0150,.0105),k=0);L.ell((0,-.1080,-.0880),(m(.0130,.0190),.0105,.0110),k=.016);s.L=L
+    def __call__(s,P):
+        P=np.asarray(P,float);x,y,z=P[:,0],P[:,1],P[:,2];i=np.clip((y-s.y0)/s.dy,0,len(s.w)-1.001);j=i.astype(int);k=i-j;g=lambda T:T[j]*(1-k)+T[j+1]*k;w,f,m=g(s.w),g(s.z),g(s.m);fr=z<m;D=np.where(fr,m-f,.105-m);a=np.abs(x)/w;b=np.abs(z-m)/D;r=(a**s.n+b**s.n)**(1/s.n);d=(r-1)*np.minimum(w,D)*.9
+        d=smax(d,(P-s.p)@s.u,.018);d=smax(d,y-.078,.02);d=smin(d,s.S(P),.030);d=smin(d,s.L(P),.018);return smin(d,s.N(P),.016)
 class Visage:
     def __init__(s,**o):
-        s.o=style(o);o=s.o;f=o['fem'];H=Prims();e=H.ell;k_=o['heavy'];m=lambda a,b:a+(b-a)*k_;dy=o['ey']-EY0;ch=o['chin']*(.56 if f else m(.60,.95))
-        e((0,.035,.018),(.094,.103,.112),k=0);e((0,-.011 if f else -.018,-.034),(o['jaw']*(.87 if f else m(.90,.99)),.068 if f else m(.072,.092),.080),k=.026)
-        cy,cr=(-.1025,.0122) if f else (m(-.1040,-.106),m(.0138,.0225));H.cone((-ch,cy,-.0755 if f else m(-.0735,-.070)),(ch,cy,-.0755 if f else m(-.0735,-.070)),cr,cr,k=.028 if f else m(.030,.050))
-        for x in (-1,1):
-            H.cone((x*(.064 if f else m(.0685,.0745)),-.024,.0),(x*(ch+(.001 if f else m(.003,.011))),-.090 if f else m(-.094,-.096),-.056),.015 if f else m(.016,.021),.0100 if f else m(.0118,.018),k=.028 if f else m(.029,.040));e((x*(.049 if f else .052),-.022+dy*.6,-.078),((.028,.026*o['cheek'],.023) if f else (.030,.024*o['cheek'],.024)),k=.034)
-            H.cone((x*(.045 if f else m(.0475,.050)),-.036,-.064),(x*(.0150 if f else m(.0185,.030)),-.080,-.074),.0245 if f else m(.0205,.0235),.0130 if f else m(.0125,.019),k=.024) # the cheek runs down to the chin in one line
-            H.cone((x*.018,.026+dy*.7,-.1010),(x*.058,.030+dy*.7,-.0830),.0105*(1 if not f else .9),.0085,k=.022) # brow ridge
-        H.cone((0,.018+dy,m(-.1062,-.1080)),(0,-.0345,m(-.1212,-.1235)),o['bridge'],o['bridge']*1.14,k=.014);e((0,-.0395,m(-.1230,-.1245)),(o['nose'][0],m(.0072,.0082),m(.0096,.0105)),k=.010)
-        for x in (-1,1): e((x*o['nose'][1],-.0425,-.1120),(m(.0060,.0072),m(.0056,.0066),.0095),k=.009)
-        e((0,-.066,-.1005),(.027,.017,.0115),k=.020);e((0,cy-.002,-.0905),(.014,.0115,.0115) if f else (.019,.014,.0125),k=.018)
-        S=Prims()
-        for x in (-1,1): S.ell((x*o['sock'][0],o['ey']+.0022,-.1190),(o['sock'][1]+.0072,o['sock'][2]+.0078,.0232),k=0)
-        s.H=H;s.sock=S;s.base=lambda P:smax(H(P),-S(P),.012);s.contours();s.solve()
+        s.o=style(o);s.H=Skull(s.o);s.base=s.H;s.contours();s.solve()
     # ---- from the unrolled plane (X around the head, Y up) to the surface
     def ray(s,q):
         X,Y=q[...,0],q[...,1];t=X/R0;y0=np.clip(Y,YA,YB);el=(Y-y0)/R0;c=np.cos(el);return np.stack([0*X,y0,0*X],-1),np.stack([np.sin(t)*c,np.sin(el),-np.cos(t)*c],-1)
@@ -50,11 +47,11 @@ class Visage:
         for _ in range(14): p=s.surf0(q);q=q+(xy-p[...,:2])*[1.05,1.]
         return q
     def contours(s):
-        o=s.o;n=17;t=np.linspace(0,1,n);w=o['ew'];x=o['ex']-w+2*w*t;base=o['inner']+(o['tilt']-o['inner'])*t;pk=o['peak'];X_=lambda P:PchipInterpolator(*np.array(P).T)(t)
-        # drawn with a ruler and only then softened: the lid climbs fast, runs almost straight and drops into the outer corner; below, one long line hangs from that corner
-        k=pk-.40;up=base+(o['eh'][0]+.001)*X_([(0,0),(.09,.36),(.24+k,.80),(.42+k,1.),(.66+k*.5,.90),(.86,.56),(1,0)]);lo=base-(o['eh'][1]-.001)*X_([(0,0),(.10,.20),(.30,.62),(.52,.94),(.70,1.),(.87,.66),(1,0)]);y=o['ey']
+        o=s.o;n=17;t=np.linspace(0,1,n);w=o['ew'];x=o['ex']-w+2*w*t;base=o['inner']+(o['tilt']-o['inner'])*t;X_=lambda P:PchipInterpolator(*np.array(P).T)(t)
+        # the inner corner sits low; the upper lid climbs from it along the line of the brow, is highest outside, and turns down hard into the outer corner; the lower lid runs flat, then rises
+        up=base+o['eh'][0]*X_([(0,0),(.06,.42),(.16,.72),(.34,.93),(.56,1.),(.76,.93),(.90,.66),(1,0)]);lo=base-o['eh'][1]*X_([(0,0),(.07,.24),(.22,.62),(.42,.94),(.60,1.),(.78,.82),(.91,.48),(1,0)]);y=o['ey']
         s.upl=np.stack([x,up+y],1);s.lol=np.stack([x,lo+y],1);s.eye=np.vstack([s.upl,s.lol[-2:0:-1]]);s.ne=n
-        my,mw=o['mouth'];m=17;u=np.linspace(-1,1,m);s.ml=lambda a:my-o['frown']*(np.abs(a)/mw)**1.6+.0010*np.exp(-(a/.006)**2)*-1;s.gap=lambda a:.0034*np.clip(1-(a/mw)**2,0,1)**.6
+        my,mw=o['mouth'];m=17;u=np.linspace(-1,1,m);s.ml=lambda a:my-o['frown']*(np.abs(a)/mw)**1.6+.0008*np.exp(-(a/.006)**2)*-1;s.gap=lambda a:.0034*np.clip(1-(a/mw)**2,0,1)**.6
         s.mu=np.stack([u*mw,s.ml(u*mw)+s.gap(u*mw)],1);s.md=np.stack([u*mw,s.ml(u*mw)-s.gap(u*mw)],1);s.mouth=np.vstack([s.mu,s.md[-2:0:-1]]);s.nm=m
     @staticmethod
     def rings(C,ds,squash=1.):
@@ -154,25 +151,26 @@ class Visage:
         def tri(p,F_): F=np.array(F_);a=p[F];return [tuple(x) for x in F[np.linalg.norm(np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]),axis=1)>2e-9]]
         def spot(sg,k,dx,dy,m,lift): q=s.Eu[0][k]+[dx,dy];return s.pose(np.array([[sg*q[0],q[1]]]),np.zeros((1,3),int),m,lift)[0]
         for sg in (1,-1):
-            th_=o['lash']*(.30+.70*ss(0,.50,t))*(1+.40*ss(.45,.90,t))
+            th_=o['lash']*(.34+.66*ss(0,.55,t))*(1+.30*ss(.45,.85,t))
             rim=np.array([(1,0,i) for i in range(s.ne)]);bare=np.zeros((s.ne,3),int);B0=s.pose(s.Eu[0][:s.ne]*[sg,1],rim,None,.0006);on=lambda dx,dy,l:s.pose((s.Eu[0][:s.ne]+np.stack([dx+0*t,dy+0*t],1))*[sg,1],bare,None,l);T0=on(wg*.30*ss(.78,1,t)**2,th_,.0012);M0=on(0*t,th_*.5,.0026);T0[:,2]=np.minimum(T0[:,2],B0[:,2]-.0010);M0[:,2]=np.minimum(M0[:,2],B0[:,2]-.0020)
             def L(m,sg=sg):
                 base=s.pose(s.Eu[0][:s.ne]*[sg,1],np.array([(1,0,i) for i in range(s.ne)]),m,.0006);go=base-B0;e=base+V(0,-.0007,-.0004);tip=T0+go;midp=M0+go
-                a=spot(sg,0,-.0030,-.0019,None,.0008);z=spot(sg,s.ne-1,wg*1.40,wg*.80,None,.0016);R=[np.vstack([a[None],q,z[None]]) for q in (e,midp,tip)]
+                a=spot(sg,0,-.0022,-.0012,None,.0008);z=spot(sg,s.ne-1,wg*1.55,wg*.42,None,.0016);R=[np.vstack([a[None],q,z[None]]) for q in (e,midp,tip)]
                 return np.vstack(R)
             p=L(None);m_=s.ne+2;F_=[(r*m_+i,r*m_+i+1,r*m_+m_+i) for r in range(2) for i in range(m_-1)]+[(r*m_+i+1,r*m_+m_+i+1,r*m_+m_+i) for r in range(2) for i in range(m_-1)];F_=tri(p,F_);N_=np.repeat(V(0,0,-1)[None],len(p),0);s._fix(p,F_,N_);add(p,np.full((len(p),2),.5),N_,F_,L,ink)
             def Lo(m,sg=sg):
                 k=np.arange(3 if not fem else 5,s.ne);i=(len(s.eye)-k)%len(s.eye);i[k==s.ne-1]=s.ne-1;base=s.pose(s.Eu[0][i]*[sg,1],np.array([(1,0,j) for j in i]),m,.0005);u=np.linspace(0,1,len(i));w=((.0004+.0016*u**1.6) if fem else (.0006+.0021*u**1.4))[:,None];z=spot(sg,s.ne-1,wg*.70,wg*.10,None,.0010)[None];return np.vstack([base+V(0,.0003,0),z,base+w*V(0,-1,0)+V(0,0,-.0003),z])
             p=Lo(None);m_=len(p)//2;F_=tri(p,[(i,i+1,m_+i) for i in range(m_-1)]+[(i+1,m_+i+1,m_+i) for i in range(m_-1)]);N_=np.repeat(V(0,0,-1)[None],2*m_,0);s._fix(p,F_,N_);add(p,np.full((2*m_,2),.5),N_,F_,Lo,ink)
         # the line of the mouth is a pen stroke of its own; when the mouth opens it runs around it
+        sepia=K.chart(*s._swatch(.02),lambda q:dict(rgb=fill(len(q['P']),C(K.skin)*V(.30,.17,.16)),ink=0.),'hair',1.,name='lipline',ink=0.)
         nm=s.nm
         for up in (1,0):
             i=np.arange(nm) if up else np.r_[0,np.arange(len(s.mouth)-1,nm-1,-1),nm-1];Q=s.Mu[0][i];tg=np.array([(2,0,j) for j in i]);u=np.linspace(-1,1,nm);w=(.00078+.00042*np.exp(-(u/.34)**2)+.00050*np.exp(-((np.abs(u)-.93)/.10)**2)) if up else np.full(nm,.00062)*np.clip(1.25-np.abs(u),.2,1)
             def Ml(m,Q=Q,tg=tg,w=w): b=s.pose(Q,tg,m,.0011);return np.vstack([b+w[:,None]*V(0,1,0),b-w[:,None]*V(0,1,0)])
-            p=Ml(None);F_=[(j,j+1,nm+j) for j in range(nm-1)]+[(j+1,nm+j+1,nm+j) for j in range(nm-1)];N_=np.repeat(V(0,0,-1)[None],2*nm,0);s._fix(p,F_,N_);add(p,np.full((2*nm,2),.5),N_,F_,Ml,ink)
+            p=Ml(None);F_=[(j,j+1,nm+j) for j in range(nm-1)]+[(j+1,nm+j+1,nm+j) for j in range(nm-1)];N_=np.repeat(V(0,0,-1)[None],2*nm,0);s._fix(p,F_,N_);add(p,np.full((2*nm,2),.5),N_,F_,Ml,sepia)
         # brows: thick, tapered, a little proud of the skin
         if o['browh']>0:
-            b=o['brow'];cv=curve([(b[0],b[1],0),((b[0]+b[2])/2,(b[1]+b[3])/2+.0010,0),(b[2],b[3],0),(b[4],b[5],0)],11)[:,:2];hh=o['browh']*np.interp(np.linspace(0,1,12),[0,.10,.45,.75,1],[.50,1.,.94,.52,.02]);d=np.gradient(cv,axis=0);nn=norm(np.stack([-d[:,1],d[:,0]],1));rows=np.array([-.5,-.42,.0,.42,.5]);lift=np.array([-.0008,.0020,.0032,.0022,-.0008])
+            b=np.array(o['brow'])+np.array([0,o['ey']]*3);cv=curve([(b[0],b[1],0),((b[0]+b[2])/2,(b[1]+b[3])/2+.0012,0),(b[2],b[3],0),(b[4],b[5],0)],11)[:,:2];hh=o['browh']*np.interp(np.linspace(0,1,12),[0,.06,.40,.72,.90,1],[.70,1.,.95,.74,.36,.03]);d=np.gradient(cv,axis=0);nn=norm(np.stack([-d[:,1],d[:,0]],1));rows=np.array([-.5,-.42,.0,.42,.5]);lift=np.array([-.0008,.0020,.0032,.0022,-.0008])
             def bp(q):
                 P=q['P'];u,v=q['u'],q['v'];k=fill(len(P),hair);return dict(rgb=k,ink=0.)
             bc=K.chart(np.stack(list(np.meshgrid(np.linspace(0,.060*h,12),np.linspace(0,.010*h,5)))+[np.zeros((5,12))],-1),np.zeros((5,12,3))+V(0,0,-1),bp,'hair',1.6,name='brow',ink=0.)
@@ -223,57 +221,57 @@ def poly_sd(x,y,pts,n=0):
     ins=Path(p).contains_points(np.stack([x,y],1));d=np.full(len(x),9.)
     for a,b in zip(p,np.roll(p,-1,0)): v=b-a;t=np.clip(((x-a[0])*v[0]+(y-a[1])*v[1])/(v@v+1e-12),0,1);d=np.minimum(d,np.hypot(x-a[0]-v[0]*t,y-a[1]-v[1]*t))
     return np.where(ins,-d,d)
-def face_paint(o,hair,beard=(),scars=(),lip=None,blush=(.62,.27,.22),stubble=0.,wrinkle=1.,marks=None,line=.30):
-    """o: the Visage options. An animation cel: one flat skin tone, a few clean lines, one shape of shadow under nose and lip. The light is added by the game."""
-    o=style(o);dy=o['ey']-EY0;big=o['heavy'];fem=o['fem']
+def face_paint(o,hair,beard=(),scars=(),lip=None,shade=1.,wrinkle=0.,marks=None,**_):
+    """o: the Visage options. Painted like the sheets: warm skin with soft airbrushed shade under the hairline, round the eyes and along the jaw, light on the
+    nose; the pen only draws eyes, brows and the mouth."""
+    o=style(o);fem=o['fem']
     def f(vis,q):
-        h=vis.K0.fig.hs;c=vis.K0.fig.hc;L=(q['P']-c)/(h*V(o['slim'],1,1));XY=np.stack([-.205+.41*q['u'],-.168+.31*q['v']],1);my_,mw_=o['mouth'];nm=np.where((np.abs(XY[:,0])<mw_*1.7)&(np.abs(XY[:,1]-my_)<.020))[0]
+        h=vis.K0.fig.hs;c=vis.K0.fig.hc;L=(q['P']-c)/(h*V(o['slim'],1,1));XY=np.stack([-.205+.41*q['u'],-.168+.31*q['v']],1);my,mw=o['mouth'];nm=np.where((np.abs(XY[:,0])<mw*1.7)&(np.abs(XY[:,1]-my)<.020))[0]
         if len(nm): L=L.copy();g=np.stack([(XY[nm,1]-vis.mg[1])/.040*239,(XY[nm,0]-vis.mg[0])/(-2*vis.mg[0])*399]);L[nm]=np.stack([nd.map_coordinates(vis.mg[2][...,k],g,order=1,mode='nearest') for k in range(3)],1)
-        x,y,z=L.T;ax=np.abs(x);sk=C(vis.K0.skin);n=len(x);col=fill(n,sk);px=dict(px=q['px']*h);fr=z<.02;my,mw=o['mouth'];A=lambda d,k=1.:aaw(d,px,k)*fr
-        S=sk*V(.70,.52,.55);D=sk*V(.26,.16,.19)                                     # the shadow of the cel, the colour of its lines
-        ln=lambda col,d,a,k=0.:mix(col,D+(sk-D)*k,A(d)*a)
-        if stubble: s_=ss(.004,-.004,poly_sd(ax,y,[(-.01,-.076),(.030,-.074),(.052,-.052),(.090,-.030),(.090,-.14),(-.01,-.14)],24))*stubble*fr*.8;col=mix(col,sk*.55+C(hair)*.25+V(.0,.02,.05),s_)
-        up=[(a,b) for a,b in zip(vis.upl[:,0],vis.upl[:,1])];lo=[(a,b) for a,b in zip(vis.lol[:,0],vis.lol[:,1])]
-        cr=o['lash']*1.40+.0020
-        for sg in (1,-1):
-            X=x*sg
-            # the fold above the lid: one thin line that runs out towards the temple
-            col=ln(col,stroke(X,y,[(up[4][0],up[4][1]+cr),(up[8][0],up[8][1]+cr+.0004),(up[-3][0],up[-3][1]+cr+.0006),(up[-1][0]+.0060,up[-1][1]+cr+.0010)],.00085,.0002),.85,.10)
-            col=mix(col,S,A(poly_sd(X,y,up+[(a,b+.0030) for a,b in up[::-1]][1:-1]))*.55)
-            if wrinkle>.7: col=ln(col,stroke(X,y,[(lo[2][0],lo[2][1]-.0052),(lo[6][0],lo[6][1]-.0066),(lo[9][0],lo[9][1]-.0066)],.0007,.0001),.70*wrinkle,.25)
-            if big>.05: # a hard face: the brow throws a shadow beside the nose, the cheek falls in
-                col=mix(col,S,A(poly_sd(X,y-dy,[(.0070,.014),(.0125,.0200),(.0215,.0205),(.0160,.0080),(.0105,-.006)],24))*min(1.,.45+.55*big))
-                col=mix(col,S,A(poly_sd(X,y,[(.0520,-.0360),(.0720,-.0230),(.0840,-.0200),(.0760,-.0480),(.0600,-.0720),(.0560,-.0560)],24))*.75*big)
-            if wrinkle>.55: col=ln(col,stroke(X,y,[(.0205,-.0450),(.0275,-.0560),(.0300,-.0650)],.0007,.0001),.70*wrinkle,.20)
-            if wrinkle>.8: col=ln(col,stroke(X,y-dy,[(.0050,.0265),(.0036,.0200),(.0054,.0130)],.0008,.0002),.80,.15)
-            if fem and blush is not None: # three quick strokes of colour on the cheek
-                for i in range(3): col=mix(col,sk*V(1.06,.66,.62),A(stroke(X,y,[(.0500+.0062*i,-.0345),(.0535+.0062*i,-.0270)],.0009,.0002))*.75)
-        # nose: the shadow under the tip, a tick on one side, a spot of light
-        w=.0072+.0030*big;col=mix(col,S,A(poly_sd(x,y,[(-w,-.0462),(0,-.0480),(w,-.0462),(w*.45,-.0535),(-w*.45,-.0535)]))*.95)
-        col=ln(col,stroke(x,y,[(w*.95+.0010,-.0405),(w+.0022,-.0438),(w*.70,-.0466)],.0010+.0003*big,.0002),.92,.05);col=ln(col,stroke(-x,y,[(w+.0010,-.0445),(w*.62,-.0466)],.0008+.0003*big,.0002),.80,.10)
-        if big>.25: col=ln(col,stroke(x,y-dy,[(.0072,.0080),(.0078,-.0060),(.0098,-.0200)],.0008,.0001),.75*big,.15)
-        col=mix(col,np.clip(sk*V(1.26,1.24,1.20)+.01,0,1),A(stroke(x,y,[(-.0018,-.0215),(-.0022,-.0300),(-.0020,-.0372)],.0013,.0004))*.75)
-        # mouth: one line, thicker in the middle and at the corners; the lower lip is only its shadow
-        l=vis.ml(np.clip(x,-mw,mw));u=np.clip(1-(x/mw)**2,0,1)
-        if lip is not None:
-            lc=C(lip)*.55+sk*V(1.0,.62,.62)*.45;top=l+.0046*u**.6-.0012*np.exp(-(x/.0036)**2);bot=l-.0066*u**.62
-            col=mix(col,lc*.80,A(np.maximum(y-top,l-y-.0008))*(ax<mw)*.95);col=mix(col,lc*1.10,A(np.maximum(bot-y,y-l))*(ax<mw)*(XY[:,1]-my>-.0088)*.95);col=mix(col,np.clip(lc*1.5+.16,0,1),A(stroke(x,y,[(-.0066,my-.0036),(-.0005,my-.0040)],.0010,.0004))*.85)
-        col=mix(col,S,A(stroke(x,y,[(-.0085,my-.0108),(0,my-.0122),(.0085,my-.0108)],.0014,.0002))*.95)
+        x,y,z=L.T;ax=np.abs(x);sk=C(vis.K0.skin);n=len(x);col=fill(n,sk);px=dict(px=q['px']*h);fr=z<.02;A=lambda d,k=1.:aaw(d,px,k)*fr;soft=lambda d,w:ss(w,-w,d)*fr;G=lambda cx,cy,rx,ry:np.exp(-((ax-cx)/rx)**2-((y-cy)/ry)**2)*fr;ey=o['ey'];ex=o['ex'];ew=o['ew']
+        S=sk*V(.66,.52,.50);W=np.clip(sk*V(1.24,1.16,1.02)+V(.02,.004,0),0,1);D=sk*V(.20,.12,.13);put=lambda col,c_,a:mix(col,c_,np.clip(a,0,1)*shade)
+        # ---- the airbrush: shade under the hair, down the temples, along the jaw; warm light on the brow, the cheeks and the nose
+        col=put(col,S,.42*ss(.066,.104,y)*fr);col=put(col,S,.42*ss(.068,.094,ax+.10*np.maximum(0,y-.03)));col=put(col,S,.42*ss(-.074,-.116,y));col=put(col,S,.34*ss(.050,.080,ax)*ss(-.020,-.070,y))
+        col=put(col,W,.34*G(0,.045,.036,.022)+.30*G(.040,-.036,.020,.014)+.20*G(0,-.103,.013,.009))
+        col=put(col,S,.45*G(.0170,ey+.0100,.0110,.0140)+.34*G(ex,ey-.0190,.024,.0075));col=put(col,S,.30*G(.0125,-.022,.0060,.020))
+        col=put(col,W,.70*G(0,-.016,.0042,.024)+.95*G(0,-.0385,.0052,.0058))
+        # the hollow between lid and brow, darker outside
+        up=[(a_,b_) for a_,b_ in zip(vis.upl[:,0],vis.upl[:,1])];lo=[(a_,b_) for a_,b_ in zip(vis.lol[:,0],vis.lol[:,1])]
+        lid=poly_sd(ax,y,[(up[1][0]-.002,up[1][1]+.002)]+[(a_,b_+.0125) for a_,b_ in up[4:-2:3]]+[(up[-1][0]+.0100,up[-1][1]+.0110),(up[-1][0]+.0060,up[-1][1]-.003)]+up[-2:0:-3],30);col=put(col,sk*(V(.44,.30,.32) if fem else V(.52,.38,.38)),(.60 if fem else .55)*soft(lid,.0050))
+        col=put(col,D+(sk-D)*.22,.80*A(stroke(ax,y,[(lo[3][0],lo[3][1]-.0012),(lo[8][0],lo[8][1]-.0014),(lo[13][0],lo[13][1]-.0014),(up[-1][0]+.002,up[-1][1]-.001)],.0011,.0004),.6))
+        # ---- nose: a soft shadow under the tip and two dark corners
+        w=o['nose'][1];col=put(col,S*.86,.90*np.exp(-(x/(w*1.12))**2-((y+.0500)/.0044)**2)*fr);col=put(col,D+(sk-D)*.12,.72*G(w*.66,-.0484,.0036,.0020));col=put(col,S*.8,.60*G(w*1.42,-.0445,.0022,.0052))
+        # ---- mouth: a dark line, the upper lip a little darker, the lower one a little lighter, its shadow
+        l=vis.ml(np.clip(x,-mw,mw));u=np.clip(1-(x/mw)**2,0,1);lc=sk*V(.74,.52,.52) if lip is None else C(lip)*.55+sk*V(.9,.6,.6)*.45;top=l+(.0052 if fem else .0036)*u**.6;bot=l-(.0072 if fem else .0056)*u**.62
+        col=put(col,lc,.80*soft(np.maximum(y-top,l-y),.0012)*(ax<mw));col=put(col,np.clip(lc*V(1.32,1.34,1.30),0,1),(.85 if fem else .55)*soft(np.maximum(bot-y,y-l+.0004),.0014)*(ax<mw)*(XY[:,1]-my>-.0092));col=put(col,S*.86,.85*np.exp(-(x/.0115)**2-((y-(my-(.0112 if fem else .0095)))/.0030)**2)*fr);col=put(col,D,.80*np.exp(-((y-l)/.0011)**2)*ss(mw*1.02,mw*.85,ax)*fr)
+        if wrinkle: col=put(col,S*.9,wrinkle*soft(stroke(ax,y,[(.0215,-.0470),(.0300,-.0580),(.0330,-.0680)],.0010,.0002),.0012)+wrinkle*soft(stroke(ax,y,[(.0040,.0290),(.0030,.0210),(.0050,.0130)],.0010,.0002),.0010))
         for m in beard: col=m(vis,x,y,z,ax,col,A,C(hair),sk)
-        ym=y-dy*.85*ss(-.062,-.036,y)*ss(.062,.036,y) # marks were drawn round the old eye line
-        for (pts,wd,tone) in scars: d=stroke(x,ym,pts,wd,wd*.25);col=mix(col,sk*V(.48,.32,.34),A(d-.0008)*.9);col=mix(col,np.clip(sk*tone,0,1),A(d))
-        if marks: col=marks(x,ym,z,col,A)
-        b=np.zeros(n);b-=.60*ss(-.112,-.120,y)*ss(-.10,-.07,z)                        # under the chin it is always dark
-        ey=o['ey'];calm=1-ss(.090,.080,ax)*ss(ey-.028,ey-.018,y)*ss(ey+.046,ey+.036,y)*(z<.02) # round the eyes only the pen draws
-        return dict(rgb=np.clip(col,0,1),bias=b,ink=.35+0*b,ao=calm)
+        for (pts,wd,tone) in scars: d=stroke(x,y,pts,wd,wd*.25);col=mix(col,sk*V(.48,.32,.34),A(d-.0008)*.9);col=mix(col,np.clip(sk*tone,0,1),A(d))
+        if marks: col=marks(x,y,z,col,A)
+        b=np.zeros(n);b-=.45*ss(-.113,-.121,y)*ss(-.10,-.07,z)
+        return dict(rgb=np.clip(col,0,1),bias=b,ink=.35+0*b,ao=.35+.65*(1-fr*1.)*1.)
     return f
-def goatee(top=1.):
-    """moustache drawn in two strokes, a soul patch and a squared chin"""
+def _soft(d,w): return ss(w,-w,d)
+def trimmed(cheek=1.,chin=1.,strap=.010,lash=1.,soul=True):
+    """the short beard of the sheets: sideburns that run down the jaw as a strap, a moustache that drops into it, bare skin round the mouth. cheek>1 fills the cheeks"""
     def f(vis,x,y,z,ax,col,A,hr,sk):
-        my,mw=vis.o['mouth'];jag=.0011*np.sin(x*2100+3*np.sin(y*700))+.0008*np.sin(x*3900);fall=np.minimum(0,0)
-        chin=poly_sd(ax,y,[(-.004,-.0880),(.0060,-.0885),(.0095,-.0915),(.0140,-.0930),(.0195,-.0905),(.0245,-.0845),(.0285,-.0745),(.0322,-.0740),(.0345,-.0860),(.0335,-.1050),(.0290,-.1210),(.0200,-.1310),(-.004,-.1360)]);col=mix(col,hr*1.35,A(chin+jag-.0004)*(z<.0));col=mix(col,hr*2.0,A(chin+jag+.0028)*((np.sin(x*1500+y*500)>.90))*.5)
-        patch=poly_sd(ax,y,[(-.004,-.0812),(.0082,-.0806),(.0064,-.0850),(.0050,-.0915),(-.004,-.0915)]);col=mix(col,hr*1.3,A(patch+jag*.6))
-        if top:
-            for d in (stroke(ax,y,[(.0035,my+.0092),(.0130,my+.0090),(.0235,my+.0045),(.0290,my-.0030),(.0305,my-.0110)],.0017,.0008),): col=mix(col,hr*1.3,A(d+jag*.45))
+        my,mw=vis.o['mouth'];h=hr*1.05+sk*.03;jag=.0008*np.sin(ax*900+3*np.sin(y*300))
+        out=np.interp(ax,[0,.030,.044,.058,.070,.080,.088,.095],[my-.0185,my-.0185,my-.004*cheek+.0*cheek,my+.0120*cheek,my+.0300*cheek,-.012,.012,.030]) # upper edge of the beard, from the chin up to the ear
+        body=np.maximum(y-out,-(z*0+1));mouth=np.maximum(np.abs(ax)-(mw+.0062),np.maximum(y-(my+.0085),(my-.0140)-y));mouth=np.where((ax>mw)&(y<my-.008),np.hypot(np.maximum(ax-mw,0),np.maximum(my-.008-y,0))-.0062,mouth)
+        full=np.maximum(np.maximum(y-np.where(ax<mw+.012,my+.0165-.10*np.maximum(0,ax-.006),out),-9),-mouth) if lash else np.maximum(y-out,-mouth);full=np.where((ax<.0045)&(y>my+.0125),.003,full)
+        a=_soft(full+jag,.0016)*(z<.03);col=mix(col,h,a);col=mix(col,sk*.62+h*.3,_soft(full-.0030,.0040)*(z<.03)*(1-a)*.45)
+        if soul: col=mix(col,h,_soft(poly_sd(ax,y,[(-.004,my-.0085),(.0070,my-.0088),(.0050,my-.0150),(.0060,my-.0190),(-.004,my-.0190)]),.0012))
+        return mix(col,hr*2.1+V(.02,.015,.03),a*ss(.55,.75,np.sin(ax*160+y*70))*ss(-.080,-.105,y)*.22)
+    return f
+def fullbeard(cheek=1.): return trimmed(1.25*cheek,strap=.02)
+def stubble(k=.55,chin=True):
+    """a shadow of beard and a small patch on the chin"""
+    def f(vis,x,y,z,ax,col,A,hr,sk):
+        my,mw=vis.o['mouth'];S=sk*.55+hr*.25;e=np.interp(ax,[0,.030,.050,.070,.085],[my-.013,my-.013,my-.004,my+.022,.000]);col=mix(col,S,_soft(y-e,.0085)*k*(z<.02));col=mix(col,S,np.exp(-((y-my-.0105-.004*np.cos(x/.0236*1.4))/.0026)**2)*ss(mw*1.25,mw*.9,ax)*(.45+.55*ss(.002,.007,ax))*k*1.1)
+        if chin: col=mix(col,hr*1.2+sk*.06,_soft(poly_sd(ax,y,[(-.004,my-.0210),(.0085,my-.0225),(.0125,my-.0330),(.0100,my-.0470),(-.004,my-.0500)],20),.0026)*.92);col=mix(col,hr*1.2+sk*.10,_soft(poly_sd(ax,y,[(-.004,my-.0095),(.0050,my-.0098),(.0032,my-.0165),(-.004,my-.0165)]),.0014)*.75)
         return col
     return f
+def goatee(top=1.):
+    """a moustache that closes round the mouth into a pointed chin beard, and a thin line of hair along the jaw"""
+    t=trimmed(.55)
+    return t

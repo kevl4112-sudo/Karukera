@@ -1,6 +1,6 @@
 # KARUKERA — Island Clash
 
-Version 1.1.1: fighters, places and ultimates redrawn as an animation, with sharp, slanted eyes, see section 8 of [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
+Version 1.2.0: the fighters were modelled again after their character sheets, see section 9 of [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
 
 > This repository holds two games. **KARUKERA** (`dist/index.html`) is described below. **SIKLÒN** (`dist/siklon.html`) is a duel for teams of three with the same fighters and its own rules: see [Docs/SIKLON.md](Docs/SIKLON.md).
 
@@ -47,7 +47,7 @@ Start with **Tab → E → K → J**: lock on, close the gap, launch, then follo
 
 ## The four founders
 
-The first four fighters, from the project's concept sheets. Like the rest of the cast they are now fully modelled (`tools/forge3d/hero_toussaint.py`, `founders.py`); the earlier bakes that projected the drawings came from `tools/sculpt`. The older hand-built bodies in `dist/art/heroes.js` remain as the fallback when the models cannot load.
+The first four fighters, from the project's concept sheets. Like the rest of the cast they are now fully modelled (`tools/forge3d/founders.py`); the earlier bakes that projected the drawings came from `tools/sculpt`. The older hand-built bodies in `dist/art/heroes.js` remain as the fallback when the models cannot load.
 
 | Hero | Look |
 | --- | --- |

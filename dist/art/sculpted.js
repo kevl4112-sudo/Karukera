@@ -42,27 +42,20 @@ function weave(grids,level){const out=[],pick=(n,s,min)=>{const m=n-1;s=Math.max
 // the ink shell needs one normal per position, however many pieces meet there
 function shellNormals(q,n){const N=q.length/3,map=new Map(),sum=new Float32Array(q.length),id=new Uint32Array(N),out=new Int8Array(q.length);for(let i=0;i<N;i++){const k=((q[i*3]+32768)>>2)*67108864+((q[i*3+1]+32768)>>2)*8192*2+((q[i*3+2]+32768)>>2);let a=map.get(k);if(a===undefined)map.set(k,a=i);id[i]=a;for(let c=0;c<3;c++)sum[a*3+c]+=n[i*3+c];}
  for(let i=0;i<N;i++){const a=id[i]*3,l=Math.hypot(sum[a],sum[a+1],sum[a+2]);for(let c=0;c<3;c++)out[i*3+c]=l>20?Math.round(sum[a+c]/l*127):n[i*3+c];}return out;}
-// Drawn faces: larger eyes, a shorter and finer jaw. One smooth bend of the space around the head, given to skin, lids, beard and
-// fringe alike so nothing comes apart; numbers are metres from the head joint.
-const FACE_EYE=[.046,.082],bendRamp=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
-function drawnFace(P,i,w,up){let x=P[i],y=P[i+1],z=P[i+2];const front=bendRamp(-.015,-.075,z)*w;if(front<=0)return;const ey=FACE_EYE[1]+up,c=x<0?-FACE_EYE[0]:FACE_EYE[0],dx=x-c,dy=y-ey,r=(dx/.044)*(dx/.044)+(dy/.042)*(dy/.042);
- if(r<1){const f=(1-r)*(1-r)*front;x+=dx*.16*f;y+=dy*.46*f;}
- const low=y-up,jaw=bendRamp(.045,-.045,low)*bendRamp(-.125,-.062,low)*front;y+=.0145*jaw;x*=1-.15*jaw;P[i]=x;P[i+1]=y;}
 function decode3(key,m,take){
  const q=take(Int16Array,m.nv*3),uvq=take(Uint16Array,m.nv*2),n=take(Int8Array,m.nv*3),si=take(Uint8Array,m.nv*4),sw=take(Uint8Array,m.nv*4),g=new T.BufferGeometry(),flat=(a,k)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]*k;return o;},body=flat(q,m.scale),uv=a=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i+=2){o[i]=a[i]/65535;o[i+1]=1-a[i+1]/65535;}return o;};
- const bendBody=up=>{const at=m.face.at,mine=m.bones.map(b=>/^(head|hair|tail)/.test(b)?1:0);for(let v=0;v<m.nv;v++){let w=0;for(let k=0;k<4;k++)if(mine[si[v*4+k]])w+=sw[v*4+k]/255;if(w<.5)continue;const i=v*3;body[i]-=at[0];body[i+1]-=at[1];body[i+2]-=at[2];drawnFace(body,i,w,up);body[i]+=at[0];body[i+1]+=at[1];body[i+2]+=at[2];}};
  g.setAttribute('position',new T.BufferAttribute(body,3));g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('uv',new T.BufferAttribute(uv(uvq),2));g.setAttribute('shell',new T.BufferAttribute(shellNormals(q,n),3,true));g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));
  const lists=m.tris&&m.tris.map(k=>take(Uint16Array,k*3)),faces=k=>lists?lists[k]:weave(m.grids,k); // hand-made models bring plain triangle lists (tools/forge3d/glb.py)
  g.setIndex(new T.BufferAttribute(faces(0),1));g.computeBoundingSphere();const share=ix=>{const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(new T.BufferAttribute(ix,1));h.boundingSphere=g.boundingSphere;return h;};
  const map=picture(m.tex,{colorSpace:T.SRGBColorSpace},LITE),mask=picture(m.mask,{premultiplyAlpha:false}),out={m,v3:true,used:m.place||{},J:m.joints,bones:m.bones,geometry:g,levels:[g,share(faces(1)),share(faces(2))],map,mask,ink:tintedInk(map,mask)};out.low=out.levels[1];
- if(m.face){const f=m.face,p=take(Int16Array,f.nv*3),u=take(Uint16Array,f.nv*2),nn=take(Int8Array,f.nv*3),ix=take(Uint16Array,f.nt*3),h=new T.BufferGeometry(),pos=flat(p,f.scale),rest=pos.slice(),bend=!m.tris;let up=0;if(bend){let n=0;for(let i=0;i<f.nv;i++)if(Math.abs((u[i*2]/65535-f.eye[0])/f.eye[2])<1&&Math.abs((u[i*2+1]/65535-f.eye[1])/f.eye[3])<1){up+=pos[i*3+1];n++;}up=n?up/n-FACE_EYE[1]:0;bendBody(up);}if(bend)for(let i=0;i<pos.length;i+=3)drawnFace(pos,i,1,up);h.setAttribute('position',new T.BufferAttribute(pos,3));h.setAttribute('normal',new T.BufferAttribute(nn,3,true));h.setAttribute('uv',new T.BufferAttribute(uv(u),2));h.setIndex(new T.BufferAttribute(ix,1));
-  const real=h.clone();real.computeVertexNormals();h.setAttribute('shell',real.attributes.normal);h.morphTargetsRelative=true;h.morphAttributes.position=f.morphs.map(name=>{const D=flat(take(Int8Array,f.nv*3),f.mscale);if(bend){for(let i=0;i<D.length;i++)D[i]+=rest[i];for(let i=0;i<D.length;i+=3)drawnFace(D,i,1,up);for(let i=0;i<D.length;i++)D[i]-=pos[i];}const a=new T.BufferAttribute(D,3);a.name=name;return a;});h.computeBoundingSphere();
+ if(m.face){const f=m.face,p=take(Int16Array,f.nv*3),u=take(Uint16Array,f.nv*2),nn=take(Int8Array,f.nv*3),ix=take(Uint16Array,f.nt*3),h=new T.BufferGeometry(),pos=flat(p,f.scale);h.setAttribute('position',new T.BufferAttribute(pos,3));h.setAttribute('normal',new T.BufferAttribute(nn,3,true));h.setAttribute('uv',new T.BufferAttribute(uv(u),2));h.setIndex(new T.BufferAttribute(ix,1));
+  const real=h.clone();real.computeVertexNormals();h.setAttribute('shell',real.attributes.normal);h.morphTargetsRelative=true;h.morphAttributes.position=f.morphs.map(name=>{const a=new T.BufferAttribute(flat(take(Int8Array,f.nv*3),f.mscale),3);a.name=name;return a;});h.computeBoundingSphere();
   const small=new T.BufferGeometry();for(const k in h.attributes)small.setAttribute(k,h.attributes[k]);small.setIndex(new T.BufferAttribute(thin(pos,ix,.011),1));small.boundingSphere=h.boundingSphere;small.morphTargetsRelative=true;small.morphAttributes.position=h.morphAttributes.position;out.face={geometry:h,low:small,at:f.at,eye:[f.eye[0],1-f.eye[1],f.eye[2],f.eye[3]],iris:f.iris,morphs:f.morphs};}
  m.data=m.tex=m.mask=null;return cache[key]=out;}
 // ink that takes a dark tint of what it outlines; the mask's alpha says how heavy the line is (light on faces and fingers)
-function tintedInk(map,mask){if(!T.ShaderMaterial)return null;return new T.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},thick:{value:A.fine?.0029:.0021}},side:T.BackSide,
+function tintedInk(map,mask){if(!T.ShaderMaterial)return null;return new T.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},thick:{value:A.fine?.0023:.0019}},side:T.BackSide,
  vertexShader:'uniform float thick;uniform sampler2D mask;attribute vec3 shell;varying vec2 vU;\n#include <common>\n#include <morphtarget_pars_vertex>\n#include <skinning_pars_vertex>\nvoid main(){vU=uv;\n#include <skinbase_vertex>\nvec3 objectNormal=shell;\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\n#include <skinning_vertex>\nvec4 mv=modelViewMatrix*vec4(transformed,1.);vec3 vn=normalize(normalMatrix*objectNormal);float a=clamp((textureLod(mask,uv,0.).a-.30)/.70,0.,1.);mv.xyz+=vn*thick*a*pow(max(.2,-mv.z*1.664/projectionMatrix[1][1]),.75);gl_Position=projectionMatrix*mv;}',
- fragmentShader:'uniform sampler2D map;varying vec2 vU;void main(){vec3 c=texture2D(map,vU).rgb;gl_FragColor=vec4(c*c*.20+vec3(.006,.004,.009),0.);\n#include <colorspace_fragment>\n}'});}
+ fragmentShader:'uniform sampler2D map;varying vec2 vU;void main(){vec3 c=texture2D(map,vU).rgb;gl_FragColor=vec4(c*.16+vec3(.010,.005,.008),0.);\n#include <colorspace_fragment>\n}'});}
 function decode(id,src){const key=(src||'')+id;
  if(cache[key])return cache[key];const store=global[src||'KarukeraModels'],m=store&&store[id];if(!m||typeof global.atob!=='function'||!T.SkinnedMesh||typeof global.Image!=='function')return null;
  const s=global.atob(m.data),raw=new Uint8Array(s.length);for(let i=0;i<s.length;i++)raw[i]=s.charCodeAt(i);
@@ -110,13 +103,13 @@ function livingMaterial(d,face){const fine=A.fine;
 `+s.fragmentShader
   .replace('#include <gradientmap_pars_fragment>',`
 #ifdef KFINE
-vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,normalize(l+kV*(kMat<.5?.46:.30)))+kBias+kHatch,w=max(.006,fwidth(d)*.75);  // the key light leans towards whoever is looking, so no face is lost against the sun
- float a=smoothstep(-w,w,d);                                                                                            // a cel has two tones and one edge
- if(kMat<.5)return mix(vec3(.64,.45,.50),vec3(1.05,1.03,1.02),a)+vec3(.10,-.10,-.14)*smoothstep(-w,w,d)*smoothstep(.075,.045,d);  // blood glows along the edge of the shadow
- if(kMat<1.5)return mix(vec3(.46,.46,.68),vec3(1.05,1.04,1.02),a);
- if(kMat<2.5)return mix(vec3(.44,.38,.52),vec3(1.02,1.,.98),a);
- if(kMat<3.5)return mix(vec3(.42,.43,.60),vec3(.98,.98,1.),a);
- return mix(vec3(.50,.48,.72),vec3(1.05,1.04,1.05),a);}
+vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,normalize(l+kV*(kMat<.5?.46:.34)))+kBias;  // the key light leans towards whoever is looking, so no face is lost against the sun
+ float a=smoothstep(-.34,.52,d),e=smoothstep(-.06,.12,d);                                                                 // painted light: a wide soft turn with a firmer edge inside it
+ if(kMat<.5){a=mix(a,e,.45);return mix(vec3(.50,.36,.38),vec3(1.06,1.03,1.0),a)+vec3(.10,.0,-.03)*a*(1.-a)*2.;}
+ if(kMat<1.5){a=mix(a,e,.50);return mix(vec3(.52,.42,.42),vec3(1.05,1.03,1.0),a);}
+ if(kMat<2.5){a=mix(a,e,.45);return mix(vec3(.42,.36,.48),vec3(1.03,1.01,.98),a);}
+ if(kMat<3.5){a=mix(a,e,.55);return mix(vec3(.42,.43,.58),vec3(1.0,.99,1.),a);}
+ a=mix(a,e,.40);return mix(vec3(.52,.48,.70),vec3(1.06,1.04,1.04),a);}
 #else
 vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
  if(kMat<.5)return mix(vec3(.47,.29,.27),vec3(1.),smoothstep(-.05,.11,d));            // skin: soft edge, blood under the shadow
@@ -128,21 +121,20 @@ vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
   .replace('#include <map_fragment>',`#include <map_fragment>
 kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffuseColor.a=opacity;
 #ifdef KFINE
- kV=normalize(vViewPosition);if(kMat<.5)diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,.86)*vec3(1.12,1.12,1.14);
+ kV=normalize(vViewPosition);if(kMat<.5)diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,.88)*.86;else diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.30,.56,.14))),diffuseColor.rgb,kMat>3.5?.90:.80)*(kMat>4.5?1.:.90);
  {float hq=(vMapUv.x+vMapUv.y*.72)*230.,hw=fwidth(hq);kHatch=(abs(fract(hq)-.5)-.25)*(kMat<.5||kMat>2.5?0.:.13)*clamp(1.35-hw*2.2,0.,1.);}
 #endif
 #ifdef KFACE
  vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
- if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=(ep-kGaze.xy)*vec2(1.20,.90);float r=length(c),w=fwidth(r)+.004,R=kIrisR;
-  // a sharp drawn eye: the iris hangs from the lid, dark above with a pointed edge, one thin slice of colour burning below, a tall pupil and a splinter of light instead of a round spot
-  float lid=ep.y-.02*abs(ep.x);vec3 e=mix(vec3(.97,.96,.95),vec3(.62,.62,.78),smoothstep(.07-w,.07+w,lid));
-  float kl=max(kIris.r,max(kIris.g,kIris.b));vec3 K=kIris/max(kl,.02);K=mix(vec3(dot(K,vec3(.33))),K,1.22)*mix(kl,.84,.50);
-  vec3 ir=mix(K*1.10,K*.34,smoothstep(-w,w,c.y+.16*R-.42*abs(c.x)));ir=mix(ir,K*1.65+vec3(.12),smoothstep(w,-w,abs(length(c-vec2(0.,.10*R))-.74*R)-.085*R)*smoothstep(-.22*R,-.42*R,c.y));
-  ir=mix(ir,K*.10,smoothstep(.83*R-w,.83*R+w,r));ir=mix(ir,vec3(.018,.010,.020),smoothstep(w,-w,length(c*vec2(1.55,.80))-.40*R));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
-  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.66,smoothstep(.07-w,.07+w,lid)*smoothstep(R+w,R-w,r));
-  vec2 h1=c-vec2(.50*R,.26*R),h2=c-vec2(-.44*R,-.36*R);e=mix(e,vec3(1.),smoothstep(w,-w,abs(h1.x-.45*h1.y)*1.7+abs(h1.y)*.80-.31*R));e=mix(e,vec3(1.),.9*smoothstep(w,-w,abs(h2.x-.45*h2.y)*1.8+abs(h2.y)-.15*R));
+ if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=(ep-kGaze.xy)*vec2(1.04,.96);float r=length(c),w=fwidth(r)+.004,R=kIrisR;
+  // the eye of the sheets: a clear white shaded by the lid, a brown iris that is nearly black under the lid and burns orange at its lower edge, a round pupil, two splinters of light
+  float lid=ep.y-.10*ep.x*sign(ep.x)*0.;vec3 e=mix(vec3(.985,.965,.95),vec3(.66,.62,.74),smoothstep(.20,.46,lid));
+  vec3 K=kIris,lo=mix(K*1.75+vec3(.05,.02,0.),K*1.1,smoothstep(-.9*R,.25*R,c.y)),ir=mix(lo,K*.20,smoothstep(-.25*R,.75*R,c.y));
+  ir=mix(ir,K*.16+vec3(.01,.004,.004),smoothstep(.80*R-w,.96*R+w,r));ir=mix(ir,K*2.1+vec3(.08,.04,0.),.65*smoothstep(.30*R,.0,abs(r-.66*R)+.02)*smoothstep(-.10*R,-.65*R,c.y));ir=mix(ir,vec3(.022,.012,.016),smoothstep(w,-w,length(c-vec2(0.,.06*R))-.40*R));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
+  e=mix(e,ir,smoothstep(R+w,R-w,r));
+  vec2 h1=(c-vec2(-.30*R,.34*R))*mat2(.94,-.34,.34,.94),h2=c-vec2(.36*R,.10*R);e=mix(e,vec3(1.,.98,.96),smoothstep(w,-w,length(h1*vec2(1.45,1.))-.20*R));e=mix(e,vec3(1.,.95,.88),.80*smoothstep(w,-w,length(h2)-.105*R));
   #ifdef KFINE
-  e*=vec3(.93,.97,1.06);
+  e*=vec3(.98,.98,1.0);
   #endif
   diffuseColor.rgb=e;}
 #endif`)
@@ -158,7 +150,7 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
   #endif
   if(kMat>1.5&&kMat<2.5)outgoingLight+=(diffuseColor.rgb*.7+vec3(.07,.06,.06))*smoothstep(.44,.47,cap.g)*(.25+.75*lit);
   else if(kMat>2.5&&kMat<3.5){float c=cap.r+(kM.g-.45)*.16;outgoingLight=outgoingLight*(.62+.42*smoothstep(.24,.28,c)+.20*smoothstep(.40,.43,c))+(diffuseColor.rgb*.75+vec3(.20,.195,.18))*smoothstep(.53,.56,c)*(.4+.6*lit);}
-  else if(kMat>3.5&&kMat<4.5){float hi=dot(diffuseColor.rgb,vec3(.4)),c=kM.g+.42*nk-.22;outgoingLight+=mix(diffuseColor.rgb*1.5+vec3(.075,.070,.125),diffuseColor.rgb*.45+vec3(.05),smoothstep(.15,.6,hi))*smoothstep(.54,.60,c)*smoothstep(.10,.30,nk);}}  // the shine of hair is painted on every lock; the light only says how wide it opens
+  else if(kMat>3.5&&kMat<4.5){float hi=dot(diffuseColor.rgb,vec3(.4)),c=kM.g+.42*nk-.22;outgoingLight+=mix(diffuseColor.rgb*1.3+vec3(.050,.038,.062),diffuseColor.rgb*.40+vec3(.04),smoothstep(.15,.6,hi))*smoothstep(.46,.70,c)*smoothstep(-.05,.45,nk);}}  // the shine of hair is painted on every lock; the light only says how wide it opens
  #else
  if(kMat>2.5&&kMat<3.5){ // steel answers the sky above and the ground below in hard bands
   vec3 rf=reflect(-V0,normal);float up=dot(rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float g=kM.g*.35;outgoingLight*=1.+.34*smoothstep(.30,.34,up+g)*smoothstep(.62,.58,up+g)-.22*smoothstep(-.12,-.16,up);outgoingLight+=diffuseColor.rgb*vec3(.16,.13,.10)*smoothstep(-.45,-.50,up)+vec3(.20,.20,.19)*smoothstep(.84,.87,up+g)*smoothstep(-.1,.0,ndl);}
@@ -175,9 +167,9 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  outgoingLight+=rim*(diffuseColor.rgb*vec3(.95,.86,.70)+vec3(.075,.068,.055));
  #endif
 #ifdef KFINE
- outgoingLight=outgoingLight*1.12+diffuseColor.rgb*(kMat<.5?vec3(.17,.14,.14):vec3(.13,.14,.20));
+ outgoingLight=outgoingLight*1.12+diffuseColor.rgb*(kMat<.5?vec3(.17,.14,.14):vec3(.15,.13,.12));
 #else
- outgoingLight=outgoingLight*1.06+diffuseColor.rgb*(kMat<.5?vec3(.13,.09,.09):vec3(.09,.10,.17));
+ outgoingLight=outgoingLight*1.06+diffuseColor.rgb*(kMat<.5?vec3(.13,.09,.09):vec3(.11,.09,.09));
 #endif
  // cloth, skin and hair stay below the point where light spills over; metal may flash a little, only magic glows
  {float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)),k0=.78,k1=kMat>2.5&&kMat<3.5?.42:.24;if(mx>k0)outgoingLight*=(k0+k1*(1.-exp(-(mx-k0)/k1)))/mx;}
@@ -223,7 +215,7 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  const full=d.geometry,small=d.low,material=d.v3?livingMaterial(d):heroMaterial(d.map),body=new T.SkinnedMesh(full,material),ink=new T.SkinnedMesh(full,d.v3?d.ink:inkMat);let face=null,faceInk=null,skinMat=null;
  if(d.face){const F=d.face;skinMat=livingMaterial(d,true);const U=skinMat.userData.u;U.kEye.value.set(...F.eye);U.kIris.value.set(F.iris.c);U.kIrisR.value=F.iris.r;U.kAura.value.setHex(hero.aura||0xffffff);face=new T.Mesh(F.geometry,skinMat);faceInk=new T.Mesh(F.geometry,d.ink);faceInk.morphTargetInfluences=face.morphTargetInfluences;for(const m of [face,faceInk]){m.frustumCulled=false;bones.head.add(m);}face.castShadow=true;}
  for(const m of [body,ink]){m.frustumCulled=false;m.bind(skeleton,new T.Matrix4());root.add(m);}
- if(d.v3){bones.head.scale.setScalar(A.HEAD_SIZE||1.12);for(const s of 'BA')bones['hand'+s].scale.setScalar(1.09);} // drawn proportions: six and a half heads tall, hands that read from across the arena
+ if(d.v3){bones.head.scale.setScalar(A.HEAD_SIZE||1.12);for(const s of 'BA'){bones['hand'+s].scale.setScalar(1.16);if(bones['foot'+s])bones['foot'+s].scale.set(1.12,1.,1.10);}} // drawn proportions: six and a half heads tall, hands that read from across the arena
  body.castShadow=true;body.receiveShadow=false;for(const b of list)bones[b].rotation.set(0,0,0);
  const shadow=new T.Mesh(new T.CircleGeometry(.42,24),new T.MeshBasicMaterial({color:0x1b2226,transparent:true,opacity:.25,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
  const marker=new T.Mesh(new T.RingGeometry(.6,.63,48),new T.MeshBasicMaterial({color:enemy?0xf7a760:0x71e2df,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.position.y=.025;root.add(marker);

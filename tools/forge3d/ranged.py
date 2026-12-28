@@ -1,208 +1,130 @@
-"""The ranged team: Nyla, Malik, Solène, Rafael, Aaliyah."""
-from suit import *
-from attack import gold,GOLD,wrapglove,legang
-def waterp(base=0x7cc4ee,deep=0x4a9ade,line=0xf2fdff,sz=.12,seed=3):
-    """a cloth of sea water: pale, crossed by bright caustics, lit from inside along the lines"""
-    c=cellmap(sz,seed)
-    def f(q):
-        w=.018*np.sin(q['t']*31+q['x']*17);e,i,d=c(dict(q,x=q['x']+w,s=q['s']+w,t=q['t']+.014*np.sin(q['x']*39)));o=fill(len(e),base)*(.90+.18*hsh(i))[:,None];o=mix(o,deep,(np.sin(q['t']*16+3*np.sin(q['x']*13))>.45)*.55);k=aaw(e-.0018,q);o=mix(o,lerp(C(base),C(line),.5),aaw(e-.0060,q)*.6);o=mix(o,line,k);sp=noise(q['P'],170,seed)>.93;o=mix(o,line,sp*1.);return dict(rgb=o*np.where((k>.5)|sp,.72,1.)[:,None],mat=np.where((k>.5)|sp,5,1),ink=.5,ao=.35)
-    return f
+"""The ranged team, drawn after its character sheet: Nyla, Malik, Solène, Rafael, Aaliyah."""
+from look import *
+NAVY=0x3b3450;CR=0xf0d4bc
 def nyla():
-    """NYLA, voice of the cowries: teal braids strung with shells, a veil of sea water, navy trousers with the tide at the hem"""
-    SK=0x7a4a2e;A=0x1f8a8e;Y=0xe0b83a;W=0xf2eee4;NV=0x2f3048;TB=0x1d7f88
-    def marks(x,y,z,col,A_):
-        for i in range(3): col=mix(col,0xaef4f0,A_(np.hypot(np.abs(x)-.050-.0085*i,y+.024+.0035*i)-.0021+.0003*i))
-        return mix(col,0xaef4f0,A_(np.hypot(x,y-.044)-.0024))
-    s=Suit(SK,hair=0x176a74,iris=0x3a9a9a,browc=0x123c44,vis=dict(eh=(.0100,.0066),ew=.0234,tilt=.0062,inner=-.0030,brow=(.0140,.0180,.0430,.0330,.0690,.0265),jaw=.0672,chin=.0150,lash=.0054,wing=.0088,lips=(.0036,.0046)),face=dict(lip=0x8a3e3e,marks=marks),fem=True,head=1.13,leg=1.02)
-    J=s.J;c=s.hc;KN=s.hd(0,.122,.082);s.hairset(KN+V(0,-.02,.05),KN+V(0,-.42,.12));s.crown((0,.112,.080),22,s.hairp(0x18707a,rows=22,hi=1.9),.010,.006);lp=s.hairp(0x1f8a92,hi=1.9);cy=steel(0xeee6d6,0xffffff,.002,wear=0,mat=2);rs=np.random.RandomState(1)
-    K=KN+V(0,.040,.040);WK=lambda P:(lambda a:(1-a)[:,None]*s.w1(head=1)+a[:,None]*s.w1(head=.5,hair0=.5))(ss(.03,.12,np.linalg.norm(P-KN,axis=1)));s.tube([K+V(0,y,0) for y in (-.060,-.045,-.015,.022,.045,.055)],[.030,.054,.066,.056,.030,.004],s.hairp(0x166069,rows=9,hi=1.5),WK,10,'hair',name='bun',up=(1,0,0))
-    for i in range(9): a=i*2.4;y=1-2*(i+.5)/9;n=V(math.cos(a)*math.sqrt(1-y*y),y,math.sin(a)*math.sqrt(1-y*y));t=norm(np.cross(n,V(.3,.6,.2)));s.braid([K+(n*math.cos(x)+t*math.sin(x))*.072*np.array([1,.92,1]) for x in np.linspace(-.95,.95,6)],.0200,lp,WK,(),taper=0,tail=0,i=i,m=3)
-    for i in range(5): a=i*1.25+.5;s.tooth(K+V(math.sin(a)*.072,.012*(i%2),math.cos(a)*-.064),V(math.sin(a)*.3,1,-math.cos(a)*.3),.034,.0095,W,WK,flat=.6,bend=.05)
-    for i in range(15):
-        a=lerp(-1.55,1.55,(i%8)/7.)+(.2 if i>7 else 0);sx,cz=math.sin(a),math.cos(a);l=(.98 if i<8 else .74)+.14*rs.rand();o_=1. if i<8 else 1.10;q=[KN+V(sx*.035,-.01,.02),s.hd(sx*.106*o_,.035,.030+cz*.112*o_),s.hd(sx*.128*o_,-.085,.045+cz*.125*o_),V(sx*.165,1.62,.115+max(cz,0)*.075),V(sx*.180,1.62-l*.40,.150+max(cz,0)*.060),V(sx*.165+.012*math.sin(i*2),1.80-l,.160+max(cz,0)*.045)];q=[s.free(p_) for p_ in q];s.braid(q,.0185,lp,s.hairw(),(.45+.2*rs.rand(),.86),cuff=0xeee6d6,i=i,m=4,key='lb',nu=5,step=1.7)
-    fw=s.frontw()
-    for i,(x,ln,sw) in enumerate(((-.040,.250,-.056),(-.058,.170,-.040),(.042,.220,.054),(.060,.150,.038))): p=s.hd(x*.7,.098,-.062);q=[p+V(0,.01,.03),p,p+V(sw*.6,-.020,-.022),p+V(sw,-ln*.45,-.026),p+V(sw*1.05,-ln,-.012)];s.shared('fb',i,2,lambda **k:s.lock(q,.0092,s.locp(0x1f8a92),fw,6,9,tip=.6,dens=.9,**k));s.shared('fc',0,1,lambda **k:s._cuff(q,.72,.0092,cy,fw,l=.022,**k))
-    s.cowries([(cast(s.vis.H,V(0,.080,.012)[None],norm(V(math.sin(a),0,-math.cos(a)))[None],.24,.022,.002)[0]*s.hh+c) for a in np.linspace(-1.2,1.2,11)],.0115,s.w1(head=1),n=10,raw=True,skin=False);s.both('ear','head',s.hd(.098,-.034,.004));e0=s.hd(.101,-.040,.002);s.on('AB',lambda:s.tooth(e0,V(.1,-1,-.05),.062,.0165,W,s.w1(earA=1),flat=.55,bend=.05))
-    # ---- skin, wraps, trousers with the tide
-    s.bust();s.arms();s.mitts();s.legwrap(0xece4d6,.14,.42);s.sandal(sole=0x6a4a2a,strap=0xc89a3a)
-    def trs(q):
-        P=q['P'];a=legang(P);y=P[:,1];o=fill(len(y),NV);x=a*1.27;d=np.full(len(y),9.)
-        for j,(yy,r) in enumerate(((.560,.026),(.612,.020))): u=((x*.9+.5*j)%1-.5)*.175;v=y-yy-.014;rr=np.hypot(u,v);t=np.arctan2(v,u)/(2*np.pi);d=np.minimum(d,np.where(rr<r,np.abs(((rr/(r*.45)-t)%1)-.5)*r*.45-.0023,9.));d=np.minimum(d,np.abs(np.maximum(np.abs(rr-r*1.0),-(v+.4*r)))-.0021);d=np.minimum(d,np.abs(y-yy+.018-.007*np.sin(x*12.56))-.0019)
-        d=np.minimum(d,np.abs(y-.655-.005*np.sin(x*25))-.0012);return mix(o,0x66d8d0,aaw(d,q))
-    s.pants(trs,.455,1.45,seed=2);s.legring(fab(mul(NV,.85),folds=.6),.440,.472,.0205,.009)
-    # ---- white halter, shells
-    s.top(fab(W,trim=0xcfc6b8,tw=.0055,folds=1.1,dirs=(1.,.2)),lambda a:1.462-.014*np.exp(-((np.abs(a)-.38)/.25)**2),lambda a:1.640-.105*np.exp(-(a/.16)**2)-.045*ss(.7,1.9,np.abs(a)),None,.0110,nu=38,nv=8,inner=False,name='halter');s.yoke(.108,.012,fab(W,trim=0xcfc6b8,tw=.003,folds=.3),.0060,.005,-.74,.60,.090,.095,mat='cloth',name='halterstrap')
-    N1=[s.at(a,h_,.012)[0] for a,h_ in ((1.05,1.772),(.80,1.715),(.48,1.640),(.16,1.580),(0,1.570),(-.16,1.580),(-.48,1.640),(-.80,1.715),(-1.05,1.772))];s.cowries(N1,.0135,n=17);N2_=[s.at(a,h_,.010)[0] for a,h_ in ((.80,1.768),(.50,1.728),(.20,1.700),(0,1.693),(-.20,1.700),(-.50,1.728),(-.80,1.768))];s.beads(N2_,.0075,[W,Y,0x3aa8a8],n=24)
-    # ---- the veil of water: from the elbows, and from the shoulders down the back
-    wp=waterp();s.bigsleeve(wp,.150,.590,.070,.155,2.3,.60,lining=waterp(0x9ad8f6,0x6ab4ea,seed=5),nu=22,nv=11,point=.16,fold=.016,name='veilsleeve');s.cape(waterp(seed=7),lambda t:.415+.08*np.cos(t*5),lambda y:1.42-.10*ss(1.6,1.2,y),1.735,.62,.036,7,ragged=.030,off=.020,thick=.006,lining=waterp(0x9ad8f6,0x6ab4ea,seed=8),seed=3,nu=30,nv=12,name='veil')
-    for q in (0,): s.ring(fab(W,folds=.4),.640,.672,.0110,.007,name='cuffshell');s.ring(gold(.003),.690,.710,.0080,.007,mat='metal',name='bangle');s.ring(gold(.003),.722,.738,.0070,.006,mat='metal',name='bangle2');s.ring(gold(.0025),.120,.135,.0060,.006,mat='metal',name='armlet')
-    # ---- waist: wraps of teal, bands of gold, strings of cowries
-    s.tailbone(1.225);lin=fab(0x12555c,folds=.6)
-    s.skirt(fab(A,trim=Y,tw=.009,folds=1.2,seed=4,over=both_(ripple(A,0x9aece4,.055),lambda q,o:o)),1.252,lambda a:.800+.15*np.cos(a+.9),.20,4.30,.46,.012,.022,8,nu=28,nv=10,lining=lin);s.skirt(fab(0x24a09c,trim=Y,tw=.010,folds=1.1,seed=6),1.258,lambda a:1.020-.12*np.sin(a*1.0),-1.9,1.3,.40,.024,.014,9,nu=24,nv=7,lining=lin,name='shortwrap')
-    s.obi(fab(A,trim=Y,tw=.006,folds=1.2,dirs=(1.,.15)),1.275,.030,.026,thick=.012);s.belt(fab(0x4a3428,trim=0x7a5a40,tw=.004,folds=0,mat=2),1.238,.018,.050,.010);s.buckle(CARVED('wave',0xe8dcc4,0x3a7a80,0xfff4e0),.042,.030,1.240,.10,.004);s.pouch(-.92,1.150,.050,.052,.030,0x5a4434,out=.052,W=s.w1(hips=.5,legB=.5))
-    s.panel(fab(both_zig2(A,Y),trim=Y,tw=.008,folds=.9),.44,.062,1.250,.760,.040,.06,.10,lining=lin)
-    for k,(y,o_) in enumerate(((1.105,.060),(1.040,.072),(.975,.086))): s.cowries([s.rim(-.95+.08*k,1.215,.066),s.rim(-.62,(1.215+y)/2-.02,o_+.010),s.rim(-.18,y,o_+.020),s.rim(.26,(1.215+y)/2-.01,o_+.010),s.rim(.55-.08*k,1.215,.066)],.0135,s.hangw(.1,1.23),n=13-k,skin=False)
-    for a in (.34,-.20): s.tooth(s.rim(a,1.205,.072),V(0,-1,-.1),.055,.0170,W,s.hipw(1.2),flat=.5)
+    """NYLA, voice of the reef: teal braids, a blue capelet with white scrolls, a staff of coral"""
+    SK=0x944223;HT=0x1a857c;TL=0x37868c;BL=0x5380ba;LE=0x70402f
+    s=lady(SK,hair=0x115552,iris=0x8a3c14,browc=0x201a1e)
+    KN=s.hd(0,.150,.035);s.hairset(KN+V(0,-.02,.05),KN+V(0,-.36,.14));lp=s.locp(HT);s.crown((0,.142,.035),14,s.hairp(HT,rows=14,hi=1.8),.013,.010);hairring(s,KN+V(0,.012,-.004),(0,1,.1),.036,.0085)
+    s.tail(KN+V(0,.022,.01),(0,.62,.75),34,.60,.0215,lp,1.30,(0,-.25,.45),1.15,.012,.04,3,seg=11,flat=.95,vary=.25,pts=8,prof=([0,.1,.9,1],[.85,1.05,.95,.45]),key='braids',m=6);s.tail(KN+V(0,.022,0),(0,1,.10),12,.20,.0195,lp,1.35,(0,.0,.4),1.5,0,.05,5,seg=7,flat=.95,prof=([0,.1,.9,1],[.85,1.05,.95,.45]),key='braids',m=6,W=s.w1(head=.6,hair0=.4))
+    W=s.hairw();cy=gold(.002)
+    for i,(x,z,l,q) in enumerate(((1,.030,.40,.55),(1,.070,.46,.8),(1,-.004,.31,.9),(-1,.030,.42,.35),(-1,.070,.47,.7),(-1,-.004,.33,.6))): b=s.hd(x*.100,.080,z);p=[s.free(v) for v in (b,b+V(x*.030,-.05,-.012),b+V(x*.040,-.15,-.050),b+V(x*.036,-l*.7,-.090),b+V(x*.030,-l,-.095))];s.shared('sb',i,3,lambda **c:s.lock(p,.0235,lp,W,7,11,tip=.7,dens=.8,**c));s.shared('nc',0,1,lambda **c:s._cuff(p,q,.0240,cy,W,l=.024,**c))
+    hoops(s,.027,.0050);s.bust();s.arms();s.mitts(fab(NAVY,folds=.4,mat=2,trim=mul(NAVY,1.4),tw=.004));bracer(s,NAVY,.600,.735,trim=mul(NAVY,1.4),tw=.004);s.handwrap(CR,.500,.605,.62,off=.010)
+    sd=lambda q:(lambda P:(lambda a,y:mix(mix(fill(len(y),NAVY),CR,aaw((.98-(1.12-y)*.93-a)*.12,q)),TL,aaw((1.12-(1.12-y)*.95-a)*.12,q)))(legang(P),P[:,1]))(q['P'])
+    legs(s,sd,loose=1.36,strap=0x3f4a78,cuff=0x332d46,band=0x37324e,seed=3)
+    # ---- wrapped top, chains of sea
+    s.top(fab(TL,folds=1.3,dirs=(1.,.25),seed=2,trim=mul(TL,.8),tw=.004),lambda a:1.470-.012*np.exp(-(a/.4)**2),lambda a:1.640-.050*np.exp(-(a/.16)**2)-.020*ss(.9,2.,np.abs(a)),None,.013,nu=40,nv=8,inner=False,name='bandeau');s.strip([(-.55,1.640),(-.25,1.612),(0,1.592),(.25,1.612),(.55,1.640)],.012,fab(CR,folds=.4),.021,.006,n=12);s.strip([(-1.2,1.500),(-.4,1.545),(.35,1.600),(.62,1.650)],.0045,fab(mul(TL,.62),folds=0),.021,.005,n=12)
+    for sg in (1,-1): s.strip([(sg*.58,1.630),(sg*.66,1.700),(sg*.85,1.770)],.011,fab(CR,folds=.3),.012,.007,n=8)
+    p,D=s.at(.28,1.690,.010);s.beads([s.at(a,h,.010)[0] for a,h in ((.8,1.770),(.45,1.705),(.15,1.665),(0,1.655),(-.15,1.665),(-.45,1.705),(-.8,1.770))],.0055,[0xf0d4bc,0xe8b244],n=22)
+    # ---- the capelet on her left shoulder
+    sw=lambda q,o:both_(lambda q,o:mix(o,CR,aaw(np.minimum((lambda x:np.minimum(spiral_(x,(q['Lv']-q['t'])-.060,.030,1.7,.30),spiral_(-x+.012,(q['Lv']-q['t'])-.098,.020,1.5,.32)))(((q['x']/.082+.5)%1-.5)*.082),(lambda x,y:np.minimum(spiral_(x-.012,y,.026,1.6,.34),stroke(x,y,[(-.052,-.012),(-.030,-.022),(-.006,-.020),(.016,-.004)],.0060,.002,12)))(((q['x']/.100+.5)%1-.5)*.100,(q['Lv']-q['t'])-.420)),q)))(q,o)
+    CW=s.capew(1.64,1.20,lift=.46,t1=.12,r0=.26,r1=.10);cp=fab(BL,trim=CR,tw=.012,folds=1.1,seed=5,over=sw)
+    s.cape(cp,lambda t:1.165+.05*np.cos(t*3),lambda y:1.62-.05*ss(1.62,1.32,y),1.768,.85,.030,5,off=.030,lining=fab(mul(BL,.58),folds=.8),seed=4,nu=36,nv=11,mid=1.56,name='capelet',W=CW,c=np.pi+1.10);s.collar(fab(BL,folds=.6,trim=CR,tw=.008),fab(mul(BL,.6)),h=.040,r=.088,open_=.34,flare=.016,y=1.768)
+    # ---- belt, panel with a spiral, bags
+    s.belt(LE,1.238,.026,.036);s.buckle(steel(0xe8a83e,0xffdf98,.007,wear=0),.040,.028,1.238,.18,.010)
+    s.skirt(fab(TL,trim=CR,tw=.012,folds=1.,seed=6),1.225,lambda a:1.105+.03*np.sin(a*4),.05,1.60,.42,.034,.010,6,nu=16,nv=5,lining=fab(mul(TL,.6)));s.panel(fab(TL,trim=CR,tw=.012,folds=.9,seed=3,over=on_(lambda x,y,r:spiral_(x,y,r,1.7,.22),CR,0,.090,.050)),.46,.108,1.228,.795,.050,.15,.0,lining=fab(mul(TL,.6)),taper=.10);s.panel(fab(TL,trim=CR,tw=.014,folds=1.,seed=5),1.25,.085,1.232,.99,.040,.16,.0,lining=fab(mul(TL,.6)),taper=.2)
+    s.pouch(-.74,1.095,.074,.076,.040,0xa86a42,out=.060,W=s.w1(hips=.55,legB=.45),stud=0x6a4a36);s.pouch(-1.35,1.085,.044,.054,.028,LE,out=.054,W=s.w1(hips=.4,legB=.6));s.pouch(1.45,1.090,.044,.060,.030,LE,out=.052,W=s.w1(hips=.4,legA=.6))
     return s
-def both_zig2(a,b): return lambda q:mix(ripple(a,0xb8f4ec,.060)(q,fill(len(q['s']),a)),b,aaw(np.abs(q['t']-q['Lv']*.80)-.008,q))
 def malik():
-    """MALIK, trident archer: a navy field jacket, straps and pouches, a quiver of blue fletching, locs dipped in gold"""
-    SK=0x7c4a2a;N=0x2c3154;K=0x1f2238;Y=0xf2c02a;LE=0x5a4632
-    def marks(x,y,z,col,A): col=mix(col,0xd09070,A(stroke(x,y,[(.030,.064),(.040,.040),(.046,.026)],.0016,.0006)));return mix(col,0xd09070,A(stroke(x,y,[(.052,-.010),(.055,-.026)],.0014,.0005)))
-    s=Suit(SK,hair=0x201715,iris=0x4a6ad0,browc=0x140f0e,vis=dict(eh=(.0080,.0058),ew=.0212,tilt=.0062,inner=-.0050,brow=(.0095,.0065,.0420,.0285,.0700,.0255),browh=.0104,jaw=.0775,chin=.0220,frown=.0018,mouth=(-.0700,.0225)),face=dict(beard=(goatee(),),marks=marks,wrinkle=.7),sw=.226,bulk=1.0,head=1.13)
-    J=s.J;KN=s.hd(0,.146,.052);s.hairset(KN+V(0,.02,.05),KN+V(0,-.1,.2),KN);s.crown((0,.140,.052),22,s.hairp(rows=22,hi=1.6),.009,.006);top=lambda P:(lambda a:(1-a)[:,None]*s.w1(head=1)+a[:,None]*s.w1(hair2=1))(ss(.02,.10,np.linalg.norm(P-KN,axis=1)))
-    lp=s.locp(0x2a1e1a,tip=0xe8bc48,ts=(.52,.66));s.tail(KN,(.12,.85,.40),32,.285,.0162,lp,1.35,(.12,-.05,.30),.42,.0,.05,5,W=top,seg=7,flat=.95,vary=.35,pts=6,prof=([0,.1,.85,1],[.8,1.05,.95,.45]),key='tl',m=6)
-    n_=norm(V(0,.9,.35));e1=norm(np.cross(n_,V(1,0,0)));e2=np.cross(n_,e1);s.surf(np.array([[KN+n_*o+(e1*math.cos(x)+e2*math.sin(x))*r_ for x in np.linspace(0,2*np.pi,15)] for o,r_ in ((-.018,.036),(-.014,.043),(.006,.042),(.011,.034))]),fab(Y,folds=.5,stitch=False),s.w1(hair2=.3,head=.7),KN,'cloth',wrap=True,name='tie');s.earrings('ring',GOLD,.017)
-    # ---- arms, legs
-    s.arms(t0=.22);s.throat(1.74);s.ring(fab(0x2a2a34,folds=.4,trim=0x4c4c5c,tw=.004,mat=2,over=lambda q,o:mix(o,0x7a5e40,aaw(np.abs((q['t']/.046)%1-.5)*.046-.0050,q))),.445,.735,.0090,.007,n=7,name='bracer');s.mitts(wrapglove(0x2a2a34))
-    def trs(q): P=q['P'];a=(legang(P)-1.45)*.11;y=P[:,1];o=fill(len(y),N);bx=np.maximum(np.abs(a)-.046,np.abs(y-.850)-.062);o=mix(o,mul(N,1.16),aaw(bx,q));o=mix(o,K,aaw(np.abs(bx)-.0015,q));o=mix(o,mul(N,1.30),aaw(np.maximum(np.abs(a)-.050,np.abs(y-.898)-.017),q));o=mix(o,K,aaw(np.abs(np.maximum(np.abs(a)-.050,np.abs(y-.898)-.017))-.0014,q));o=mix(o,Y,aaw(np.hypot(a,y-.890)-.0045,q));return mix(o,K,aaw(np.abs(np.abs(a-.085)-.0)-.0010,q))
-    s.pants(trs,.400,1.10,seed=5);s.legring(fab(K,folds=.5),.385,.418,.0180,.009);s.legring(fab(Y,folds=.2,trim=mul(Y,1.2),tw=.003),.352,.374,.0135,.006);s.legties(.363,K,.036);s.legwrap(fab(0x353c66,folds=.9,stitch=False,dirs=(1.,.1)),.13,.375);s.sandal(sole=0x1c2036,strap=0x2a3054)
-    s.lplate(1.0,g([0,.5,1],[.650,.635,.590]),g([0,.6,1],[.470,.485,.520]),.034,7,6,.013,steel(0x5a607a,0x9aa2c0,.009,seed=2),q='B',ridge=.010,name='kneeplate',bw=.010,sdf=s.Pn);[s.legring(fab(LE,trim=0x86694a,tw=.003,folds=0,mat=2),y,y+.026,.0075,q=q,sdf=s.Pn,nu=20) for y,q in ((.800,'A'),(.900,'A'),(.880,'B'))];p,_=s.legr(np.array([.835]),np.array([1.45]),.018,s.Pn);s.pouch(0,0,.042,.060,.028,0x5a4a3c,W=s.w1(legA=1),c=p[0,0]*V(1,1,1) if 0 else V(-1,1,1)*0+p[0,0],yaw=1.45)
-    # ---- jacket
-    def jk(q,o):
-        P=q['P'];x,y=P[:,0],P[:,1];fr=P[:,2]<.02;o=mix(o,K,aaw(np.abs(x+.010)-.0016,q)*fr);o=mix(o,mul(N,1.35),aaw(np.abs(np.abs(x+.010)-.012)-.0008,q)*fr)
-        for y_ in (1.66,1.58,1.50,1.42,1.34): o=mix(o,0xa8adc8,aaw(np.hypot(x+.010,y-y_)-.0048,q)*fr)
-        for sg in (1,-1): b=np.maximum(np.abs(x-sg*.088)-.038,np.abs(y-1.520)-.032);o=mix(o,mul(N,1.15),aaw(b,q)*fr);o=mix(o,K,aaw(np.abs(b)-.0014,q)*fr);b=np.maximum(np.abs(x-sg*.088)-.041,np.abs(y-1.545)-.012);o=mix(o,mul(N,1.30),aaw(b,q)*fr);o=mix(o,K,aaw(np.abs(b)-.0013,q)*fr)
-        o=mix(o,K,aaw(np.abs(y-1.625+.10*np.abs(x))-.0012,q)*(~fr));return crest(o,q,'trident',Y,(0,1.470),.110)
-    s.top(fab(N,trim=mul(N,1.45),tw=.008,folds=1.1,seed=4,over=jk),1.16,1.768,None,.018,nu=40,nv=13,inner=False,thick=.010,fold=.006,sdf=s.Us,name='jacket');s.sleeve(fab(N,trim=Y,tw=.007,folds=1.1,ends=True,seed=3),-.03,.215,.014,fold=.5,nu=20);s.ring(fab(mul(N,1.2),folds=.4,trim=Y,tw=.005),.175,.225,.0250,.008,name='rolled')
-    s.scarf(fab(0x343a66,folds=1.2,stitch=False,seed=5),.098,.040,1.792,2,.030)
-    s.yoke(-.105,.0165,fab(LE,trim=0x86694a,tw=.004,folds=0,mat=2),.030,.008,-1.15,1.25,.060,.045,q='A',n=22);s.obi(fab(LE,trim=0x86694a,tw=.004,folds=0,mat=2),1.402,.013,.026,thick=.008,sdf=s.Us)
-    p,D=s.at(-.10,1.612,.050,s.Us);s.plaque(p,D,.020,.024,steel(0x6a6f88,0xc8cce0,.005,wear=.2),s.w1(chest=1),low=1);p,D=s.at(-.46,1.600,.030,s.Us);s.plaque(p,D,.026,.017,steel(0xe0bc4a,0xffeaa0,.004,wear=0,mat=3,art=lambda q,o:carve(q,o,'trident',0x5a4416)),s.w1(chest=1),low=2)
-    # ---- the quiver
-    a_=V(.150,1.255,.200);b_=V(-.085,1.745,.225);d=norm(b_-a_);L=np.linalg.norm(b_-a_);W=s.w1(chest=1);s.tube([a_+d*L*t for t in (0,.02,.10,.5,.90,.97,1.)],[.030,.046,.050,.056,.062,.066,.062],fab(0x4a3626,folds=0,stitch=False,mat=2,over=lambda q,o:mix(mix(o,0x7a5c3c,aaw(np.abs(((q['v']*4)%1)-.5)*.13-.012,q)),Y,aaw(np.abs(q['v']-.93)*L-.012,q))),W,12,'leather',caps=(.6,0),name='quiver',low=3);s.surf(np.array([[b_+(norm(np.cross(d,V(0,0,1)))*math.cos(x)+np.cross(d,norm(np.cross(d,V(0,0,1))))*math.sin(x))*r for x in np.linspace(0,2*np.pi,13)] for r in (.060,.001)]),fab(0x1a1412,folds=0,stitch=False),W,b_-d,'leather',wrap=True,name='quivermouth',low=1)
-    e1=norm(np.cross(d,V(0,0,1)));e2=np.cross(d,e1);rs=np.random.RandomState(2);ft=featherp(0x3a62e0,0x5a8af8,0xa8c8ff)
-    for i in range(7):
-        x=i*2.4;o=(e1*math.cos(x)+e2*math.sin(x))*(.034 if i else 0);l=.115+.045*rs.rand();s.tube([b_+o-d*.05,b_+o+d*l],.0042,fab(0x2a2430,folds=0,stitch=False),W,5,name='shaft',low=2);t=b_+o+d*(l-.075)
-        for k in range(3): u=e1*math.cos(k*2.09+i)+e2*math.sin(k*2.09+i);s.leaf(t,t+d*.085+u*.012,.0190,ft,W,n=np.cross(d,u),nu=2,nv=4,bend=.0,cup=.0,key='fl',i=0,m=1,low=2)
-    # ---- belt, pouches, the cloth of Barbados
-    s.belt(fab(LE,trim=0x86694a,tw=.005,folds=0,mat=2),1.205,.026,.052,.012,sdf=s.Us);s.buckle(steel(0x6a6f88,0xc8cce0,.006,wear=.2,art=lambda q,o:carve(q,o,'trident',0x2a2e40)),.044,.032,1.205,0,.010)
-    s.pouch(.80,1.150,.038,.044,.026,0x5a4a3c,out=.060);s.pouch(1.35,1.125,.044,.060,.030,0x5a4a3c,out=.060,W=s.w1(hips=.5,legA=.5));s.pouch(-.85,1.150,.040,.048,.028,0x5a4a3c,out=.060);s.pouch(-1.55,1.125,.046,.060,.030,0x5a4a3c,out=.060,W=s.w1(hips=.5,legB=.5));s.pouch(2.55,1.150,.052,.046,.030,0x5a4a3c,out=.050)
-    s.flagcloth('barbados',.0,.074,1.200,.760,.060,.06,trim=0xf0e8d8,point=.05);s.skirt(fab(N,trim=mul(N,1.45),tw=.008,folds=.8,seed=9),1.215,1.075,.40,5.88,.36,.016,.010,9,nu=30,nv=5,lining=fab(K),name='jackethem')
+    """MALIK, lightning at the string: short locs with blond tips, a navy vest, a yellow bow"""
+    SK=0x904321;NV=0x40365a;Y=0xf8b80c;LE=0x7a452e;BG=0xb8744a
+    s=man(SK,beard=(trimmed(.85),),sw=.236,bulk=1.04,arm=1.18)
+    J=s.J;s.scalp(rows=10,off=.010,paint=s.hairp(0x2a2024,rows=10,hi=1.4));lp=s.locp(0x2a2024,tip=0xe2b45e,ts=(.40,.62));s.locs(48,.175,.0215,lp,(0,.02,.0),.55,.17,.06,.62,3,.25,.02,None,True,0,0,7,7,m=5,tip=.85);s.locs(10,.150,.0195,lp,(0,-.0,-.40),.75,.09,.62,.20,8,.2,.04,None,True,0,0,7,6,W=s.w1(head=1),m=3,tip=.85)
+    s.both('ear','head',s.hd(.098,-.034,.004));s.throat(1.62);s.arms(t1=.70);s.mitts();s.handwrap(CR,.500,.590,.62,off=.012);bracer(s,NV,.580,.715,trim=mul(NV,1.35),tw=.005,off=.013)
+    sd=lambda q:(lambda P:(lambda a,y:mix(mix(fill(len(y),NAVY),0x2a2440,aaw((.72+.12*np.sin(y*20)-(1.0-y)*.40-a)*.12-.004,q)),Y,aaw((.72+.12*np.sin(y*20)-(1.0-y)*.40-a)*.12,q)))(legang(P),P[:,1]))(q['P'])
+    legs(s,sd,loose=1.36,strap=0x3a3040,cuff=0x332d46,band=0x37324e,seed=6);s.on('AB',lambda:s.sheet(s.footr(np.linspace(-.150,-.126,3),np.linspace(-np.pi*.60,np.pi*.60,13),.0160)[0],.004,fab(0xb87a3a,folds=0,mat=2),s.footw(),s.footr(np.linspace(-.150,-.126,3),np.linspace(-np.pi*.60,np.pi*.60,13),.0160)[1],'leather',name='strap',inner=False))
+    # ---- vest open at the throat, cream patches, a thrown-back hood
+    def vs(q,o): P=q['P'];x,y=P[:,0],P[:,1];f=P[:,2]<0;o=mix(o,CR,aaw(np.maximum(np.abs(x+.072+.30*(y-1.40))-.018,np.abs(y-1.395)-.070),q)*f);o=mix(o,CR,aaw(np.maximum(np.abs(x-.122)-.013,np.abs(y-1.475)-.060),q)*f);o=mix(o,Y,aaw(np.maximum(np.abs(np.abs(x)-.150)-.005,np.abs(y-1.64)-.09),q)*f);return mix(o,mul(NV,.5),aaw(np.abs(x-.015)-.0018,q)*f*(y<1.50))
+    s.top(fab(NV,folds=1.1,trim=mul(NV,1.35),tw=.006,seed=3,over=vs),1.245,1.765,lambda h:.02+1.25*np.maximum(0,h-1.545),.020,nu=40,nv=13,thick=.011,fold=.006,lining=fab(mul(NV,.6)),name='vest');s.sleeve(fab(NV,trim=mul(NV,1.35),tw=.007,folds=.6,ends=True),-.066,.030,.022,fold=.2,nu=20,nv=5,name='shouldercap')
+    s.hood(fab(NV,folds=1.,trim=Y,tw=.007,seed=8),fab(mul(NV,.62),folds=.6),open_=.55);s.beads([s.at(a,h,.010)[0] for a,h in ((.45,1.735),(.20,1.655),(0,1.615),(-.20,1.655),(-.45,1.735))],.0060,[0xe8c88a,0x8a5a34],n=16);p,D=s.at(0,1.608,.012);s.tooth(p,V(0,-1,-.1),.040,.010,0xf0d4bc,s.w1(chest=1))
+    # ---- belt, yellow cloth
+    s.belt(LE,1.236,.027,.036);s.buckle(steel(0xe8a83e,0xffdf98,.008,wear=0),.042,.030,1.236,.05,.010)
+    s.skirt(fab(NV,trim=mul(NV,1.3),tw=.005,folds=1.,seed=4),1.225,lambda a:.935+.05*np.sin(a*2.),-np.pi,np.pi,.40,.024,.014,8,nu=36,nv=7,lining=fab(mul(NV,.6)))
+    st=lambda q,o:mix(o,CR,aaw(np.maximum(np.abs(q['x']-.048)-.018-.018*(np.sin((q['Lv']-q['t'])*95)>0),np.abs(q['Lv']-q['t']-.300)-.100),q))
+    s.panel(fab(Y,trim=mul(Y,.86),tw=.004,folds=1.1,seed=3,over=st),.40,.112,1.228,.800,.056,.14,.075,lining=fab(mul(Y,.7)),taper=.35);s.panel(fab(NV,trim=Y,tw=.009,folds=.9,seed=5),-.44,.085,1.228,.930,.044,.10,.0,lining=fab(mul(NV,.6)));s.panel(fab(CR,trim=0xa88a7a,tw=.006,folds=.6),-.60,.036,1.165,1.020,.066,.02,.0)
+    s.pouch(-.92,.985,.074,.086,.040,BG,out=.080,W=s.w1(hips=.35,legB=.65),stud=0x6a4a36)
+    # ---- quiver
+    q0=V(.045,1.40,.215);q1=V(.250,1.845,.150);d=norm(q1-q0);W=s.w1(chest=1);s.tube([q0-d*.02,q0,q0+d*.12,q0+d*.36,q1,q1+d*.01],[.020,.046,.052,.056,.060,.052],fab(NV,trim=Y,tw=.012,folds=.7),W,11,up=(1,0,0),name='quiver',caps=(.4,0));s.tube([q1-d*.055,q1-d*.030],[.0655,.0655],fab(Y,folds=.4),W,11,up=(1,0,0),name='quiverband',low=2);s.strip([(.75,1.755),(.40,1.62),(-.20,1.49),(-.95,1.36)],.012,fab(LE,folds=0,mat=2,trim=mul(LE,1.3),tw=.003),.034,.006,n=12,mat='leather')
+    for i in range(6): a=i*1.05;b=q1+V(math.cos(a)*.030,-.02,math.sin(a)*.026);e=b+d*(.155+.02*(i%3))+V(math.cos(a)*.03,0,0);s.tube([b,e],[.0045,.0045],fab(0x4a4474,folds=0),W,5,name='shaft',low=1);[s.shared('fletch%d'%j,0,1,lambda **c:s.surf(np.array([[e-d*.080+n*.0,e-d*.100+n*.030],[e+n*.0,e-d*.012+n*.028]]),fab(0xf4ece4,trim=0xc2404a if j==0 else 0x4a4474,tw=.007,folds=0),W,np.zeros((2,2,3))+V(0,.1,-1)*k,name='fletch',low=1,**c)) for j,n in enumerate((norm(np.cross(d,V(0,0,1))),-norm(np.cross(d,V(0,0,1))))) for k in (1,-1)]
     return s
-def citadel(q):
-    """the front cloth: lace above, a palm over the walls of a hill fort below"""
-    o=lacep(0xefe8dc,0xc8bcd4,.030)(q);x=(q['u']-.5)*q['Lu'];y=q['Lv']-q['t']-.075;I=C(0x342a80);o=mix(o,0xefe8dc,aaw(np.maximum(np.abs(x)-.082,np.abs(y-.115)-.125),q));d=np.maximum(np.abs(np.abs(x)-.0)-.078,np.abs(y-.012)-.012)
-    for cx,w,h in ((-.055,.016,.062),(0,.024,.046),(.055,.016,.062)): b=np.maximum(np.abs(x-cx)-w,np.abs(y-h/2)-h/2);c=np.maximum(np.abs(x-cx)-w-.003,np.abs(y-h-.004)-.004);b=np.minimum(b,np.maximum(c,.0022-np.abs(((x-cx)/.012)%1-.5)*.012));d=np.minimum(d,b)
-    d=np.maximum(d,-np.maximum(np.abs(x)-.007,np.abs(y-.012)-.016));o=mix(o,I,aaw(d,q));tx=.012*np.sin((y-.03)*14)-.002;o=mix(o,I,aaw(np.maximum(np.abs(x-tx)-.0050+.012*(y-.04)*.3,np.abs(y-.105)-.065),q));cx,cy=.010,.170;dx,dy=x-cx,y-cy;R_=np.hypot(dx,dy);A=np.arctan2(dy,dx);d=np.full(len(x),9.)
-    for a in (.15,.75,1.45,2.15,2.85,3.55,-.45): aa=(A-a+np.pi)%(2*np.pi)-np.pi+np.sign(math.cos(a))*R_*7.*abs(math.cos(a));d=np.minimum(d,np.maximum(np.abs(aa)*R_-.0085*np.sin(np.clip(R_/.066,0,1)*np.pi)**.6*(1-.35*(tri(R_*160)<.45)),R_-.066))
-    return mix(o,I,aaw(d,q))
-def solene():
-    """SOLÈNE, seer of nine mirrors: an indigo head wrap, a robe of white embroidery and red cord, one long braid"""
-    SK=0x7a4426;P0=0x3a2f7e;W=0xefe8dc;R0=0xc02a34;DP=0x241c56
-    def marks(x,y,z,col,A): col=mix(col,0xf0e4e0,A(stroke(np.abs(x),y,[(.049,-.018),(.049,-.052)],.0013,.0005)));return mix(col,0xf0e4e0,A(np.hypot(np.abs(x)-.049,y+.058)-.0018))
-    s=Suit(SK,hair=0x1f1614,iris=0x8a6ad8,browc=0x17100e,vis=dict(eh=(.0088,.0060),ew=.0232,tilt=.0060,inner=-.0030,brow=(.0140,.0180,.0430,.0325,.0690,.0255),jaw=.0668,chin=.0150,lash=.0058,wing=.0092,lips=(.0036,.0046)),face=dict(lip=0x7a2c36,marks=marks),fem=True,head=1.13)
-    J=s.J;c=s.hc;h=s.hh
-    # ---- the head wrap: a printed band, folds that rise and cross into a high knot
-    s.scalp(rows=10,off=.004);wr=fab(P0,folds=1.6,stitch=False,seed=4,over=lambda q,o:mix(o,DP,(tri(q['s']*21+.5*np.sin(q['t']*22))<.16)*.8));WH=s.w1(head=1)
-    s.hats([(.124,.0),(.146,.012),(.158,.045),(.158,.090),(.142,.135),(.105,.168),(.055,.185),(.004,.190)],wr,s.hd(0,.084,.034),(-.34,0,.05),WH,nu=24,shape=lambda x,i:1.0+.030*math.sin(x*5+i*.9)+.06*max(0,-math.cos(x))*(i>1),thick=.004,name='wrap',inner=False)
-    s.band(fab(zigm(0x5a3a9a,0xd8486a,.030),trim=0xd8486a,tw=.004,folds=.3),.078,.024,.020,.22,thick=.009,bulge=.006,name='printband',nu=34)
-    rolls=[([(-.112,.075,-.050),(-.070,.150,-.075),(.010,.205,-.050),(.085,.215,.020),(.100,.170,.090)],.036),([(.112,.075,-.050),(.070,.140,-.082),(-.015,.190,-.070),(-.085,.205,.010),(-.100,.165,.085)],.036),([(-.100,.120,.070),(-.050,.215,.050),(.020,.250,.020),(.070,.225,-.010)],.034),([(.080,.170,.080),(.030,.245,.070),(-.040,.255,.040),(-.080,.215,.0)],.032)]
-    for i,(q,r) in enumerate(rolls): s.tube(curve([s.hd(*p) for p in q],12),r*np.array([.35,.8,1,1.05,1.1,1.1,1.1,1.05,1.05,1.,.95,.75,.35])*h[1] if hasattr(h,'__len__') else r,wr,WH,9,up=(0,1,.2),flat=.72,name='roll',caps=(.4,.4),shape=lambda v,b:1+.09*np.cos(b*4+v*7))
-    s.tube([s.hd(*p) for p in ((-.030,.232,-.050),(.0,.262,-.030),(.035,.270,.0),(.050,.250,.040),(.030,.225,.070))],np.array([.012,.030,.036,.030,.012])*1.1,wr,WH,9,flat=.8,name='topknot',caps=(.4,.4))
-    fw=s.frontw();s.earrings('hoop',GOLD,.036,.0058)
-    s.hairset(s.hd(0,-.05,.115),V(.03,1.42,.20));B=[s.hd(0,-.005,.120),V(.012,1.735,.165),V(.040,1.56,.190),V(.062,1.34,.215),V(.066,1.12,.262),V(.055,.93,.300)];s.braid(B,.0400,s.hairp(0x271c19,hi=1.9),s.hairw(),(.42,.58,.74,.90),tail=.14,taper=.35,nu=7,step=1.2)
-    # ---- skin, trousers
-    s.bust(lo=1.5);s.arms(t0=.25);s.mitts();s.pants(0xe8e0d4,.400,1.62,seed=3);s.legring(fab(W,trim=0xb8aec4,tw=.004,folds=.7),.385,.425,.0220,.009,nu=20);s.legwrap(None,.13,.40);s.sandal(strap=0x4a3020)
-    # ---- the robe
-    def bd(q,o):
-        P=q['P'];x,y=P[:,0],P[:,1];fr=P[:,2]<0;v=np.abs(x)-.020-.36*np.maximum(0,y-1.44)
-        for sg,k in ((1,0),(-1,1)):
-            d=(x*sg+.050)-(y-1.42)*.52;on=(fr&(y>1.26))*1.;b=np.abs(d)-.024;o=mix(o,W,aaw(b,q)*on);o=mix(o,R0,aaw(np.abs(np.abs(d)-.018)-.0024,q)*on);o=mix(o,0x3a3a9a,aaw(np.abs(((y+x*sg)/.026)%1-.5)*.026-.0035+99*(np.abs(d)>.010),q)*on)
-        return crest(o,q,'hibiscus',0xd8404a,(0,1.480),.125)
-    s.top(fab(P0,folds=1.1,trim=R0,tw=.006,seed=3,over=bd),1.24,lambda a:1.745-.055*np.exp(-(a/.30)**2),None,.013,nu=40,nv=13,inner=False,sdf=s.Us,name='bodice')
-    slv=both_(blooms((0xc8323a,0xc8323a,0x3a3a9a),sz=.115,r=.040,seed=6),border(lambda q:lacep()(q),.045,0x8a80a8));s.bigsleeve(fab(W,trim=0xb8aec4,tw=.005,folds=.9,seed=5,ends=True,dirs=(.9,.3),over=slv),-.045,.600,.088,.165,1.9,.66,lining=fab(0x4a3f92,folds=.7),nu=26,nv=12,point=.12,fold=.011);s.ring(fab(W,folds=.3),.655,.690,.0070,.006,name='cuff');s.ring(gold(.003),.705,.722,.0070,.006,mat='metal',name='bangle')
-    # ---- skirts: white lace under indigo, a flag at the front
-    s.tailbone(1.24);lin=fab(0x2a2160,folds=.6);red=border(lambda q:mix(fill(len(q['s']),0xd8dcf0),R0,(tri(q['s']/.040)>np.abs(q['t']/.050-.5)*1.6+.18)),.050,R0)
-    s.skirt(fab(lacep(sz=.030),trim=0xb8aec4,tw=.005,folds=1.,seed=7,ao=.7),1.262,lambda a:.640-.06*np.cos(a*2),.30,5.98,.40,.006,.018,9,nu=32,nv=11,lining=fab(0xc8bfd0),W=s.robew(1.24),name='lace')
-    s.skirt(fab(P0,trim=R0,tw=.007,folds=1.2,seed=9,over=both_(blooms((0xc8323a,0xe8dcd8),leafc=0x6a5cc0,sz=.19,r=.050,seed=3,when=lambda q:(q['Lv']-q['t']>.075)*1.),red),ao=.8),1.268,lambda a:.420-.07*np.cos(a*2),.78,2*np.pi-.78,.56,.024,.030,9,nu=40,nv=14,lining=lin,W=s.robew(1.24),name='over')
-    s.skirt(fab(P0,trim=R0,tw=.007,folds=1.,seed=10),1.272,lambda a:1.010-.05*np.cos(a*3),.55,2*np.pi-.55,.42,.036,.014,9,nu=30,nv=6,lining=lin,name='peplum')
-    s.obi(fab(R0,folds=1.4,stitch=False,dirs=(1.,.12),trim=0x7a141e,tw=.004),1.325,.040,.020,thick=.013);s.obi(fab(0xd84450,folds=1.1,stitch=False,dirs=(1.,.12)),1.275,.018,.032,thick=.010)
-    s.panel(fab(citadel,trim=R0,tw=.012,folds=.7,seed=2,over=border(zigm(R0,W,.030),.034,P0)),-.05,.108,1.262,.560,.050,.10,lining=lin,nu=12,nv=14)
-    a=np.linspace(-np.pi,np.pi,49);RP=np.array([s.tor(np.array([x]),np.array([1.318+.004*math.sin(x*3)]),.040)[0][0] for x in a]);RP[-1]=RP[0];s.rope(RP,.0110,0xe0505a,s.hipw(1.31),raw=True,name='cord');q,D=s.at(.36,1.318,.052);s.knot(q,D,.0110,0xe0505a,s.hipw(1.31),1.25);s.place['cordA']=('hips',q+V(0,-.02,-.01));s.cordtail(q+V(.014,-.024,-.010),D,.190,.0100,0xd04040,'cordA',.010,GOLD,.110,R0);s.cordtail(q+V(-.018,-.022,-.010),D,.270,.0100,0xd04040,'cordA',-.010,GOLD,.110,R0)
-    q,D=s.at(-.48,1.318,.052);s.place['cordB']=('hips',q+V(0,-.02,-.01));s.cordtail(q,D,.230,.0100,0xd04040,'cordB',-.008,GOLD,.110,R0)
-    s.pouch(1.05,1.130,.040,.048,.026,0x4a4450,out=.090);s.pouch(1.50,1.110,.036,.052,.026,0x4a4450,out=.095,W=s.w1(hips=.5,legA=.5))
-    for (pts,r,pal,n) in (([(.90,1.768),(.62,1.690),(.28,1.615),(0,1.590),(-.28,1.615),(-.62,1.690),(-.90,1.768)],.0085,[0xe8b840,0xd8d0c0,0x7a3a2a],30),([(.80,1.772),(.50,1.730),(.20,1.700),(0,1.694),(-.20,1.700),(-.50,1.730),(-.80,1.772)],.0075,[0xc8323a,0x4a62c0,0xe8b840],26)): s.beads([s.at(a_,h_,.026)[0] for a_,h_ in pts],r,pal,n=n,skin=False)
-    return s
-def straw(q): # woven palm: rings of plait, each strand slanted the other way
-    a=q['u'];w=q['t']/.0165;i=np.floor(w);z=(a*46+(i%2)*.5+(w%1)*np.where(i%2>0,.9,-.9))%1;o=fill(len(a),0xd0a45a)*(.92+.16*hsh(np.floor(a*46)+i*7,3))[:,None];o=mix(o,0x9a6a30,np.abs(z-.5)>.40);o=mix(o,0x8a5c28,(w%1)<.13);return mix(o,0xf0d08a,(np.abs(z-.36)<.09)*((w%1)>.35)*.8)
-def rafael():
-    """RAFAEL, cutter of the cane: straw hat, red scarf, a work jacket the vines have started to climb"""
-    SK=0xa8683e;O=0x55602f;Br=0x4a3426;CR=0xe8dcc4;R0=0xb8242c
-    s=Suit(SK,hair=0x17110f,iris=0x6a8a2c,browc=0x120d0c,vis=dict(eh=(.0084,.0058),ew=.0212,tilt=.0046,inner=-.0026,brow=(.0125,.0135,.0420,.0300,.0690,.0250),browh=.0096,jaw=.0770,chin=.0215,frown=-.0034,mouth=(-.0700,.0240)),face=dict(beard=(goatee(),),wrinkle=.6),sw=.230,bulk=1.02,head=1.13)
-    J=s.J;c=s.hc;s.scalp(rows=10,off=.004);s.curls(52,.0185,.018,s.locp(0x211815),-.10,.55,4,.0,1.0,s.hairw(),6,7,ymax=.02);fw=s.frontw()
-    for i,(x,y1,sw,r) in enumerate(((-.050,.020,-.026,.0135),(-.026,.032,-.022,.0140),(.004,.030,.018,.0135),(.034,.024,.026,.0135),(.060,-.002,.024,.0125),(-.068,-.006,-.016,.0125))): s.clump([s.hd(x*.8,.092,-.070),s.hd(x,.078,-.104),s.hd(x+sw*.6,.056,-.120),s.hd(x+sw,y1+.014,-.112),s.hd(x+sw*.55,y1+.002,-.108)],r,s.hairp(0x211815),fw,7,6,.7,up=(1,0,0),key='fr',i=i,m=3,prof=([0,.15,.5,.8,1],[.7,1.,1.1,.8,.25]))
-    # ---- the hat
-    HC=s.hd(0,.072,.034);tl=(.26,0,.09);wv=lambda x,i:1+(.022*math.sin(x*3+1)+.012*math.sin(x*7))*(i<4)+(.016*math.sin(x*29)*(i==0));pr=[(.345,-.030),(.300,-.012),(.240,.004),(.180,.014),(.150,.020),(.146,.040),(.143,.085),(.128,.128),(.095,.152),(.050,.162),(.003,.165)]
-    s.hats(pr,lambda q:dict(rgb=straw(q),mat=np.full(len(q['u']),2),ao=.6),HC,tl,nu=34,shape=wv,thick=.007,lining=lambda q:dict(rgb=straw(q)*.62,mat=np.full(len(q['u']),2),ao=.4),name='hat',ldens=.7,fine=True);s.hats([(.156,.022),(.157,.030),(.155,.052),(.152,.056)],fab(R0,folds=.8,stitch=False,dirs=(1.,.1)),HC,tl,nu=26,thick=.003,name='hatband',inner=False)
-    # ---- skin and legs
-    s.arms(t0=.34);s.mitts();s.throat(1.70);s.ring(fab(0x3a2820,trim=0x6a5042,tw=.003,folds=0,mat=2),.655,.690,.0070,.006,name='cuffA');s.ring(rope_paint(0xc8a868),.705,.728,.0070,.007,name='cuffB')
-    def trs(q): P=q['P'];a=(legang(P)-1.45)*.115;y=P[:,1];o=fill(len(y),Br);bx=np.maximum(np.abs(a)-.054,np.abs(y-.830)-.072);o=mix(o,mul(Br,1.14),aaw(bx,q));o=mix(o,mul(Br,.55),aaw(np.abs(bx)-.0016,q));f=np.maximum(np.abs(a)-.058,np.abs(y-.892)-.020);o=mix(o,mul(Br,1.28),aaw(f,q));o=mix(o,mul(Br,.55),aaw(np.abs(f)-.0015,q));return mix(o,0xd0a45a,aaw(np.hypot(a,y-.884)-.0050,q))
-    s.pants(trs,.410,1.32,seed=6);s.legring(fab(mul(Br,.85),folds=.7),.394,.430,.0200,.009);s.legwrap(0xdccdae,.13,.42);s.sandal(strap=0x3a2820)
-    # ---- shirt, jacket
-    s.top(fab(CR,folds=1.1,trim=0xb8a888,tw=.006,seed=2),1.20,lambda a:1.735-.060*np.exp(-(a/.28)**2),None,.010,nu=34,nv=12,inner=False,fold=.004,name='shirt')
-    def jk(q,o):
-        P=q['P'];x,y=np.abs(P[:,0]),P[:,1];fr=P[:,2]<.02
-        b=np.maximum(np.abs(x-.112)-.036,np.abs(y-1.500)-.034);o=mix(o,mul(O,1.14),aaw(b,q)*fr);o=mix(o,mul(O,.5),aaw(np.abs(b)-.0015,q)*fr);b=np.maximum(np.abs(x-.112)-.040,np.abs(y-1.528)-.013);o=mix(o,mul(O,1.28),aaw(b,q)*fr);o=mix(o,mul(O,.5),aaw(np.abs(b)-.0014,q)*fr);o=mix(o,mul(O,.5),aaw(np.abs(y-1.625+.08*x)-.0013,q)*(~fr));return crest(o,q,'butterfly',CR,(0,1.480),.115)
-    s.top(fab(O,trim=mul(O,1.35),tw=.010,folds=1.2,seed=7,over=jk),lambda a:1.110+.02*np.cos(a*2),1.768,lambda h_:.44+1.4*np.maximum(0,h_-1.62)+.25*np.maximum(0,1.45-h_),.030,nu=40,nv=13,thick=.012,fold=.008,lining=fab(mul(O,.55),folds=.6),sdf=s.Us,name='jacket')
-    def slv(q):
-        P=q['P']-J['shoulderA'];t=P@s.hu;r=P-s.hu*t[:,None];a=np.arctan2(r@s.hb,r@s.hf)-1.35;u=a*.085/.042;v=(.165-t)/.027;o=fill(len(t),O);m=aaw(np.maximum(np.abs(u)-1,np.abs(v)-1)*.03,q);f=flag('cuba')(-u,v);return o*(1-m[:,None])+f*m[:,None]
-    s.sleeve(fab(slv,folds=1.3,stitch=False,seed=5,dirs=(.95,.3)),-.04,.330,.026,fold=1.1,nu=22);s.ring(fab(mul(O,1.18),folds=.7,trim=mul(O,1.5),tw=.005),.300,.372,.040,.013,nu=20,flare=.004,name='rolled',inner=True)
-    s.strip([(1.30,1.30),(.95,1.40),(.45,1.53),(0,1.600),(-.40,1.668)],.0160,fab(0x4a3424,trim=0x7a5a3c,tw=.004,folds=0,mat=2),.018,.007)
-    # ---- scarf
-    s.scarf(fab(R0,folds=1.5,stitch=False,seed=3,over=lambda q,o:mix(o,0x7a1420,(tri(q['s']*17+.4*np.sin(q['t']*30))<.14)*.8)),.112,.050,1.785,2,.044);rd=fab(R0,folds=1.2,trim=0xe06a5a,tw=.005,lining=None) if 0 else fab(R0,folds=1.2,trim=0xe06a5a,tw=.005)
-    s.place['cape0']=('chest',V(-.05,1.745,.135));s.place['cape1']=('cape0',V(-.09,1.50,.20));wt=lambda P:(lambda a,b:s.w1(chest=1)*(1-a)[:,None]+(s.w1(cape0=1)*(1-b)[:,None]+s.w1(cape1=1)*b[:,None])*a[:,None])(ss(1.76,1.66,P[:,1]),ss(1.56,1.44,P[:,1]))
-    for i,(x,l,w) in enumerate(((-.055,.46,.056),(-.100,.36,.048))):
-        U=np.linspace(-1,1,7);v=np.linspace(0,1,10)[:,None];y=1.775-l*v;P=np.stack([x-.10*v*(1+.5*i)+U*w*(.55+.6*v),y-.030*np.abs(U)*v,.140+.085*v**.7+.012*np.sin(U*4+v*7+i)+.012*i],-1);s.sheet(P,.007,rd,wt,np.zeros(P.shape)+V(0,0,1),name='scarftail',lining=fab(0x8a1820,folds=.8),ldens=.5)
-    # ---- belt: pouches, a gourd in its net, coils of rope
-    s.belt(fab(0x4a3424,trim=0x7a5a3c,tw=.005,folds=0,mat=2),1.198,.024,.050,.011);s.buckle(CARVED('butterfly'),.042,.032,1.198,0,.004);s.pouch(.55,1.140,.040,.048,.026,0x6a4e38,out=.056);s.pouch(-.55,1.140,.036,.046,.026,0x6a4e38,out=.056)
-    g_=s.rim(1.18,1.060,.130);WG=s.w1(hips=.45,legA=.55);net=lambda q:dict(rgb=mix(lerpc(q,0xb87a30,0xd89a48,ss(.1,.7,q['v'])),0x5a3818,(np.minimum(tri(q['u']*7+q['v']*5),tri(q['u']*7-q['v']*5))<.15)),spec=.45);s.tube([g_+V(0,y,0) for y in (-.072,-.058,-.020,.022,.050,.066,.086,.108,.122,.130)],[.012,.046,.068,.058,.034,.028,.038,.032,.017,.016],net,WG,12,'leather',name='gourd',low=3,caps=(.4,0));s.tube([g_+V(0,.126,0),g_+V(0,.152,0)],[.0135,.0110],fab(0x8a5a30,folds=0,stitch=False),WG,7,name='cork',caps=(.2,.4),low=2);s.rope([s.rim(1.18,1.205,.070),g_+V(0,.10,-.034),g_+V(.0,.075,-.036)],.0055,0xd8c08a,WG,8,name='gourdcord',low=2)
-    for k in range(4): s.rope([s.rim(-.95-.05*k,1.205,.066),s.rim(-1.15,1.02-.05*k,.095+.016*k),s.rim(-1.55,.855-.045*k,.115+.016*k),s.rim(-1.95,1.00-.05*k,.095+.012*k),s.rim(-2.15-.05*k,1.205,.066)],.0120,0xcaa868,s.hangw(-1.5,1.22),26,name='coil',nu=6)
-    s.rope([s.rim(a_,1.186+.004*math.sin(a_*4),.078) for a_ in np.linspace(-1.05,-2.05,8)],.0120,0xcaa868,s.hipw(1.2),12,name='coilwrap',nu=6)
-    # ---- the vine
-    rs=np.random.RandomState(4);gp=lambda a,b:lambda q:dict(rgb=mix(lerpc(q,mul(a,.75),b,ss(0,.8,q['v'])),mul(a,1.7),(np.abs(q['u']-.5)<.05)|((tri(q['v']*5-np.abs(q['u']-.5)*2)<.12)*(np.abs(q['u']-.5)<.42))),spec=.3);G1=gp(0x4a8424,0x6cb034);G2=gp(0x5a9a2a,0x8cc83c)
-    def vine(pts,W,n,sz,sd):
-        cc=curve(pts,n);s.rope(cc,.0065,0x5a7a2a,W,raw=True,nu=5,name='vine',low=2)
-        for i,p in enumerate(cc[1:]):
-            for k in range(2 if i%2 else 1): d=norm(V(rs.normal(0,.7),rs.normal(-.15,.5),0)+norm(p*[1,0,1])*.75);l=sz*(.8+.5*rs.rand());s.leaf(p,p+d*l,l*.36,(G1,G2)[i%2],W,n=norm(V(d[0]*.2,.8,d[2]*.2)+norm(p*[1,0,1])*.5),nu=2,nv=5,bend=.25,cup=.20,key='lf%d'%(i%2),i=0,m=1,low=3 if i%2 else 2)
-    vine([s.at(a_,h_,.040,s.Us)[0] for a_,h_ in ((.62,1.720),(.95,1.752),(1.55,1.745),(2.05,1.690),(2.35,1.560),(2.45,1.420),(2.30,1.270),(2.10,1.160))],s.fig.torso,15,.080,1);vine([s.rim(.88,1.200,.075),s.rim(.80,1.05,.100),s.rim(.92,.90,.115),s.rim(.84,.74,.125),s.rim(.92,.60,.130)],s.hangw(.85,1.22),10,.085,2)
-    s.earrings('ring',GOLD,.013);return s
-def suntri(W,Y): # white and gold triangles
-    def f(q): x,y=q['s']/.044,q['t']/.060;t=tri(x);o=fill(len(x),W);o=mix(o,Y,t>np.abs(y-.5)*1.7+.12);o=mix(o,W,t>np.abs(y-.5)*1.7+.44);return mix(o,Y,t>np.abs(y-.5)*1.7+.70)
+def star_(x,y,r,k=8): a=np.arctan2(y,x)+np.pi/2;d=np.hypot(x,y);return (d-r*(.16+.84*np.clip(1-tri(a/(2*np.pi)*k+.5)*1.55,0,1)**1.5))*.4
+def fort_(x,y,r): b=lambda x0,x1,y0,y1:np.maximum(np.maximum(x0*r-x,x-x1*r),np.maximum(y0*r-y,y-y1*r));o=np.minimum.reduce([b(-1.,1.,-.8,-.10),b(-1.,-.62,-.8,.55),b(.62,1.,-.8,.55),b(-.22,.22,-.8,.25)]);return np.maximum(o,-b(-.16,.16,-.9,-.35))
+def petals(cols,sz=.115,r=.036,seed=1,when=None): # painted five-petal flowers, scattered
+    rs=np.random.RandomState(seed);g=np.stack(np.meshgrid(np.arange(-14,15),np.arange(-2,15)),-1).reshape(-1,2).astype(float);g[:,0]+=.5*(g[:,1]%2);g=(g+rs.uniform(-.16,.16,g.shape))*sz;t=cKDTree(g);ph=rs.rand(len(g))*6;pal=np.array([C(c) for c in cols])[rs.randint(0,len(cols),len(g))];rr=r*rs.uniform(.75,1.15,len(g))
+    def f(q,o): X=np.stack([q['x'],q['t']],1);_,i=t.query(X);d=X-g[i];h=np.hypot(d[:,0],d[:,1]);a=np.arctan2(d[:,1],d[:,0])+ph[i];m=aaw(h-rr[i]*(.40+.60*np.abs(np.cos(a*2.5))**.8),q)*(1 if when is None else when(q));return o*(1-m[:,None])+pal[i]*m[:,None]
     return f
+def solene():
+    """SOLÈNE, seer of the mirrors: a tall violet head wrap, a white robe with red and blue flowers"""
+    SK=0x9e4521;P0=0x4b2f80;PL=0x5a3a92;W=0xf2dccf;R0=0xcc3844;LI=0xb8a0c4;BL=0x3f4a9c;MG=0x9a3f9a
+    s=lady(SK,iris=0x7e3018)
+    c=s.hc;h=s.hh;s.scalp(rows=10,off=.004);WH=s.w1(head=1)
+    # ---- the wrap: a round crown of folds and a knot on top
+    fo=lambda sd:fab(PL,folds=1.4,fs=.62,seed=sd,dirs=(1.,.55),over=lambda q,o:mix(o,mul(PL,.60),aaw(np.abs(((q['x']*.55+q['t'])/.030+.25*np.sin(q['x']*18))%1-.5)*.030-.0016,q)))
+    s.hats([(.118,-.010),(.136,.010),(.156,.050),(.166,.100),(.160,.145),(.134,.185),(.092,.208),(.045,.216),(.004,.217)],fo(4),s.hd(0,.085,.030),(-.10,0,.02),WH,nu=28,shape=lambda x,i:1.0+.030*math.sin(x*5+i*.9)+.030*math.sin(x*2+1),thick=.004,name='wrap',inner=False)
+    s.hats([(.062,.0),(.080,.018),(.084,.044),(.068,.068),(.036,.082),(.004,.086)],fo(7),s.hd(.006,.255,.026),(-.06,0,-.08),WH,nu=18,shape=lambda x,i:1.0+.05*math.sin(x*3+i),thick=.004,name='knotwrap',inner=False);s.band(fab(MG,folds=.6,fs=.5,trim=mul(MG,1.25),tw=.004),.086,.017,.024,.06,thick=.008,bulge=.005,name='wrapband',nu=34)
+    s.earrings('hoop',0x6a7a9a,.015,.0040);s.on('AB',lambda:s.tube([s.hd(.103,-.082,.002)+V(0,-y,0) for y in (.0,.008,.022,.036,.046)],[.003,.0085,.0115,.0075,.001],fab(0xe2c69a,folds=0),s.w1(earA=1),7,name='drop',low=2));p=s.hd(-.112,.018,-.020);s.flower(p,(-1,.2,-.6),.026,0xf4e4dc,0xe2c69a,WH,low=2)
+    s.bust(lo=1.5);s.arms(t0=.40);s.mitts();s.handwrap(CR,.640,.700,.62,off=.010)
+    s.pants(LI,.36,1.30,seed=3);s.legring(fab(mul(LI,.8),folds=.5),.345,.385,.018,.009);s.legwrap(WRAP,.200,.375,.0085,line=.60);s.sandal(0x5a3a30,0x3a2824)
+    # ---- the robe crosses over the chest; red stones at the throat
+    fl=petals((0xcc3844,0x43438f,0x43438f,0xcc3844),.105,.040,6)
+    def cr(q,o): P=q['P'];x,y=P[:,0],P[:,1];f=P[:,2]<0;d=np.abs((x+.010)-(y-1.475)*.52)-.026;e=np.abs((x-.010)+(y-1.475)*.52)-.026;o=mix(o,BL,aaw(e,q)*f*(y>1.46));return mix(mix(o,mul(BL,.7),aaw(d-.004,q)*f*(y>1.34)),BL,aaw(d,q)*f*(y>1.34))
+    s.top(fab(W,folds=.9,seed=3,over=both_(fl,cr)),1.24,lambda a:1.765-.13*np.exp(-(a/.17)**2),None,.014,nu=42,nv=13,inner=False,sdf=s.Us,name='robe');s.beads([s.at(a_,h_,.020)[0] for a_,h_ in ((.80,1.768),(.45,1.720),(.16,1.672),(0,1.655),(-.16,1.672),(-.45,1.720),(-.80,1.768))],.0105,[0xb8404e,0x8a2c42],n=20,skin=False);s.beads([s.at(a_,h_,.014)[0] for a_,h_ in ((.50,1.720),(.20,1.632),(0,1.606),(-.20,1.632),(-.50,1.720))],.0065,[0xb8404e],n=16,skin=False)
+    lin=fab(BL,folds=.8,trim=mul(BL,1.4),tw=.010);s.bigsleeve(fab(W,trim=mul(W,.86),tw=.004,folds=.9,seed=5,ends=True,dirs=(.9,.3),over=petals((0xcc3844,0x43438f,0x43438f),.100,.040,8)),-.045,.560,.088,.150,2.1,.70,lining=lin,nu=26,nv=12,point=.12,fold=.012)
+    # ---- skirts: lilac under a long violet coat with a red and white hem
+    s.tailbone(1.24);L2=fab(mul(P0,.62),folds=.6);tr=lambda x:tri(x);hem=lambda q,o:(lambda y:mix(mix(mix(o,R0,aaw(y-.066,q)),W,aaw(np.maximum(y-.050,.018-y-.030*(np.abs(((q['s']/.034)%1)-.5)<.24)),q)),R0,aaw(y-.010,q)))(q['Lv']-q['t'])
+    s.skirt(fab(LI,folds=1.4,seed=7,over=lambda q,o:mix(o,0x7f6796,(tri(q['s']/.23+.2*np.sin(q['t']*7))<.20)*.8)),1.262,lambda a:.470-.03*np.cos(a*2),-np.pi,np.pi,.20,.010,.024,7,nu=36,nv=12,lining=fab(mul(LI,.6)),W=s.robew(1.24),name='under')
+    fl2=petals((0xf2dccf,0xcc3844,0xe88a9a),.120,.034,4,when=lambda q:((q['Lv']-q['t']>.085)&((q['t']>q['Lv']*.45)))*1.)
+    s.skirt(fab(P0,trim=R0,tw=.008,folds=1.2,seed=9,over=both_(fl2,hem)),1.268,lambda a:.395-.03*np.cos(a*2),1.02,2*np.pi-1.02,.30,.028,.026,9,nu=40,nv=14,lining=L2,W=s.robew(1.24),name='coat');s.skirt(fab(P0,trim=R0,tw=.009,folds=1.,seed=10),1.272,lambda a:1.030-.03*np.cos(a*3),-1.75,-.30,.40,.036,.010,6,nu=16,nv=6,lining=L2,name='peplum');s.skirt(fab(P0,trim=R0,tw=.009,folds=1.,seed=11),1.272,lambda a:1.030,.42,1.75,.40,.036,.010,6,nu=14,nv=6,lining=L2,name='peplum2')
+    s.obi(fab(R0,folds=1.,fs=.5,dirs=(1.,.12)),1.268,.013,.040,thick=.011);s.obi(fab(P0,folds=1.,fs=.6,dirs=(1.,.12)),1.306,.028,.018,thick=.010)
+    cit=lambda q,o:both_(on_(star_,P0,0,.225,.085),on_(fort_,P0,0,.092,.052),lambda q,o:mix(o,R0,aaw(np.maximum(np.abs(q['Lv']-q['t']-.026)-.010,.006-np.abs(((q['x']/.022)%1)-.5)*.022),q)))(q,o)
+    s.panel(fab(W,trim=R0,tw=.011,folds=.6,seed=2,over=cit),.20,.108,1.262,.490,.052,.09,lining=fab(mul(W,.8)),nu=10,nv=14,taper=.10)
+    return s
+def straw(q): # woven palm leaf: rings of short plaits, dark seams, a stitched rim
+    a=q['u'];w=q['t']/.030;i=np.floor(w);z=(a*30+(i%2)*.5)%1;o=fill(len(a),0xc08e54)*(.94+.12*hsh(np.floor(a*30+(i%2)*.5)+i*7,3))[:,None];o=mix(o,0x9a6c3e,((w%1)>.62)*.55);o=mix(o,0x6a4428,aaw(np.abs((w%1)-.5)*-.030+.0135,q)*.9);o=mix(o,0x7a5030,(np.abs(z-.5)>.46)*.8);return mix(o,0xd8ac70,(np.abs((w%1)-.28)<.10)*.6)
+def rafael():
+    """RAFAEL, the man of the cane fields: a straw hat, a red scarf, an olive jacket over a bare chest"""
+    SK=0xaa5125;OL=0x616843;R0=0xb42434;BR=0x67543f;LE=0x74422e;BG=0xb0683f
+    s=man(SK,beard=(trimmed(.75),),sw=.240,bulk=1.02,arm=1.16)
+    c=s.hc;s.scalp(rows=8,off=.010,paint=s.hairp(0x241d2c,rows=8,hi=1.4));lp=s.hairp(0x241d2c);s.mane(40,.115,.0270,lp,(0,-.05,.10),1.0,.02,.030,-.12,.30,5,.3,s.w1(head=1),6,.62,7,7,None,.08,.10,3,.10,prof=([0,.15,.5,.8,1],[.8,1.05,1.05,.75,.18]),pts_=5)
+    for i,(x,y1,sw,r) in enumerate(((-.070,.040,-.020,.019),(-.046,.052,-.018,.020),(-.018,.064,-.014,.021),(.014,.060,.012,.021),(.044,.050,.018,.020),(.070,.040,.020,.019))): s.clump([s.hd(x*.8,.128,-.050),s.hd(x,.116,-.096),s.hd(x+sw*.6,.092,-.116),s.hd(x+sw,y1+.008,-.112),s.hd(x+sw*.7,y1-.006,-.106)],r,lp,s.w1(head=1),7,6,.7,up=(1,0,0),key='fr',i=i,m=3,prof=([0,.15,.5,.8,1],[.8,1.05,1.05,.75,.12]))
+    HC=s.hd(0,.118,.018);tl=(-.10,.10,-.10);WH=s.w1(head=1);pr=[(.004,.150),(.030,.146),(.090,.108),(.160,.062),(.222,.022),(.274,-.008),(.296,-.024),(.302,-.034),(.292,-.037)];s.hats(pr,lambda q:dict(rgb=straw(q),mat=np.full(len(q['u']),2),ao=.6),HC,tl,WH,nu=36,thick=.006,lining=lambda q:dict(rgb=straw(q)*.58,mat=np.full(len(q['u']),2),ao=.4),name='hat',ldens=.7,fine=True);s.hats([(.070,.128),(.074,.126),(.086,.116),(.090,.110)],fab(R0,folds=.4),HC,tl,WH,nu=22,thick=.004,name='hatband',inner=False)
+    s.both('ear','head',s.hd(.098,-.034,.004));s.bust();s.arms();s.mitts();s.handwrap(CR,.500,.640,.62,off=.011);s.on('A',lambda:s.ring(fab(0x3a3034,folds=.5),.650,.735,.009,.007,None,name='bracer'))
+    def tr(q): P=q['P'];a=(legang(P)-.30)*.13;y=P[:,1]-.655;d=np.abs(np.maximum(np.abs(a)-.046,np.abs(y+.02)-.125))-.0085;return mix(fill(len(a),BR),CR,aaw(np.where((y<-.05)&(a<0),9.,d),q))
+    legs(s,tr,loose=1.45,strap=0x4a3632,cuff=0x3a302c,band=0x3a3034,seed=5)
+    # ---- jacket: open, cream edges, step pattern on the sleeves
+    lin=fab(mul(OL,.62),folds=.6);s.top(fab(OL,trim=CR,tw=.013,folds=1.1,seed=6),1.285,1.770,lambda h:.52+.6*np.maximum(0,h-1.63)-.12*ss(1.45,1.29,h),.026,nu=40,nv=12,thick=.012,fold=.006,lining=lin,name='jacket')
+    stp=lambda q,o:(lambda x,y:mix(o,CR,aaw(np.minimum.reduce([np.maximum(np.abs(x)-.016,np.abs(y-.020)-.036),np.maximum(np.abs(x+.030)-.015,np.abs(y-.040)-.014),np.maximum(np.abs(x-.030)-.015,np.abs(y+.000)-.014),np.maximum(np.abs(x-.010)-.046,np.abs(y-.020)-.0075)]),q)))(q['x']/1.25,(q['v']-.50)*q['Lv']/1.25)
+    s.sleeve(fab(OL,trim=CR,tw=.004,folds=.9,seed=3,ends=True,over=both_(stp,lambda q,o:mix(o,CR,aaw(np.abs(q['Lv']-q['t']-.050)-.0105,q)))),-.120,.330,None,((-.12,.05,.15,.33),(.014,.018,.026,.052)),nu=22,nv=10,name='sleeve',fold=.6);s.ring(fab(mul(OL,.80),folds=.8,fs=.5),.312,.362,.060,.012,name='rolledcuff')
+    s.scarf(fab(R0,folds=1.3,fs=.55,seed=4),.124,.048,1.778,2,.052);s.scarf(fab(R0,folds=1.3,fs=.55,seed=6),.106,.036,1.826,1,.034);[s.panel(fab(R0,folds=1.,fs=.6,seed=7+i),2.7+i*.25,.045,1.76,1.42-.08*i,-.020,.06,.02,W=s.w1(chest=1),taper=.2) for i in range(2)]
+    # ---- red belt, the long sash with the snail spiral of the river stones
+    s.obi(fab(R0,folds=1.2,fs=.5,dirs=(1.,.15)),1.262,.040,.022,thick=.012);s.belt(LE,1.268,.012,.040);p,D=s.at(.0,1.268,.052);s.buckle(steel(0x5a3a30,0x9a7450,.004,mat=2,wear=0),.018,.016,1.268,.0,.016)
+    snail=lambda x,y,r:np.minimum(np.minimum(spiral_(x,y-.18*r,.72*r,2.1,.20),stroke(x/r,y/r,[(-.95,-.86),(-.40,-.72),(.20,-.74),(.95,-.90)],.085,.03,16)*r),np.minimum.reduce([np.hypot(x-a*r,y+1.10*r)-.085*r for a in (-.45,0,.45)]))
+    s.panel(fab(R0,trim=mul(R0,.72),tw=.005,folds=.9,seed=3,over=on_(snail,CR,0,.150,.066)),.02,.082,1.232,.570,.056,.10,.060,lining=fab(mul(R0,.6)),taper=.12)
+    blk=lambda q,o:(lambda x,y:mix(o,CR,aaw(np.minimum(np.abs(np.maximum(np.abs(x),np.abs(y))-.040)-.0075,np.maximum(np.abs(x-.006)-.022,np.abs(y+.002)-.0075)),q)))(q['x'],q['Lv']-q['t']-.090)
+    s.panel(fab(OL,trim=CR,tw=.011,folds=.9,seed=5,over=blk),.92,.112,1.228,.930,.042,.24,.0,lining=lin,taper=.25);s.panel(fab(OL,trim=CR,tw=.011,folds=.9,seed=6,over=blk),-.80,.100,1.228,.965,.042,.20,.0,lining=lin,taper=.2);s.panel(fab(OL,trim=CR,tw=.011,folds=.9,seed=7),2.75,.100,1.228,.900,.030,.12,.0,lining=lin,taper=.2);s.panel(fab(OL,trim=CR,tw=.011,folds=.9,seed=8),-2.75,.100,1.228,.900,.030,.12,.0,lining=lin,taper=.2)
+    s.pouch(-1.02,1.020,.064,.070,.036,BG,out=.150,W=s.w1(hips=.4,legB=.6),stud=0x6a4a36)
+    return s
 def aaliyah():
-    """AALIYAH, crown of noon: white lacquer edged in gold, braids tied high with gold cuffs, sun marks on the skin"""
-    SK=0x8a522e;W=0xf0ebe2;Y=0xe0a832;BK=0x28232c
-    def marks(x,y,z,col,A):
-        for i in range(3): col=mix(col,0xffd870,A(np.hypot(np.abs(x)-.046-.0095*i,y+.021+.0015*i)-.0023+.0003*i))
-        return mix(col,0xffd870,A(np.minimum(np.hypot(x,y-.044)-.0032,np.maximum(np.abs(x)*3-np.abs(y-.058)*-1-.0125,np.abs(y-.058)-.0065))))
-    s=Suit(SK,hair=0x231714,iris=0xe8a020,browc=0x1a110f,vis=dict(eh=(.0092,.0060),ew=.0234,tilt=.0070,inner=-.0036,brow=(.0140,.0165,.0430,.0320,.0700,.0260),jaw=.0670,chin=.0152,lash=.0056,wing=.0095,lips=(.0036,.0046)),face=dict(lip=0x94483a,marks=marks),fem=True,head=1.12,leg=1.05)
-    J=s.J;KN=s.hd(0,.136,.090);s.hairset(KN+V(0,.02,.06),KN+V(0,-.38,.17));s.crown((0,.126,.090),26,s.hairp(rows=26,hi=1.8),.010,.0065);gp=gold(.004);n_=norm(V(0,.6,.8));e1=V(1,0,0);e2=np.cross(n_,e1)
-    s.surf(np.array([[KN+n_*o+(e1*math.cos(x)+e2*math.sin(x))*r_ for x in np.linspace(0,2*np.pi,17)] for o,r_ in ((-.026,.040),(-.022,.052),(-.004,.056),(.014,.052),(.020,.042))]),steel(Y,0xffe9a8,.005,wear=0,art=lambda q,o:mix(o,mul(Y,.5),aaw(np.abs(((q['s']/.022)%1)-.5)*.022-.0022,q)*(q['e']>.010))),s.w1(head=.8,hair0=.2),KN,'metal',wrap=True,name='tie');lp=s.hairp(0x2a1c18,hi=1.9);rs=np.random.RandomState(5)
-    for i in range(16):
-        a=i*2.4;r=.034*math.sqrt((i+.5)/16);b=KN+e1*math.cos(a)*r+e2*math.sin(a)*r+n_*.010;sx=((i%8)-3.5)/3.5;l=.78+.36*rs.rand();bk=.02*(i%3);q=[b,b+n_*.070+V(sx*.020,.018,0),b+V(sx*.065,.020,.150+bk),b+V(sx*.110,-.14,.185+bk),b+V(sx*.135,-.40,.175+bk),b+V(sx*.135+.02*math.sin(i),-l,.150+bk)];q=[s.free(p_) for p_ in q];s.braid(q,.0190,lp,s.hairw(),(.40+.22*rs.rand(),.80,.93),cuff=0xe8b040,i=i,m=4,key='lb',nu=5,step=1.7)
-    fw=s.frontw()
-    for i,(x,ln,sw) in enumerate(((-.056,.200,-.046),(.056,.180,.046))): p=s.hd(x*.8,.090,-.066);q=[p+V(0,.01,.03),p,p+V(sw*.6,-.020,-.022),p+V(sw,-ln*.45,-.024),p+V(sw*1.05,-ln,-.010)];s.shared('fb',i,2,lambda **k:s.lock(q,.0080,s.locp(0x2a1c18),fw,6,9,tip=.6,dens=.9,**k));s._cuff(q,.80,.0082,gp,fw,l=.022)
-    s.earrings('hoop',0xe8b040,.030,.0056)
-    # ---- skin with sun marks
-    def ink(q,o,part):
-        P=q['P'];x,y=np.abs(P[:,0]),P[:,1]
-        if part=='arm': t=(P-J['shoulderA'])@s.hu;d=np.abs(((t-.345)/.030)%1-.5)*.030-.0022;return mix(o,0xf4c458,aaw(d,q)*(np.abs(t-.375)<.030))
-        fr=P[:,2]<-.02;d=np.abs(x-.040-.42*np.abs(y-1.350))-.0024;d=np.minimum(d,np.abs(x-.066-.42*np.abs(y-1.350))-.0017);d=np.maximum(d,np.abs(y-1.350)-.070);d=np.minimum(d,np.abs(np.hypot(x,y-1.660)-.018)-.0018);return mix(o,0xf4c458,aaw(d,q)*fr)
-    s.ink_=ink;s.bust();s.arms();s.mitts();la=lambda sd,**k:steel(W,0xe8b848,.0075,seed=sd,wear=.12,mat=2,dark=.80,streak=.4,**k)
-    # ---- legs: black leggings, white greaves
-    s.tight(BK,.145,.007,trim=0x4a4250,tw=.006,nv=20) if 0 else s.pants(BK,.150,.0,1.26,True,.20,trim=0x4a4250,tw=.006,nv=20,nu=18);s.sandal(sole=0x7a5a34,strap=0xe8e0d0)
-    ch=lambda q,o:mix(o,Y,aaw(np.abs(((q['t']+np.abs(q['x'])*.8)/.070)%1-.5)*.070-.0028,q)*(q['e']>.012)*(q['v']>.18))
-    s.lplate(1.30,g([0,.5,1],[.640,.600,.540]),g([0,.6,1],[.150,.165,.210]),.016,9,11,.011,la(1,art=ch),ridge=.010,name='greave',bw=.009,rise=.004);s.lplate(1.10,g([0,.5,1],[.735,.700,.645]),g([0,.6,1],[.560,.575,.605]),.024,8,6,.012,steel(Y,0xfff0b8,.007,wear=0,art=lambda q,o:mix(o,mul(Y,.55),aaw(np.abs(np.hypot(q['x'],q['t']-.085)-.024)-.0020,q))),ridge=.014,name='kneeplate',bw=.009,rise=.004)
-    # ---- breastplate
-    def br(q,o): x,y=np.abs(q['P'][:,0]),q['P'][:,1];d=np.abs(y-1.578+.50*np.abs(x-.070))-.0024;f=q['P'][:,2]<0;return crest(mix(o,Y,aaw(d,q)*f),q,'sun',Y,(0,1.575),.075)
-    s.top(la(3,art=br),lambda a:1.478-.020*np.exp(-((np.abs(a)-.38)/.24)**2)+.02*ss(1.,2.2,np.abs(a)),lambda a:1.665-.085*np.exp(-(a/.22)**2)-.050*ss(.8,1.9,np.abs(a)),None,.0140,nu=40,nv=8,mat='leather',fold=0,name='breastplate',inner=False,thick=.011);s.yoke(.092,.013,la(5),.0085,.007,-.74,.62,.082,.080);p,D=s.at(0,1.560,.026);s.gem(p,D,(0,1,0),.014,.019,.010,gp,steel(0xf07a1a,0xffe0a0,.002,wear=0),s.w1(chest=1))
-    s.pauldron(la(7,art=ch),2,'A',.98,1.25,grow=.012,thick=.010,bw=.0095,mat='leather');s.ring(fab(BK,trim=Y,tw=.004,folds=0),.225,.285,.0060,.006,name='armband')
-    s.aplate(np.pi/2,1.45,lambda d:.440+.020*d,lambda d:.700-.012*d,lambda t:.015+.045*np.clip(.55-t,0,.2),9,7,.010,la(9,art=ch),s.w1(elbowA=.6,twA=.4),mat='leather',bw=.0085,name='bracer');s.ring(gp,.705,.730,.0090,.007,mat='metal',name='bangle')
-    N_=[s.at(a_,h_,.010)[0] for a_,h_ in ((.85,1.768),(.50,1.722),(.20,1.692),(0,1.685),(-.20,1.692),(-.50,1.722),(-.85,1.768))];s.beads(N_,.0095,[0xf6f0e4,Y],n=20)
-    # ---- waist and white skirts
-    s.tailbone(1.24);lin=fab(0xc9bfcc,folds=.7);tb=border(suntri(W,Y),.060,Y)
-    s.skirt(fab(W,trim=Y,tw=.006,folds=1.1,seed=4,over=both_(tb,sides(lambda q:suntri(W,Y)(q),.060,Y)),ao=.6),1.250,lambda a:.420+.10*np.cos(a+.4),.80,2*np.pi-.80,.66,.010,.034,8,nu=38,nv=14,lining=lin,W=s.robew(1.24),name='train');s.skirt(fab(0xe6dfd6,trim=Y,tw=.008,folds=1.2,seed=6,ao=.6),1.258,lambda a:.930+.15*np.cos(a-1.4),.40,5.60,.46,.026,.022,8,nu=30,nv=8,lining=lin,name='overskirt')
-    s.flagcloth('antigua',.0,.110,1.236,.730,.040,.08,trim=Y,point=.10)
-    s.obi(fab(W,trim=0xcfc6c4,tw=.004,folds=1.3,dirs=(1.,.12)),1.274,.028,.018,thick=.012);s.obi(steel(Y,0xffe9a8,.004,wear=0),1.236,.0095,.050,thick=.008,sdf=None) if 0 else s.belt(steel(Y,0xffe9a8,.004,wear=0),1.236,.0110,.040,.008);s.buckle(steel(Y,0xffe9a8,.006,wear=0,art=lambda q,o:carve(q,o,'sun',0x7a4a10)),.042,.036,1.250,0,.010);s.pouch(.95,1.130,.044,.056,.028,0x4a3a34,out=.075,W=s.w1(hips=.5,legA=.5));q=s.rim(.42,1.225,.068);s.tube([q+V(0,y,0) for y in (.0,-.012,-.030,-.052,-.070,-.082)],[.008,.014,.022,.025,.017,.005],steel(0xf0a828,0xfff0b0,.003,wear=0),s.hipw(1.2),9,'metal',name='flask',low=2)
+    """AALIYAH, daughter of noon: white cloth edged with gold, a ring of sun behind the shoulders"""
+    SK=0x914228;W=0xf0d8c6;G_=0xf8b00c;TR=0xd0aa86;LE=0x74473c
+    s=lady(SK,iris=0x8e4a16)
+    KN=s.hd(0,.186,.010);s.tube([s.hd(0,.110,.016),s.hd(0,.150,.016),KN],[.066,.046,.044],s.hairp(0x221b22,rows=10),s.w1(head=1),12,name='hairstem',caps=(0,0));s.hairset(KN+V(0,-.02,.05),KN+V(0,-.36,.15));lp=s.locp(0x221b22);s.crown((0,.142,.030),14,s.hairp(0x221b22,rows=14,hi=1.8),.013,.009);hairring(s,KN+V(0,.004,0),(0,1,.05),.056,.0125,n=2,l=.022)
+    s.tail(KN+V(0,.016,0),(0,1,.06),30,.215,.0245,lp,.85,(0,.20,.15),.62,.0,.05,3,seg=9,flat=.95,vary=.2,pts=8,prof=([0,.1,.9,1],[.85,1.05,1.,.55]),key='locs',m=5);s.tail(s.hd(0,.125,.095),(0,.25,1.),24,.70,.0190,lp,.75,(0,-.30,.60),1.2,.010,.04,8,seg=11,flat=.95,vary=.25,pts=8,prof=([0,.1,.9,1],[.85,1.05,.95,.5]),key='locs2',m=5)
+    W_=s.hairw();cy=gold(.002)
+    for i,(x,z,l) in enumerate(((1,.034,.40),(1,.068,.46),(-1,.034,.40),(-1,.068,.46))): b=s.hd(x*.098,.075,z);p=[s.free(v) for v in (b,b+V(x*.020,-.05,.012),b+V(x*.030,-.15,.030),b+V(x*.040,-l*.7,.055),b+V(x*.036,-l,.060))];s.shared('sb',i,4,lambda **c:s.lock(p,.0165,lp,W_,7,11,tip=.6,dens=.8,**c))
+    for x,y,z in ((.040,.150,-.050),(-.030,.156,-.046),(.010,.140,-.082),(-.066,.128,-.040)): s.dome(s.hd(x,y,z),norm(V(x*3,1,-.6)),.0085,.006,cy,s.w1(head=1),nu=6,low=1)
+    hoops(s,.026,.0050);s.bust();s.arms();s.mitts()
+    legs(s,TR,loose=1.40,strap=0x41353a,cuff=mul(TR,.80),seed=4);s.legring(fab(G_,folds=.4,trim=mul(G_,1.15),tw=.005),.205,.250,.0160,.008)
+    # ---- halter top: crossed white bands with gold edges
+    def ht(q,o): P=q['P'];x,y=P[:,0],P[:,1];f=P[:,2]<0;d=np.abs((x+.020)*.62-(y-1.610)*.78)-.0062;e=np.abs((x-.020)*.62+(y-1.610)*.78)-.0062;o=mix(o,G_,aaw(np.where(x<.02,e,9.),q)*f*(y>1.53));return mix(o,G_,aaw(d,q)*f*(y>1.49))
+    s.top(fab(W,trim=G_,tw=.0200,folds=.8,seed=2,over=ht),lambda a:1.462+0*a,lambda a:1.772-.020*np.exp(-(a/.30)**2)-.165*ss(.70,1.35,np.abs(a)),None,.013,nu=44,nv=12,inner=False,name='halter');s.collar(fab(W,trim=G_,tw=.008,folds=.4),fab(mul(W,.7)),h=.044,r=.080,open_=.10,flare=.006,y=1.770,thick=.008)
+    for sg in (1,-1): s.strip([(sg*.60,1.728),(sg*.85,1.748),(sg*1.15,1.756)],.019,fab(W,trim=G_,tw=.0065,folds=.3),.020,.010,n=8)
+    s.ring(fab(W,trim=G_,tw=.018,folds=.5,ends=True),.205,.262,.0085,.008,name='armband');s.ring(fab(W,trim=G_,tw=.030,folds=.7,ends=True),.470,.700,.0120,.009,n=6,flare=.008,name='bracer')
+    # ---- belt, sun cloth, split skirt
+    s.belt(fab(G_,folds=.7,fs=.5,trim=mul(G_,.78),tw=.004),1.240,.036,.036,mat='cloth');lin=fab(mul(W,.72),folds=.6)
+    sk=lambda sd:fab(W,trim=G_,tw=.0380,folds=1.1,seed=sd)
+    s.skirt(sk(3),1.225,lambda a:.800-.06*ss(.6,1.5,a),.40,1.85,.52,.036,.018,7,nu=18,nv=9,lining=lin);s.skirt(sk(5),1.225,lambda a:.820-.05*ss(-.4,-1.4,a),-1.85,-.40,.48,.036,.016,7,nu=16,nv=8,lining=lin);s.skirt(sk(7),1.225,lambda a:.840+0*a,1.90,2*np.pi-1.85,.50,.030,.018,8,nu=20,nv=9,lining=lin);s.skirt(sk(8),1.232,lambda a:1.075+0*a,.50,1.9,.40,.046,.012,7,nu=14,nv=5,lining=lin);s.skirt(sk(9),1.232,lambda a:1.075+0*a,-1.9,-.50,.40,.046,.012,7,nu=14,nv=5,lining=lin)
+    s.panel(fab(W,trim=G_,tw=.0290,folds=.8,seed=2,over=both_(lambda q,o:mix(o,G_,aaw(np.abs(np.abs(q['x'])*.55+(.105-(q['Lv']-q['t'])))-.0110,q)),lambda q,o:(lambda x,y:mix(mix(o,0xc27a06,aaw(sun_(x,y,.098,10)-.0045,q)),0xffb806,aaw(sun_(x,y,.098,10),q)))(q['x'],q['t']-.150))),-.02,.112,1.238,.770,.062,.10,.070,lining=lin,taper=.18)
+    s.pouch(1.10,1.090,.078,.068,.040,LE,out=.084,W=s.w1(hips=.45,legA=.55));s.pouch(-1.80,1.080,.040,.056,.028,LE,out=.066,W=s.w1(hips=.45,legB=.55))
     return s
 CAST=dict(nyla=nyla,malik=malik,solene=solene,rafael=rafael,aaliyah=aaliyah)

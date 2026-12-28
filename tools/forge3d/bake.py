@@ -13,9 +13,7 @@ def armed(n,s): # what they carry
     for name,build,copies in CARRY.get(n,()): s.gear(name,build,copies)
     return s
 def one(n):
-    if n=='toussaint':
-        import hero_toussaint as h;s=h.build();s.paint();s.visage.finish();print(n,s.save(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../dist/art/models/toussaint.js'),n),flush=True);return
-    m,f=recipe(n);f().bake(n,cls={'founders':'attack'}.get(m,m))
+    m,f=recipe(n);f().bake(n,cls='defense' if n=='toussaint' else {'founders':'attack'}.get(m,m))
 if __name__=='__main__':
     L=sys.argv[1:]
     if len(L)==1: one(L[0])

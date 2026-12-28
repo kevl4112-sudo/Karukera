@@ -1,9 +1,16 @@
 """The wardrobe of the second generation: hands, feet, ears, hair and garments cut from grids around the anatomy of body.py."""
 from visage import *
 # ------------------------------------------------------------------ paint
-def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.035,over=None,seed=0,grad=0.,hem=None,mat=1,ends=False,ao=1.):
-    """anime cloth: a flat colour (or a painted print), long tapering fold shadows with a hard edge, a fine weave, a folded trim with stitches.
-    ends=True keeps the trim to the two short ends (hem and cuff) of an open sheet"""
+_FT=None
+def facets(x,y,seed=0.,sx=.066,sy=.150):
+    """how the sheets paint a fold: the cloth breaks into tall flat planes, each a step lighter or darker. Returns the tone (-1..1) and the crease between two planes"""
+    global _FT
+    if _FT is None:
+        rs=np.random.RandomState(11);g=np.stack(np.meshgrid(np.arange(-34,35),np.arange(-14,30)),-1).reshape(-1,2).astype(float);g[:,0]+=.5*(g[:,1]%2);g+=rs.uniform(-.36,.36,g.shape);_FT=(cKDTree(g),g,np.array([-1.,-.6,-.25,0,0,.2,.5,.9])[rs.randint(0,8,len(g))])
+    T_,g,tone=_FT;u=x/sx+seed*1.37;v=y/sy+seed*.71;u=u+.35*np.sin(v*1.9+seed);d,i=T_.query(np.stack([u,v],1),k=2,workers=1);w=np.linalg.norm(g[i[:,0]]-g[i[:,1]],axis=1);e=(d[:,1]**2-d[:,0]**2)/(2*w+1e-9);k=.5+.5*np.clip(e/.05,0,1);a,b=tone[i[:,0]],tone[i[:,1]];return a*k+b*(1-k),e*sx*np.clip(np.abs(a-b)-1.05,0,.4)*2.5+9*(np.abs(a-b)<1.05)
+def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=False,weave=0.,over=None,seed=0,grad=0.,hem=None,mat=1,ends=False,ao=1.,fs=1.):
+    """painted cloth: a clean colour (or a print) broken into flat planes of light and shade, a plain border with a thin dark line beside it.
+    ends=True keeps the border to the two short ends (hem and cuff) of an open sheet; fs scales the planes"""
     def f(q):
         x,y,P=q['x'],q['t'],q['P'];n=len(x);glow=None;m_=None
         if callable(base):
@@ -12,20 +19,14 @@ def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.
             if isinstance(o,dict): m_=o.get('mat');o=o['rgb']
             o=np.array(o,float)
         else: o=fill(n,base)
-        dk=lambda k:mul(base,k) if not callable(base) else o*k
-        if weave: o=o*(1+weave*(np.where((np.floor(x*230)+np.floor(y*230))%2>0,1,-1)*.5))[:,None]
-        if grad: o=o*(1-grad*(q['v']-.4))[:,None]
-        if folds:
-            a,b=dirs;w=x*b+y*a;l=y*b-x*a;s=np.zeros(n)
-            for i,(fr,am) in enumerate(((11,1.),(19,.7),(33,.45))): s+=am*np.sin(w*fr*2*np.pi/ .62+seed*1.7+i*2.1+1.6*np.sin(l*(5+3*i)+seed+i))
-            t=ss(.86,.93,s/1.75+.22*np.sin(l*9+seed));u=ss(1.02,1.09,s/1.75+.22*np.sin(l*9+seed));lt=1-.42*ss(.70,.92,o.mean(1));o=o*(1-(.20*folds*t+.13*folds*u)*lt)[:,None];h=ss(-1.02,-1.10,s/1.75);o=o+(1-o)*(.045*folds*h)[:,None]
         if over: o=over(q,o)
+        if grad: o=o*(1-grad*(q['v']-.4))[:,None]
         e=np.minimum(q['v'],1-q['v'])*q['Lv'] if ends else q['e']
         if trim is not None:
-            m=aaw(e-tw,q);tc=(trim(q) if callable(trim) else fill(n,trim));tc=tc*(1+.14*ss(tw*.62,tw*.95,e)-.10*ss(tw*.30,0,e))[:,None];d_=dk(.40);o=o*(1-m[:,None])+tc*m[:,None];o=mix(o,d_,aaw(np.abs(e-tw)-.0011,q))
+            m=aaw(e-tw,q);tc=(trim(q) if callable(trim) else fill(n,trim));tc=tc*(1+.07*ss(tw*.55,tw*.95,e)-.07*ss(tw*.30,0,e))[:,None];o=o*(1-m[:,None])+tc*m[:,None];o=mix(o,o*.42,aaw(np.abs(e-tw)-.0010,q)*.85)
             if line is not None: o=mix(o,line,aaw(np.abs(e-tw-.0052)-.0011,q))
-            if stitch: o=mix(o,mul(trim,1.55) if not callable(trim) else 0xe8dcc0,aaw(np.abs(e-tw*.80)-.0006,q)*((q['s']+q['t'])*110%1<.62)*.7)
-        elif stitch: o=mix(o,np.clip(dk(1.7),0,1),aaw(np.abs(e-.0075)-.0006,q)*((q['s']+q['t'])*110%1<.6)*.55)
+        if folds:
+            a,b=dirs;w=x*b+y*a;l=y*b-x*a;k,c=facets(w,l,seed,.066*fs,.150*fs);k=k*folds;o=o*(1+np.where(k<0,.24*k,.11*k))[:,None]*(1+np.minimum(k,0)[:,None]*np.array([[.03,.04,-.05]]));o=mix(o,o*.60,aaw(c-.0010,q)*.55*min(1.,folds))
         r=dict(rgb=o,mat=np.full(n,mat) if m_ is None else m_,ao=ao)
         if glow is not None: r['mat']=np.where(glow>.25,5,r['mat'])
         return r
@@ -33,7 +34,7 @@ def fab(base,trim=None,tw=.0,line=None,folds=1.,dirs=(0.,1.),stitch=True,weave=.
 def steel(base=0x8f8b96,rim=0xcfc7c6,bw=.0095,art=None,wear=1.,seed=0,dark=.70,mat=3,streak=1.):
     """hand painted plate: brushed bands, a bright bevel, chipped edges, an engraved line inside the border"""
     def f(q):
-        x,y,e,P=q['x'],q['t'],q['e'],q['P'];n=len(x);g=.5+.5*np.sin(x*31+seed*2.2+1.3*np.sin(y*13+seed));o=fill(n,base)*(1+.13*streak*(ss(.55,.75,g)-ss(.45,.2,g)*.8)+.05*np.sin(x*410+3*np.sin(y*37)))[:,None];o=o*(1.06-.16*q['v'])[:,None];sp=.45+.3*ss(.55,.75,g)
+        x,y,e,P=q['x'],q['t'],q['e'],q['P'];n=len(x);g=.5+.5*np.sin(x*31+seed*2.2+1.3*np.sin(y*13+seed));o=fill(n,base)*(1+.13*streak*(ss(.55,.75,g)-ss(.45,.2,g)*.8)+(.05*np.sin(x*410+3*np.sin(y*37)) if mat==3 and streak>0 else 0))[:,None];o=o*(1.06-.16*q['v'])[:,None];sp=.45+.3*ss(.55,.75,g)
         o=mix(o,mul(base,dark),aaw(np.abs(e-bw-.0016)-.0012,q))
         if art is not None: o=art(q,o)
         k=noise(P,60,seed);r=mix(fill(n,rim),mul(rim,.66),ss(.35,.6,k)*.75);m=aaw(e-bw,q);o=o*(1-m[:,None])+r*m[:,None];o=mix(o,0xf6f0ea,aaw(e-.0018,q)*(k<.25)*.75)
@@ -54,7 +55,7 @@ def madras3(a=0x7d2036,b=0x1c1a24,c=0xe3b24a,d=0xd9cdb8,s=1.):
     return f
 class Garb(Forge3):
     def __init__(s,fig):
-        super().__init__(fig);J=s.J;s.headat=V(0,J['neck'][1]+.07,0);s.slim=.93;s.f_hand()
+        super().__init__(fig);J=s.J;s.headat=V(0,J['neck'][1]+.07,0);s.slim=.97;s.f_hand()
     def both(s,n,parent,p,ang=0.):
         for q,g in (('A',1),('B',-1)): s.place[n+q]=(parent+q if parent+q in IX else parent,V(p[0]*g,p[1],p[2]),ang*g)
     # ---- rays around the body
@@ -81,7 +82,7 @@ class Garb(Forge3):
             for k,(ph,bend) in enumerate(((.47,.10),(.29,.20),(.24,.20))): a+=bend;v=norm(d*math.cos(a)-b*math.sin(a));ps.append(ps[-1]+v*l*ph*hz)
             s.fing[n]=ps
         t0=h(.026,.024,-.012);d1=norm(u*.70+w*.66-b*.30);d2=norm(u*.86+w*.42-b*.34);d3=norm(u*.92+w*.26-b*.36);s.fing['th']=[t0,t0+d1*.034*hz,t0+d1*.034*hz+d2*.036*hz,t0+d1*.034*hz+d2*.036*hz+d3*.030*hz]
-        s.both('ixa','hand',s.fing['ix'][0],ang);s.both('ixb','ixa',s.fing['ix'][1],ang);s.both('fgb','fing',(s.fing['mi'][1]+s.fing['ri'][1])/2,ang);s.both('tha','hand',s.fing['th'][1],ang);s.both('thb','tha',s.fing['th'][2],ang)
+        s.both('ixa','hand',s.fing['ix'][0],ang);s.both('ixb','ixa',s.fing['ix'][1],ang);s.both('fgb','fing',s.fing['ri'][1],ang);s.both('tha','hand',s.fing['th'][1],ang);s.both('thb','tha',s.fing['th'][2],ang)
         E=s.J['elbowA'];s.both('tw','elbow',E+u*.17,ang)
         H=Prims();H.cone(Wr-u*.03,h(.02,0),.027*hz,.028*hz,k=0);R=np.stack([b,-u,-w],1)
         H.ell(h(.058,.000,.002),(.0170*hz,.052*hz,.0440*hz),R,k=.016);H.ell(h(.046,.026,-.010),(.0150*hz,.034*hz,.018*hz),R,k=.014);H.ell(h(.050,-.022,-.009),(.0135*hz,.036*hz,.016*hz),R,k=.014)
@@ -89,7 +90,7 @@ class Garb(Forge3):
         H.cone(s.fing['th'][0],s.fing['th'][1],.0150*hz,.0130*hz,k=.014);s.palm=H
         s.rad={'ix':.0100,'mi':.0104,'ri':.0098,'pi':.0086,'th':.0114}
     def fingw(s,n):
-        a,b,root={'ix':('ixaA','ixbA','handA'),'th':('thaA','thbA','handA')}.get(n,('fingA','fgbA','handA'));p=s.fing[n];k0,k1=(1,2) if n=='th' else (0,1);d=norm(p[k0+1]-p[k0]);d2=norm(p[k1+1]-p[k1])
+        a,b,root={'ix':('ixaA','ixbA','handA'),'mi':('ixaA','ixbA','handA'),'th':('thaA','thbA','handA')}.get(n,('fingA','fgbA','handA'));p=s.fing[n];k0,k1=(1,2) if n=='th' else (0,1);d=norm(p[k0+1]-p[k0]);d2=norm(p[k1+1]-p[k1])
         def f(P): x=(P-p[k0])@d;y=(P-p[k1])@d2;i=ss(-.010,.004,x);j=ss(-.006,.007,y);o=np.zeros((len(P),len(BONES)));o[:,IX[root]]=1-i;o[:,IX[a]]=i*(1-j);o[:,IX[b]]=i*j;return o
         return f
     def hands(s,skin,nail=None,glove=None,gp=None,upto=.80,back=None):
@@ -132,8 +133,8 @@ class Garb(Forge3):
             def tp(q,z1=z1): o=skin(q)['rgb'];m=(q['N'][:,1]>.55)&(q['P'][:,2]<z1+.012)&(q['P'][:,2]>z1-.004);return dict(rgb=mix(o,mul(o.mean(0),1.22),m*1.),ink=.55)
             s.tube(c,[r*.95,r*1.05,r*1.0,r*.86],tp,W,8,'skin',up=(0,1,0),caps=(0,.7),name='toe',ink=.55,dens=1.3)
     # ---- ear: a bowl with a folded rim
-    def ear(s,skin,z=.004,y=-.004,k=1.):
-        h=s.fig.hs*k;c=s.fig.hc+V(.0905*s.fig.hs*s.slim,y*s.fig.hs,z*s.fig.hs);a=np.linspace(0,2*np.pi,17);ox=np.cos(a)*(.0185+.0040*np.sin(a))+.003*np.sin(a);oy=np.sin(a)*.0315-.002*np.cos(a);tilt=.42;R=rot(0,-tilt,0)
+    def ear(s,skin,z=-.002,y=-.012,k=1.55):
+        h=s.fig.hs*k;c=s.fig.hc+V(.1030*s.fig.hs*s.slim,y*s.fig.hs,z*s.fig.hs);a=np.linspace(0,2*np.pi,17);ox=np.cos(a)*(.0185+.0040*np.sin(a))+.003*np.sin(a);oy=np.sin(a)*.0315-.002*np.cos(a);tilt=.98;R=rot(0,-tilt,0)
         rows=[]
         for r,d in ((.0,-.0010),(.38,-.0030),(.62,.0005),(.76,.0042),(.90,.0078),(1.0,.0070),(1.06,.0025),(1.0,-.0030),(.80,-.0080)):
             x=ox*r;yy=oy*r-.002*(1-r);rows.append(c+(R@np.stack([d+.0+0*x+.0022*(r>.3)*(r<.8)*np.cos(a*2+.6),yy,-x*1.0+.0085],0)).T*h)
