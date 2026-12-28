@@ -107,7 +107,7 @@ class Extras(Armour):
         return s
     def beard(s,col=None,n=44,l=.030,r=.0125,seed=2,low_=-.118,top=-.056,wide=1.25,curl=.4):
         """tufts on the jaw, longer at the chin"""
-        rs=np.random.RandomState(seed);pt=s.hairp(col,hi=1.7);W=s.w1(head=1)
+        rs=np.random.RandomState(seed);hp=s.hairp(col);pt=lambda q:dict(hp(q),spec=.04);W=s.w1(head=1)
         for i in range(n):
             a=rs.uniform(-wide,wide);k=math.cos(a);y=rs.uniform(low_+.030*(1-k),top+.030*(1-k)*1.2);d=V(math.sin(a),-.18,-math.cos(a));p=cast(s.vis.H,V(0,y,-.02)[None],norm(d)[None],.2,-.002,.002)[0]
             if abs(p[0])<.030 and p[1]>-.0835: continue

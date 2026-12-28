@@ -125,3 +125,24 @@ The emblems (`tools/forge3d/icons.js`) are bold signs that can be told apart at 
 The finer light is switched on by the game (`A.fine` in `game.js`); SIKLÒN keeps the older one.
 
 **Limits.** The sounds were checked by measuring (loudness, attack, a speech recogniser on the names), not by ear, and the Creole has not been checked by a speaker. Real phones, tablets and graphics chips were not measured.
+
+## 8. Version 1.1.0: drawn, not modelled
+
+What was wrong: the fighters were well modelled and looked it. Soft half-tones, a round nose, round cheeks and small eyes say "statue"; an animation drawing says the same thing with a flat colour, one shadow with a hard edge and a line.
+
+**The face.**
+
+- Eyes are about half again as large, with a flat upper lid drawn as a thick lash, a tall iris that is dark above and bright below, two highlights and the hard shadow of the lid on a cool white.
+- The jaw is a V. The nose is a ridge and a small shadow under its tip, the mouth one ink line that opens only to speak or shout.
+- Skin is one colour. Shadows are shapes painted by hand under the nose, the lip and the chin. Women have three short strokes on the cheek, the heaviest fighters hard planes.
+- Heads are a fifth larger, so that a face can be read across the ring.
+
+**The body.** Light falls in two tones with one crisp edge per material, and a thin warm line where skin turns into shadow. Before the light is computed, the directions of the surface are smoothed (`_calm` in `mesh.py`), so that a shadow is one large shape instead of every fold of the model. The traced contact shadows are laid in two flat steps. Hair is a flat colour with dark partings, and its shine is a zigzag band painted by hand.
+
+**The lines.** Ink is thicker. A fighter near the camera keeps black ink; the colour of their side comes in with distance, where it is needed to tell the sides apart.
+
+**The places.** The world is laid down in a few tones with an edge between them, like the background plate of an animation: blue-violet in the shade, warm in the sun, clear skies. Bare earth is the one colour that is held back, because it would compete with the fighters (`CEL` in `anime-post.js`, on with `{cel:true}`).
+
+**The ultimate.** Behind the eyes, the hands and the name, the place disappears and only drawn lines of speed are left, in the colour of the technique, redrawn twelve times a second (`streak`). With reduced motion they stand still.
+
+SIKLÒN uses the same fighters, so their faces changed there as well; its light and its places did not.

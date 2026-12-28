@@ -60,7 +60,7 @@ function decode3(key,m,take){
   const small=new T.BufferGeometry();for(const k in h.attributes)small.setAttribute(k,h.attributes[k]);small.setIndex(new T.BufferAttribute(thin(pos,ix,.011),1));small.boundingSphere=h.boundingSphere;small.morphTargetsRelative=true;small.morphAttributes.position=h.morphAttributes.position;out.face={geometry:h,low:small,at:f.at,eye:[f.eye[0],1-f.eye[1],f.eye[2],f.eye[3]],iris:f.iris,morphs:f.morphs};}
  m.data=m.tex=m.mask=null;return cache[key]=out;}
 // ink that takes a dark tint of what it outlines; the mask's alpha says how heavy the line is (light on faces and fingers)
-function tintedInk(map,mask){if(!T.ShaderMaterial)return null;return new T.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},thick:{value:.0021}},side:T.BackSide,
+function tintedInk(map,mask){if(!T.ShaderMaterial)return null;return new T.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},thick:{value:A.fine?.0029:.0021}},side:T.BackSide,
  vertexShader:'uniform float thick;uniform sampler2D mask;attribute vec3 shell;varying vec2 vU;\n#include <common>\n#include <morphtarget_pars_vertex>\n#include <skinning_pars_vertex>\nvoid main(){vU=uv;\n#include <skinbase_vertex>\nvec3 objectNormal=shell;\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\n#include <skinning_vertex>\nvec4 mv=modelViewMatrix*vec4(transformed,1.);vec3 vn=normalize(normalMatrix*objectNormal);float a=clamp((textureLod(mask,uv,0.).a-.30)/.70,0.,1.);mv.xyz+=vn*thick*a*pow(max(.2,-mv.z*1.664/projectionMatrix[1][1]),.75);gl_Position=projectionMatrix*mv;}',
  fragmentShader:'uniform sampler2D map;varying vec2 vU;void main(){vec3 c=texture2D(map,vU).rgb;gl_FragColor=vec4(c*c*.20+vec3(.006,.004,.009),0.);\n#include <colorspace_fragment>\n}'});}
 function decode(id,src){const key=(src||'')+id;
@@ -110,12 +110,13 @@ function livingMaterial(d,face){const fine=A.fine;
 `+s.fragmentShader
   .replace('#include <gradientmap_pars_fragment>',`
 #ifdef KFINE
-vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,normalize(l+kV*(kMat<.5?.62:.34)))+kBias+kHatch;                    // the key light leans towards whoever is looking, so no face is lost against the sun
- if(kMat<.5)return mix(mix(vec3(.50,.31,.30),vec3(.98,.69,.57),smoothstep(-.13,.03,d)),vec3(1.06,1.04,1.02),smoothstep(.09,.25,d));
- if(kMat<1.5)return mix(mix(vec3(.30,.31,.49),vec3(.76,.76,.87),smoothstep(-.02,.01,d)),vec3(1.05,1.04,1.02),smoothstep(.22,.26,d));
- if(kMat<2.5)return mix(mix(vec3(.31,.23,.31),vec3(.74,.70,.72),smoothstep(-.02,.02,d)),vec3(1.02),smoothstep(.26,.30,d));
- if(kMat<3.5)return mix(vec3(.36,.37,.50),vec3(.92,.92,.95),smoothstep(-.02,.02,d));
- return mix(mix(vec3(.30,.28,.44),vec3(.74,.73,.82),smoothstep(-.02,.03,d)),vec3(1.08),smoothstep(.30,.36,d));}
+vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,normalize(l+kV*(kMat<.5?.46:.30)))+kBias+kHatch,w=max(.006,fwidth(d)*.75);  // the key light leans towards whoever is looking, so no face is lost against the sun
+ float a=smoothstep(-w,w,d);                                                                                            // a cel has two tones and one edge
+ if(kMat<.5)return mix(vec3(.64,.45,.50),vec3(1.05,1.03,1.02),a)+vec3(.10,-.10,-.14)*smoothstep(-w,w,d)*smoothstep(.075,.045,d);  // blood glows along the edge of the shadow
+ if(kMat<1.5)return mix(vec3(.46,.46,.68),vec3(1.05,1.04,1.02),a);
+ if(kMat<2.5)return mix(vec3(.44,.38,.52),vec3(1.02,1.,.98),a);
+ if(kMat<3.5)return mix(vec3(.42,.43,.60),vec3(.98,.98,1.),a);
+ return mix(vec3(.50,.48,.72),vec3(1.05,1.04,1.05),a);}
 #else
 vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
  if(kMat<.5)return mix(vec3(.47,.29,.27),vec3(1.),smoothstep(-.05,.11,d));            // skin: soft edge, blood under the shadow
@@ -127,17 +128,22 @@ vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
   .replace('#include <map_fragment>',`#include <map_fragment>
 kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffuseColor.a=opacity;
 #ifdef KFINE
- kV=normalize(vViewPosition);
- {float hq=(vMapUv.x+vMapUv.y*.72)*230.,hw=fwidth(hq);kHatch=(abs(fract(hq)-.5)-.25)*(kMat<.5?.16:.42)*clamp(1.35-hw*2.2,0.,1.);}
+ kV=normalize(vViewPosition);if(kMat<.5)diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,.86)*vec3(1.12,1.12,1.14);
+ {float hq=(vMapUv.x+vMapUv.y*.72)*230.,hw=fwidth(hq);kHatch=(abs(fract(hq)-.5)-.25)*(kMat<.5||kMat>2.5?0.:.13)*clamp(1.35-hw*2.2,0.,1.);}
 #endif
 #ifdef KFACE
  vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
- if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=ep-kGaze.xy;float r=length(c),w=fwidth(r)+.004,R=kIrisR;
-  vec3 e=mix(vec3(.66,.62,.63),vec3(.88,.85,.84),smoothstep(.16,-.12,ep.y));
-  float t=smoothstep(-.8*R,.75*R,c.y);vec3 ir=mix(kIris*1.75+vec3(.03),kIris*.45,t);ir=mix(ir,kIris*2.3+vec3(.05),smoothstep(.30,.0,length(c-vec2(0.,-.55*R))/R)*.8);
-  ir=mix(ir,kIris*.18,smoothstep(.80*R-w,.80*R+w,r));ir=mix(ir,vec3(.015,.01,.014),smoothstep(.43*R+w,.43*R-w,r));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
-  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.50,smoothstep(.12,.40,ep.y+.10*abs(ep.x)));                       // the lid's shadow
-  e=mix(e,vec3(1.),smoothstep(.27*R+w,.27*R-w,length(c-vec2(.36*R,.34*R))));e=mix(e,vec3(1.),.75*smoothstep(.13*R+w,.13*R-w,length(c-vec2(-.38*R,-.40*R))));
+ if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=(ep-kGaze.xy)*vec2(1.17,.93);float r=length(c),w=fwidth(r)+.004,R=kIrisR;
+  // a drawn eye: cool white, the hard shadow of the lid, a tall iris dark above and burning below, two spots of light
+  float lid=ep.y+.10*abs(ep.x);vec3 e=mix(vec3(.97,.96,.95),vec3(.66,.66,.80),smoothstep(.17-w,.17+w,lid));
+  float kl=max(kIris.r,max(kIris.g,kIris.b));vec3 K=kIris/max(kl,.02);K=mix(vec3(dot(K,vec3(.33))),K,1.18)*mix(kl,.80,.45);
+  vec3 ir=mix(K*1.02,K*.40,smoothstep(-.02*R-w,.02*R+w,c.y+.10*R));ir=mix(ir,K*1.55+vec3(.10),smoothstep(w,-w,length(c-vec2(0.,-.62*R))-.40*R));
+  ir=mix(ir,K*.14,smoothstep(.84*R-w,.84*R+w,r));ir=mix(ir,vec3(.020,.012,.022),smoothstep(w,-w,length(c*vec2(1.12,.92))-.40*R));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
+  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.62,smoothstep(.17-w,.17+w,lid)*smoothstep(R+w,R-w,r));
+  e=mix(e,vec3(1.),smoothstep(w,-w,length((c-vec2(.34*R,.36*R))*vec2(1.05,.88))-.30*R));e=mix(e,vec3(1.),.92*smoothstep(w,-w,length(c-vec2(-.40*R,-.46*R))-.13*R));
+  #ifdef KFINE
+  e*=vec3(.93,.97,1.06);
+  #endif
   diffuseColor.rgb=e;}
 #endif`)
   .replace('#include <opaque_fragment>',`
@@ -145,26 +151,31 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  #if NUM_DIR_LIGHTS>0
  vec3 L0=directionalLights[0].direction;float ndl=dot(normal,L0);
  #ifdef KFINE
- {vec3 cx=normalize(vec3(V0.z,0.,-V0.x)),cy=cross(V0,cx),cap=texture2D(kCap,vec2(dot(cx,normal),dot(cy,normal))*.49+.5).rgb;vec3 K0=normalize(L0+V0*.62);float lit=smoothstep(-.12,.12,dot(normal,K0));
-  if(kMat<.5)outgoingLight+=(diffuseColor.rgb*.55+vec3(.055,.035,.02))*smoothstep(.925,.965,dot(normal,normalize(K0+V0)))*lit*(1.-kEyeOn);
-  else if(kMat<1.5)outgoingLight+=diffuseColor.rgb*vec3(.20,.19,.22)*smoothstep(.45,.85,fr);
-  else if(kMat<2.5)outgoingLight+=(diffuseColor.rgb*.8+vec3(.07,.06,.05))*smoothstep(.40,.50,cap.g)*(.35+.65*lit);
-  else if(kMat<3.5){float c=cap.r+(kM.g-.45)*.16;outgoingLight=outgoingLight*(.55+1.55*c)+(diffuseColor.rgb*.75+vec3(.16,.155,.14))*smoothstep(.50,.58,c)*(.4+.6*lit);}
-  else if(kMat<4.5){float c=cap.b*(.50+1.05*kM.g)*mix(.30,1.,smoothstep(.0,.07,kM.g));outgoingLight+=(diffuseColor.rgb*1.5+vec3(.085,.078,.115))*(smoothstep(.13,.22,c)*.55+smoothstep(.34,.42,c)*.7)*(.35+.65*lit);}}
+ {vec3 cx=normalize(vec3(V0.z,0.,-V0.x)),cy=cross(V0,cx),cap=texture2D(kCap,vec2(dot(cx,normal),dot(cy,normal))*.49+.5).rgb;vec3 K0=normalize(L0+V0*.62);float nk=dot(normal,K0),lit=smoothstep(-.02,.02,nk);
+  #ifndef KFACE
+  if(kMat<.5)outgoingLight+=(diffuseColor.rgb*.30+vec3(.03,.02,.015))*smoothstep(.945,.955,dot(normal,normalize(K0+V0)))*lit;
+  else
+  #endif
+  if(kMat>1.5&&kMat<2.5)outgoingLight+=(diffuseColor.rgb*.7+vec3(.07,.06,.06))*smoothstep(.44,.47,cap.g)*(.25+.75*lit);
+  else if(kMat>2.5&&kMat<3.5){float c=cap.r+(kM.g-.45)*.16;outgoingLight=outgoingLight*(.62+.42*smoothstep(.24,.28,c)+.20*smoothstep(.40,.43,c))+(diffuseColor.rgb*.75+vec3(.20,.195,.18))*smoothstep(.53,.56,c)*(.4+.6*lit);}
+  else if(kMat>3.5&&kMat<4.5){float hi=dot(diffuseColor.rgb,vec3(.4)),c=kM.g+.42*nk-.22;outgoingLight+=mix(diffuseColor.rgb*1.5+vec3(.075,.070,.125),diffuseColor.rgb*.45+vec3(.05),smoothstep(.15,.6,hi))*smoothstep(.54,.60,c)*smoothstep(.10,.30,nk);}}  // the shine of hair is painted on every lock; the light only says how wide it opens
  #else
  if(kMat>2.5&&kMat<3.5){ // steel answers the sky above and the ground below in hard bands
   vec3 rf=reflect(-V0,normal);float up=dot(rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float g=kM.g*.35;outgoingLight*=1.+.34*smoothstep(.30,.34,up+g)*smoothstep(.62,.58,up+g)-.22*smoothstep(-.12,-.16,up);outgoingLight+=diffuseColor.rgb*vec3(.16,.13,.10)*smoothstep(-.45,-.50,up)+vec3(.20,.20,.19)*smoothstep(.84,.87,up+g)*smoothstep(-.1,.0,ndl);}
  if(kMat>3.5&&kMat<4.5){ // a band of light across the locks, broken by the painted strands
   vec3 dp1=dFdx(-vViewPosition),dp2=dFdy(-vViewPosition);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);vec3 H=normalize(L0+V0*1.4);float h=dot(normal,H);float band=smoothstep(.80,.835,h+(kM.g-.5)*.22)*smoothstep(.985,.95,h+(kM.g-.5)*.10);outgoingLight+=(diffuseColor.rgb*1.2+vec3(.055,.05,.075))*band*step(.02,kM.g)*smoothstep(-.05,.1,ndl);}
  #endif
- float rim=smoothstep(.70,.76,fr)*smoothstep(.02,.26,ndl)*far*(1.-kEyeOn);
+ float rim=smoothstep(.72,.75,fr)*smoothstep(.10,.16,ndl)*far*(1.-kEyeOn);
  #ifdef KFACE
  rim*=.55;
+ #endif
+ #ifdef KFINE
+ if(kMat>3.5&&kMat<4.5)rim*=.35;
  #endif
  outgoingLight+=rim*(diffuseColor.rgb*vec3(.95,.86,.70)+vec3(.075,.068,.055));
  #endif
 #ifdef KFINE
- outgoingLight=outgoingLight*1.12+diffuseColor.rgb*(kMat<.5?vec3(.19,.13,.12):vec3(.12,.13,.20));
+ outgoingLight=outgoingLight*1.12+diffuseColor.rgb*(kMat<.5?vec3(.17,.14,.14):vec3(.13,.14,.20));
 #else
  outgoingLight=outgoingLight*1.06+diffuseColor.rgb*(kMat<.5?vec3(.13,.09,.09):vec3(.09,.10,.17));
 #endif
@@ -173,7 +184,7 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  if(kMat>4.5&&kEyeOn<.5)outgoingLight=diffuseColor.rgb*(1.75+.45*beat);
  outgoingLight+=kAura*kGaze.z*kEyeOn*.5;
 #ifdef KFINE
- outgoingLight+=kTeam.rgb*kTeam.w*.75*smoothstep(.68,.92,fr)*(1.-kEyeOn);
+ outgoingLight+=kTeam.rgb*kTeam.w*mix(.16,.85,smoothstep(7.,24.,vViewPosition.z))*smoothstep(.68,.92,fr)*(1.-kEyeOn);          // near by, a drawing keeps its own black line; far away the colour of its side takes over
 #else
  outgoingLight+=kTeam.rgb*kTeam.w*smoothstep(.46,.86,fr)*(1.-kEyeOn);                                          // a side's colour along the edge, where a game asks for it
 #endif

@@ -11,11 +11,9 @@ def build():
     vis=Visage(**VIS);vis.K0=s;fp=face_paint(VIS,HAIR,beard=(goatee(),),scars=SCARS,stubble=.35);vis.build(s,lambda v,q:fp(v,q),hair=HAIR,iris=0x8a4a26)
     s.sym(s.ear,skin);s.neck(skin,1.79)
     line=[(0,.0700),(.012,.0745),(.030,.0800),(.050,.0790),(.066,.0700),(.0735,.0520),(.0790,.0250),(.0840,.0000),(.0880,-.0200),(.0925,-.0230),(.0965,.0000),(.1000,.0330),(.1160,.0400),(.1330,.0220),(.1420,-.0200),(.1600,-.0600),(.2200,-.0820),(.3142,-.0840)]
-    def cp(q):
-        a=q['u']*22;k=tri(a+.5);o=fill(len(k),HAIR)*(1+.35*ss(.2,.9,k)*0+.0)[:,None];o=mix(o,mul(HAIR,.42),(k<.20));o=mix(o,mul(HAIR,1.9),(tri(a*3+q['v']*2.5)<.10)&(k>.3));o=mix(o,mul(SKIN,.55),(k<.16)*ss(.30,.02,q['v'])*.8);return dict(rgb=o,spec=.42+.25*np.sin(a*np.pi*2)+.10*np.sin(q['v']*40+np.floor(a)*2),ink=.9)
+    import types;from suit import Suit;own=types.SimpleNamespace(hair=HAIR,skin=SKIN);cp=Suit.hairp(own,rows=22);lp=Suit.locp(own,tip=0x4a3630)
     knot=(0,.118,.075);s.cap(vis,line,knot,22,cp)
     K=c+V(*knot)*h;s.place['hair2']=('head',K);s.place['hair0']=('head',K+V(.03,.02,.05));s.place['hair1']=('hair0',K+V(.09,-.06,.12));s.place['hair3']=('head',c+V(0,.05,-.05)*h)
-    def lp(q): o=fill(len(q['u']),HAIR);z=tri(q['v']*q['Lv']/.026+q['u']);o=mix(o,mul(HAIR,.45),(z<.16));o=mix(o,mul(HAIR,1.85),(tri(q['u']*4+q['v']*q['Lv']/.05)<.12)&(z>.3));o=mix(o,0x4a3630,ss(.80,1,q['v'])*.6);return dict(rgb=o,spec=.40+.30*(z-.5))
     met=steel(0xa9a4aa,EDGE,.002,wear=0);gold=steel(GOLD,0xffe39a,.0015,wear=0)
     def hw(P):
         d=np.linalg.norm(P-K,axis=1);a=ss(.03,.10,d);b=ss(.16,.27,d);o=np.zeros((len(P),len(BONES)));o[:,IX['hair2']]=1-a;o[:,IX['hair0']]=a*(1-b);o[:,IX['hair1']]=a*b;return o

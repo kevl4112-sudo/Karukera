@@ -91,6 +91,6 @@ A.buildArena=function(scene,gradient){
  const batch=A.batchScenery(root,64,solids.units);
  const places=[[p=>p.y>TOP-.5,'LE CHEMIN DE RONDE'],[p=>Math.hypot(p.x,p.z)<9.5,'LE CERCLE DU KA'],[p=>p.z<-33&&Math.abs(p.x)<14,'SOUS LA TRIBUNE'],[p=>p.z>33&&Math.abs(p.x)<14,'LA PORTE DU SUD'],[p=>p.x>33&&Math.abs(p.z)<14,'LA PORTE DU LEVANT'],[p=>p.x<-33&&Math.abs(p.z)<14,'LA PORTE DU COUCHANT']];
  return {root,solids,H,batch,bowl:{R,top:TOP,W:WALK},limits:{x:R+WALK+1,z:R+WALK+1},fog:[120,430],far:470,title:'L’ARÈNE DES ÉPREUVES',duel:[[0,8],[0,-7]],
-  mood:{sun:[0xffc48a,2.85,[-40,33,24]],hemi:[0xc4c6f2,0xa89078,1.85],fog:0xe6b6a2,haze:[.95,.74,.68],grade:[.76,1.0,.86,1],top:0x3f62bc,low:0xf2b48e,rays:.9},
+  mood:{sun:[0xffc48a,2.85,[-40,33,24]],hemi:[0xc4c6f2,0xa89078,1.85],fog:0xe6b6a2,haze:[.95,.74,.68],grade:[.96,1.0,1.0,.5],top:0x3f62bc,low:0xf2b48e,rays:.9},
   place:p=>{for(const [t,n] of places)if(t(p))return n;return 'L’ARÈNE DES ÉPREUVES';},spawns:[[[0,29],[-6,31],[6,31],[0,36]],[[0,-29],[6,-31],[-6,-31],[0,-36]]]};};
 })(window);

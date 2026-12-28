@@ -7,6 +7,7 @@ const T=window.THREE,A=window.KarukeraArt,Q=new URLSearchParams(location.search)
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),num=(k,d)=>Q.has(k)?+Q.get(k):d;
 for(const id of ['loading','menu','hud','touch'])document.getElementById(id)?.classList.add('hidden');
 for(const e of [...document.body.children])if(e.tagName!=='SCRIPT'&&e.id!=='game')e.style.display='none';
+A.HEAD_SIZE=1.20;A.fine={cap:new T.TextureLoader().load(`art/maps/matcap.webp?v=${A.build||1}`)}; // drawn exactly as in the game
 const canvas=document.getElementById('game'),renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new T.Scene();scene.background=new T.Color(0x9fb4c4);

@@ -12,7 +12,7 @@ global.KarukeraCamera=function(camera,solids){
   kick(fov){s.lensV+=fov*9*api.soft;},shake(n){n*=api.soft;s.trauma=Math.min(1,Math.max(s.trauma,n));},
   // staged shots of the ultimate: eyes, hands, the spirit rising behind its caller. The side with room is chosen once per shot.
   stage(dt,c){const p=c.player,u=p.ultimatePose,a=u.age,P=p.root.position,shot=a<.27?'eyes':a<.48?'hands':'rise',fresh=s.shot!==shot;let at,d,fov,az,el,roll;
-   if(shot==='eyes'){at=p.head?p.head.getWorldPosition(A1):A1.set(P.x,P.y+1.6,P.z);at.y+=.13;const k=a/.27;d=1.28-k*.34;fov=30;az=.34-k*.16;el=-.02;roll=-.06+k*.03;}
+   if(shot==='eyes'){at=p.head?p.head.getWorldPosition(A1):A1.set(P.x,P.y+1.6,P.z);at.y+=.085;const k=a/.27;d=1.34-k*.30;fov=30;az=.34-k*.16;el=-.02;roll=-.06+k*.03;}
    else if(shot==='hands'){at=p.hands?p.hands[0].getWorldPosition(A1).lerp(p.hands[1].getWorldPosition(A2),.5):A1.set(P.x,P.y+1.2,P.z);const k=(a-.27)/.21;at.y+=.05;d=1.75-k*.25;fov=37;az=-.72+k*.22;el=-.16;roll=.07;}
    else{const k=(a-.48)/.37;at=A1.set(P.x,P.y+2.15+k*.35,P.z);d=5.0+k*.9;fov=66;az=.30+k*.20;el=-.32;roll=-.07+k*.05;}
    if(fresh){s.shot=shot;s.flip=1;const room=q=>{const y=p.angle+Math.PI+az*q;v.set(at.x+Math.sin(y)*d,at.y,at.z+Math.cos(y)*d);const h=motion.firstHit(at,v,solids,{x:.15,y:.15,z:.15});return h===null?1:h;};if(room(1)<.98&&room(-1)>room(1))s.flip=-1;s.focus.copy(at);}

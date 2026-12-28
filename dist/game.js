@@ -8,7 +8,7 @@ try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-pe
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new T.Scene();scene.background=new T.Color(0x8fd0f2);scene.fog=new T.Fog(0xbfe6f4,85,230);
 const camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,330);
-const post=window.KarukeraPost?window.KarukeraPost(renderer,scene,camera,{painted:true}):{enabled:false,flash:0,boost:0,render(){renderer.render(scene,camera);},setSize(){},setEnabled(){},update(){}};if(new URLSearchParams(location.search).has('nopost'))post.setEnabled(false);post.setSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.75));
+const post=window.KarukeraPost?window.KarukeraPost(renderer,scene,camera,{painted:true,cel:true}):{enabled:false,flash:0,boost:0,render(){renderer.render(scene,camera);},setSize(){},setEnabled(){},update(){}};if(new URLSearchParams(location.search).has('nopost'))post.setEnabled(false);post.setSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.75));
 const hemi=new T.HemisphereLight(0xdcecff,0xc8b48a,2.0);scene.add(hemi);const sun=new T.DirectionalLight(0xffe8c2,2.75);const SUN=new T.Vector3(-40,44,20);sun.position.copy(SUN);post.sunDir=SUN.clone().normalize();sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=140;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
 // Painted sky: half a turn of horizon per arena (art/maps/sky_*.webp, tools/forge3d/sky.py) running into a plain zenith. Until the picture is there, and without one, a gradient.
 const skyU={pano:{value:null},on:{value:0},top:{value:new T.Color(.03,.2,.72)},low:{value:new T.Color(.52,.79,.905)}},skies={};
@@ -57,7 +57,7 @@ sampledDiffuseColor.rgb=mix(texture2D(map,vMapUv,4.).rgb*.94,sampledDiffuseColor
 #endif
 diffuseColor *= sampledDiffuseColor;`);}
 art.batchLook=m=>{if(m.isMeshToonMaterial&&!m.transparent&&!m.alphaTest&&!Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')&&!(m.emissive&&m.emissive.getHex()&&!m.map)&&!('BRUSH' in m.defines)){m.defines.BRUSH='';m.needsUpdate=true;}};
-art.farLine=.45;art.calmDust=.5;if(typeof window.Image==='function'&&T.TextureLoader)art.fine={cap:new T.TextureLoader().load(`art/maps/matcap.webp?v=${art.build||1}`)};// far fighters still count as figures for the finish
+art.farLine=.45;art.HEAD_SIZE=1.20;art.calmDust=.5;if(typeof window.Image==='function'&&T.TextureLoader)art.fine={cap:new T.TextureLoader().load(`art/maps/matcap.webp?v=${art.build||1}`)};// far fighters still count as figures for the finish
 const common=new Set(scene.children);
 const ROSTER=art.HEROES?art.HEROES.length:4,anyHero=i=>((i%ROSTER)+ROSTER)%ROSTER;
 // The arenas: the island is always there, the others are built the first time somebody fights in them.
@@ -117,7 +117,7 @@ const isBlocked=(x,y,z)=>near(x,z).some(s=>!s.disabled&&!s.ground&&y<s.y+s.h/2-.
 function populate(st){if(!art.makeWildlife)return;st.wildlife=art.makeWildlife(scene,st.H,gradient,groundUnder);if(st.wildlife)st.wildlife.blocked=isBlocked;}
 function claim(before,layer){for(const o of scene.children)if(!before.has(o)&&!o.userData.shared&&!o.isLight)o.traverse(c=>c.layers.set(layer));}
 populate(stages.island);claim(common,1);
-let seenTouch=false;const DAY={sun:[0xffe8c2,2.75,[-40,44,20]],hemi:[0xdcecff,0xc8b48a,2.0],fog:0xbfe6f4,haze:[.80,.90,.98],grade:[.70,1.0,.82,1],top:0x1e6fe0,low:0xbfe6f0,rays:1};
+let seenTouch=false;const DAY={sun:[0xffe8c2,2.75,[-40,44,20]],hemi:[0xdcecff,0xc8b48a,2.0],fog:0xbfe6f4,haze:[.80,.90,.98],grade:[.90,1.0,1.0,.55],top:0x1e6fe0,low:0xbfe6f0,rays:1};
 function mood(m={}){const q=Object.assign({},DAY,m),[c,k,at]=q.sun;sun.color.setHex(c);sun.intensity=k;SUN.set(...at);if(post.sunDir)post.sunDir.copy(SUN).normalize();hemi.color.setHex(q.hemi[0]);hemi.groundColor.setHex(q.hemi[1]);hemi.intensity=q.hemi[2];scene.fog.color.setHex(q.fog);scene.background.setHex(q.fog);(post.haze||(post.haze=new T.Vector3())).set(...q.haze);(post.grade||(post.grade=new T.Vector4())).set(...q.grade);skyU.top.value.setHex(q.top);skyU.low.value.setHex(q.low);if(!seenTouch)post.rays=q.rays;mood.hemi=q.hemi[2];}
 function useStage(name){if(!stages[name]&&BUILD[name]){const before=new Set(scene.children),v=BUILD[name](scene,gradient);stages[name]=Object.assign({fog:[110,360],far:430,open:true,layer:2+Object.keys(BUILD).indexOf(name),title:'LE GRAND CIRQUE',duel:[[0,78],[0,64]]},v,{name,units:v.solids.units||[],before});}
  const next=stages[name]||stages.island;if(next!==stage){stage=next;solids.length=0;for(const s of stage.solids)solids.push(s);solids.grid=null;motion.limits.x=stage.limits.x;motion.limits.z=stage.limits.z;motion.limits.bowl=stage.bowl||null;}
@@ -185,7 +185,7 @@ function substitute(){
 function unleash(f=player){
  const mine=f===player,name=f.hero.ult?f.hero.ult.n:'CŒUR DES ÎLES';if(f.hp<=0||f.ultimate<100||f.hurt>0||f.recovery>.2||f.ultimatePose||f.chase>0||f.vault){if(mine&&f.hp>0&&f.ultimate<100)toast(name+' · '+Math.floor(f.ultimate)+' % CHARGÉ',.9);return false;}
  const t=targetOf(f);if(t&&t.hp>0)look(f,t.root.position);if(f.wallRun)leaveWall(f,4,3);f.ultimate=0;f.attack=null;f.buffered=null;f.block=false;f.dash=0;f.chase=0;f.castPose=null;f.recovery=3;f.invuln=1.5;
- f.vy=0;f.ultimatePose={age:0,duration:2.4,burst:false,pulses:0,origin:f.root.position.clone()};jutsu?jutsu.charge(f):fx.ultimate(f.root.position,'charge');tech.loom(f);if(fx.sigil)fx.sigil(f.root.position,0xffc94a,4.2,2.2);if(mine){cutinTime=CUTIN;const c=new T.Color(art.HUE&&art.HUE[f.hero.el]||0xffcf70);(post.dimFar||(post.dimFar=new T.Vector3())).set(.07+c.r*.13,.07+c.g*.13,.13+c.b*.15);}else if(nearView(f.root.position,26))toast((f.team?'DANGER · ':'')+f.hero.name+' · '+name,1.4);if(nearView(f.root.position)){hear('focus',f.root.position,{echo:.3});hear('charge',f.root.position,{gain:mine?1:.7},'ultimatecharge');}shout(f,'u',1.15,.12);return true;
+ f.vy=0;f.ultimatePose={age:0,duration:2.4,burst:false,pulses:0,origin:f.root.position.clone()};jutsu?jutsu.charge(f):fx.ultimate(f.root.position,'charge');tech.loom(f);if(fx.sigil)fx.sigil(f.root.position,0xffc94a,4.2,2.2);if(mine){cutinTime=CUTIN;const c=new T.Color(art.HUE&&art.HUE[f.hero.el]||0xffcf70);(post.hue||(post.hue=new T.Vector3())).set(c.r,c.g,c.b);(post.dimFar||(post.dimFar=new T.Vector3())).set(.07+c.r*.13,.07+c.g*.13,.13+c.b*.15);}else if(nearView(f.root.position,26))toast((f.team?'DANGER · ':'')+f.hero.name+' · '+name,1.4);if(nearView(f.root.position)){hear('focus',f.root.position,{echo:.3});hear('charge',f.root.position,{gain:mine?1:.7},'ultimatecharge');}shout(f,'u',1.15,.12);return true;
 }
 // One place decides how hard a blow feels: freeze, lens punch, blur, manga frame, rumble.
 let lastImpact=-9;function feel(level,at){if(level>1)stir(at,level*.4);const L=[0,1,2,3,4][level];hitStop=Math.max(hitStop,[0,.066,.10,.13,.17][L]);if(director)director.hit([0,.28,.7,1,1.35][L]);
@@ -272,7 +272,7 @@ function wear(f){const on=team(),mine=f===player;if(!f.badge){f.badge=new T.Mesh
  if(f.wearing!==f.root){f.wearing=f.root;if(f.shell){f.shell.material.dispose();f.shell=null;}if(f.sculpted&&f.levels&&f.body.geometry.attributes.shell){const m=new T.SkinnedMesh(f.levels[1],shellMat());m.frustumCulled=false;m.castShadow=false;m.bind(f.skeleton,f.body.bindMatrix);f.root.add(m);f.shell=m;}}
  const seen=on&&f.root.visible&&f.hp>0,hot=f===enemy&&locked,c=mine?0xfff2c4:SIDE[f.team],b=f.badge;b.visible=seen&&!hot;if(f.marker)f.marker.visible=!on;
  if(seen){const p=f.root.position,y=floorAt(p),h=p.y-y;b.position.set(p.x,y+.07,p.z);b.rotation.y=f.angle;b.scale.setScalar((mine?1:hot?1.35:1.15)*(1+Math.min(.5,h*.05)));b.material.color.setHex(c);b.material.opacity=(mine?.75:.95)*Math.max(.35,1-h*.07);}
- const s=f.shell,far=f===player?0:f.root.position.distanceTo(camera.position);if(s){s.visible=seen&&!mine&&f.body.visible&&far>3;if(s.visible){const u=s.material.uniforms;u.tint.value.setHex(c).multiplyScalar(hot?1.25:.95);u.view.value.set(innerWidth,innerHeight);u.px.value=(hot?4.6:3.5)*Math.max(.62,innerHeight/900);}}
+ const s=f.shell,far=f===player?0:f.root.position.distanceTo(camera.position);if(s){s.visible=seen&&!mine&&f.body.visible&&far>(hot?4.5:6.5);if(s.visible){const u=s.material.uniforms;u.tint.value.setHex(c).multiplyScalar(hot?1.25:.95);u.view.value.set(innerWidth,innerHeight);const k=clamp((far-6)/14,0,1);u.px.value=(hot?2.2+2.4*k:1.2+2.3*k)*Math.max(.62,innerHeight/900);}}
  for(const m of [f.bodymat,f.skinMat]){const u=m&&m.userData&&m.userData.u;if(u&&u.kTeam){const k=seen&&!mine?hot?.46:.32:0;u.kTeam.value.set(edge[f.team].r,edge[f.team].g,edge[f.team].b,k);}}}
 const edge=[new T.Color(0x2f8dff),new T.Color(0xff3018)];
 // A blow about to fall on you is drawn on the ground first: the disc fills, then it lands.
@@ -428,6 +428,8 @@ function updateAnimeLayer(dt){
  $('points').textContent=points[0];$('pointgain').textContent=pointGain>0?'+'+pointGain:'';$('score-you').textContent=points[0];$('score-rival').textContent=points[1];
  koTime=Math.max(0,koTime-dt);const ko=$('ko');ko.style.opacity=koTime>0?String(Math.min(1,koTime*2)):'0';ko.style.transform=`translate(-50%,-50%) rotate(-8deg) scale(${koTime>1.9?1+(koTime-1.9)*3:1})`;
  cutinTime=Math.max(0,cutinTime-dt);const cut=$('cutin');const cu=started&&cutinTime>0?player.ultimatePose:null,stageOf=!cu||cu.burst?'':cu.age<.27?'eyes':cu.age<.48?'hands':'name';if(cut.dataset){if(cut.dataset.shot!==stageOf)cut.dataset.shot=stageOf;}document.body.classList.toggle('cine',!!cu&&cu.age<1.45);
+ // behind a cut-in the place gives way to drawn lines of speed, redrawn twelve times a second (once only with reduced motion)
+ const lines=post.streak||(post.streak=new T.Vector3());lines.x=stageOf==='name'?clamp((.80-cu.age)*7,0,1):stageOf?1:0;lines.y=stageOf==='name'?1:0;lines.z=reducedMotion?1:Math.floor(time*12)%97;
 }
 // true for a body between the lens and the player, close to the lens: it would hide the fight
 function blocksView(f){const c=camera.position,a=player.root.position,x=f.root.position.x-c.x,z=f.root.position.z-c.z,X=a.x-c.x,Z=a.z-c.z,L=Math.hypot(X,Z)||1,t=(x*X+z*Z)/L,off=Math.abs(x*Z-z*X)/L,was=f.aside?.35:0;return f.aside=f!==enemy&&t>-1&&t<L-1.5+was&&t<4.2+was&&off<.75+was&&Math.abs(f.root.position.y-a.y)<4;}

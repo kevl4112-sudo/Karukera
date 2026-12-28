@@ -63,6 +63,15 @@ def _unbury(s,R,f):
             if q.any(): n[q]=np.minimum(.62,(cv2.GaussianBlur(N_,(0,0),sg)/np.maximum(m,1e-4))[q]);k[q]=(cv2.GaussianBlur(K_,(0,0),sg)/np.maximum(m,1e-4))[q];left&=~q
             if not left.any(): break
         n[left]=.6;k[left]=.25
+def _calm(p,mat):
+    """normals of the big form: creases stay in the outline and in the paint, the light sees a simple body and leaves one clean shape of shadow"""
+    N=p['N'];J,I=N.shape[:2]
+    if mat in(3,5) or p['name'].endswith('/rim') or J<4 or I<4: return N
+    wrap=np.abs(p['P'][:,0]-p['P'][:,-1]).max()<1e-6;a,b=(1.1,.0) if mat==4 else (1.0,1.0) if mat==0 else (1.9,1.7);M=nd.gaussian_filter1d(N,min(a,J*.16),axis=0,mode='nearest')
+    if b:
+        if wrap: M=nd.gaussian_filter1d(M[:,:-1],min(b,I*.10),axis=1,mode='wrap');M=np.concatenate([M,M[:,:1]],1)
+        else: M=nd.gaussian_filter1d(M,min(b,I*.12),axis=1,mode='nearest')
+    l=np.linalg.norm(M,axis=-1,keepdims=True);return np.where(l>.35,M/(l+1e-9),N)
 class Forge3:
     def __init__(s,fig):
         s.fig=fig;s.J=fig.J;s.charts=[];s.parts=[];s.place={};s.face=None;s.meta={};s.solid=[]
@@ -114,7 +123,7 @@ class Forge3:
         E1=np.array(e);return E1,np.cross(T,E1),T
     def tube(s,C,r,paint,W,nu=8,mat='cloth',flat=1.,up=(0,0,-1),caps=(0,0),shape=None,twist=0.,**k):
         """a tube along the points C; r per row, `flat` squeezes it, caps close the ends with a dome"""
-        C=np.asarray(C,float);m=len(C);r=np.broadcast_to(np.asarray(r,float),(m,)).copy();C,r=supple(C,r) if mat=='hair' and m>4 else (C,r);E1,E2,T=s.frames(C,up)
+        C=np.asarray(C,float);m=len(C);r=np.broadcast_to(np.asarray(r,float),(m,)).copy();C,r=supple(C,r) if mat=='hair' and m>4 else (C,r);nu=8 if mat=='hair' and nu in(6,7) else nu;E1,E2,T=s.frames(C,up)
         if caps[0]: C=np.vstack([C[0]-T[0]*r[0]*caps[0],C[0]-T[0]*r[0]*caps[0]*.72,C]);r=np.hstack([r[0]*.02,r[0]*.70,r]);E1=np.vstack([E1[:1],E1[:1],E1]);E2=np.vstack([E2[:1],E2[:1],E2])
         if caps[1]: C=np.vstack([C,C[-1]+T[-1]*r[-1]*caps[1]*.72,C[-1]+T[-1]*r[-1]*caps[1]]);r=np.hstack([r,r[-1]*.70,r[-1]*.02]);E1=np.vstack([E1,E1[-1:],E1[-1:]]);E2=np.vstack([E2,E2[-1:],E2[-1:]])
         a=np.linspace(0,2*np.pi,nu+1);M=len(C);R=r[:,None]*np.ones(nu+1)
@@ -181,7 +190,7 @@ class Forge3:
         pts+=s.solid;tree=cKDTree(np.vstack(pts));img=np.zeros((size,size,3),F);msk=np.zeros((size,size,4),F);msk[...,0]=.5;msk[...,3]=1
         import rays;R=rays.bake(s,size//2) if rays.ready() else None # clean contact shadows and a painted volume, traced by Blender
         if R: _unbury(s,R,size//(size//2))
-        if R: near,sky=[cv2.resize(cv2.GaussianBlur(R[n],(0,0),b),(size,size),interpolation=cv2.INTER_LINEAR) for n,b in (('near',.8),('sky',1.1))]
+        if R: near,sky=[cv2.resize(cv2.GaussianBlur(R[n],(0,0),b),(size,size),interpolation=cv2.INTER_LINEAR) for n,b in (('near',1.4),('sky',3.0))]
         def lit(i,a_,H,W): # the traced light under the rows of one chart
             x,y,w,h,t=s.charts[i]['rect'];c=lambda A:(A[y-3:y-3+W,x-3+a_:x-3+a_+H].T if t else A[y-3+a_:y-3+a_+H,x-3:x-3+W]);return c(near).ravel(),c(sky).ravel()
         def one(job):
@@ -192,10 +201,10 @@ class Forge3:
             q['ao']=ao
             r=c['paint'](q) if c['paint'] else fill(H*W,0x808080);r=r if isinstance(r,dict) else dict(rgb=r);col=r['rgb'];gl=(r.get('mat',np.full(H*W,c['mat']))==5)
             ao=ao*r.get('ao',1.)
-            # contact shadows: a clear step, warm on skin, blue on everything else
-            sk=(r.get('mat',np.full(H*W,c['mat']))==0);tint=np.where(sk[:,None],[.80,.60,.56],[.66,.62,.78]);deep=np.where(sk[:,None],[.60,.38,.36],[.40,.36,.52]);a1=ss(.20,.34,ao)*(~gl);a2=ss(.46,.66,ao)*(~gl);col=col*(1+(tint-1)*a1[:,None]);col=col*(1+(deep/tint-1)*a2[:,None])
-            if R: # what the open sky leaves: warm and full where the form turns up, cooler and deeper where it turns under
-                mt=np.broadcast_to(r.get('mat',np.full(H*W,c['mat'])),(H*W,));g=np.where(sk,ss(.16,.84,sk_),ss(.05,.74,sk_));lo=np.select([sk[:,None],(mt==4)[:,None],(mt==3)[:,None]],[np.array([[.76,.62,.60]]),np.array([[.70,.68,.82]]),np.array([[.72,.72,.84]])],np.array([[.68,.67,.84]]));hi=np.where(sk[:,None],[1.24,1.17,1.08],[1.12,1.10,1.05]);k=g[:,None];col=np.where(gl[:,None],col,col*(lo+(hi-lo)*k))
+            # contact shadows are shapes with an edge, one tone, a second one only in the deepest folds
+            sk=(r.get('mat',np.full(H*W,c['mat']))==0);tint=np.where(sk[:,None],[.72,.53,.56],[.66,.64,.82]);deep=np.where(sk[:,None],[.52,.34,.38],[.42,.40,.60]);a1=ss(.27,.33,ao)*(~gl);a2=ss(.58,.66,ao)*(~gl);col=col*(1+(tint-1)*a1[:,None]);col=col*(1+(deep/tint-1)*a2[:,None])
+            if R and c['name']!='face': # what the open sky leaves, laid down in two flat tones: a cel, not an airbrush
+                mt=np.broadcast_to(r.get('mat',np.full(H*W,c['mat'])),(H*W,));g=np.where(sk,ss(.16,.84,sk_),ss(.05,.74,sk_));lo=np.select([sk[:,None],(mt==4)[:,None],(mt==3)[:,None]],[np.array([[.84,.70,.70]]),np.array([[.78,.76,.88]]),np.array([[.78,.78,.90]])],np.array([[.80,.79,.92]]));hi=np.where(sk[:,None],[1.06,1.04,1.02],[1.07,1.06,1.04]);k=(.22*g+.78*ss(.36,.42,g))[:,None];col=np.where(gl[:,None],col,col*(lo+(hi-lo)*k))
             M=np.stack([np.clip(.5+np.broadcast_to(r.get('bias',0.),(H*W,))-.25*ss(.3,.8,ao),0,1),np.broadcast_to(r.get('spec',0.),(H*W,)),r.get('mat',np.full(H*W,c['mat']))/5.,.30+.70*np.broadcast_to(r.get('ink',c['ink']),(H*W,))],1)
             I=np.clip(col,0,1).reshape(H,W,3).astype(F)[a0-a_:b0-a_];M=M.reshape(H,W,4).astype(F)[a0-a_:b0-a_]
             if turn: I=I.transpose(1,0,2);M=M.transpose(1,0,2)
@@ -213,7 +222,7 @@ class Forge3:
     # ---- file
     def save(s,path,name,q=84):
         Vs=[];Us=[];Ns=[];Ws=[];G=[];o=0
-        for p in s.parts: J,I=p['P'].shape[:2];Vs.append(p['P'].reshape(-1,3)-V(p.get('off',0.),0,0));Ns.append(p['N'].reshape(-1,3));Us.append(s.atlas(p['cid'],p['uv']).reshape(-1,2));Ws.append(p['W']);G.append([I,J,int(p['flip']),p['low']]);o+=I*J
+        for p in s.parts: J,I=p['P'].shape[:2];Vs.append(p['P'].reshape(-1,3)-V(p.get('off',0.),0,0));Ns.append(_calm(p,s.charts[p['cid']]['mat']).reshape(-1,3));Us.append(s.atlas(p['cid'],p['uv']).reshape(-1,2));Ws.append(p['W']);G.append([I,J,int(p['flip']),p['low']]);o+=I*J
         v=np.vstack(Vs);n=np.vstack(Ns);uv=np.vstack(Us);W=np.vstack(Ws);assert len(v)<65536,len(v);sc=float(np.abs(v).max()/32000);top=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,top,1);w/=w.sum(1,keepdims=True)+1e-12;wi=np.floor(w*255).astype(int);wi[:,0]+=255-wi.sum(1);top[wi==0]=0
         raw=[np.round(v/sc).astype('<i2').tobytes(),np.round(np.clip(uv,0,1)*65535).astype('<u2').tobytes(),np.round(np.clip(n,-1,1)*127).astype('i1').tobytes(),top.astype('u1').tobytes(),wi.astype('u1').tobytes()];tr=sum((g[0]-1)*(g[1]-1)*2 for g in G)
         d=dict(v=3,nv=len(v),scale=sc,bones=BONES,joints={k:[round(float(x),4) for x in p] for k,p in s.J.items()},place={k:[p[0],[round(float(x),4) for x in p[1]],round(float(p[2]),4) if len(p)>2 else 0] for k,p in s.place.items()},grids=G,height=round(float(v[:,1].max()),3));d.update(s.meta)

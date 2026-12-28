@@ -1,5 +1,7 @@
 # KARUKERA — Island Clash
 
+Version 1.1.0: fighters, places and ultimates redrawn as an animation, see section 8 of [Docs/ART_DIRECTION.md](Docs/ART_DIRECTION.md).
+
 > This repository holds two games. **KARUKERA** (`dist/index.html`) is described below. **SIKLÒN** (`dist/siklon.html`) is a duel for teams of three with the same fighters and its own rules: see [Docs/SIKLON.md](Docs/SIKLON.md).
 
 Original Caribbean anime action **browser prototype**, inspired by the movement and combat rhythm of the supplied reference clip. It runs without Unreal installation and remains separate from the UE5 source project at `/workspace/Karukera`.

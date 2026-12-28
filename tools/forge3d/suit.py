@@ -429,21 +429,24 @@ class Suit(Gear,Extras,Garb):
     def headw(s,**b): return s.w1(**(b or dict(head=1)))
     def hd(s,x,y,z): return s.hc+V(x,y,z)*s.hh         # head units -> model
     def hairp(s,col=None,rows=0,tip=None,hi=2.0,spec=.42):
-        col=s.hair if col is None else col;lt=C(col).mean()>.5;dk=.74 if lt else .42
+        """hair as a cel painter lays it: one tone, dark parting lines, and in the sheen channel the shape of the shine, a band with a torn edge. The game lights it."""
+        col=s.hair if col is None else col;lt=C(col).mean()>.5;dk=.70 if lt else .38
         def f(q):
             u,v=q['u'],q['v'];a=u*(rows or 3);k=tri(a+.5);o=fill(len(k),col)
-            if rows: o=mix(o,mul(col,dk),k<.20);o=mix(o,mul(col,hi),(np.abs(v-.58)<.030+.075*tri(a*2+.2)*(k>.25))&(k>.24));o=mix(o,mul(s.skin,.55),(k<.16)*ss(.30,.02,v)*.8)
-            else: # fine strands, a bright ring with combed edges, darker roots
-                o=o*(.80+.20*ss(0,.12,v))[:,None];o=mix(o,mul(col,.58),(tri(u*5+.10*np.sin(v*6))<.13)*ss(.03,.15,v));o=mix(o,mul(col,.72),(tri(u*9+.2*np.sin(v*9))<.10)*ss(.35,.6,v));w=.022+.085*tri(u*4+.3)**1.5;o=mix(o,mul(col,hi),np.abs(v-.27-.03*np.sin(u*6.28))<w);o=mix(o,mul(col,1+(hi-1)*.45),np.abs(v-.62)<w*.6)
-            if tip is not None: o=mix(o,tip,ss(.55,.95,q['v']))
-            return dict(rgb=o,spec=spec+.25*np.sin(a*np.pi*2),ink=.9,ao=.35 if lt else 1.)
+            if rows:
+                o=mix(o,mul(col,dk),k<.15);o=mix(o,mul(col,(1+dk)/2),(tri(a*3+.3)<.12)*(k>.3));o=mix(o,mul(s.skin,.50),(k<.15)*ss(.30,.02,v)*.8);saw=tri(a*2+.2);w=.035+.150*saw**1.3;sp=.5+(w-np.abs(v-.52-.05*np.sin(np.floor(a)*2.1)))/.16*(k>.22)-.5*(k<=.22)
+            else:
+                o=mix(o,mul(col,dk),(tri(u*5+.10*np.sin(v*6))<.10)*ss(.03,.15,v));o=mix(o,mul(col,(1+dk)/2),(tri(u*9+.2*np.sin(v*9))<.10)*ss(.35,.6,v));saw=tri(u*4+.3);w=.020+.120*saw**1.5;sp=.5+np.max([w-np.abs(v-.24-.03*np.sin(u*6.28)),w*.75-np.abs(v-.50+.03*np.sin(u*6.28)),w*.5-np.abs(v-.76)],0)/.13
+            if tip is not None: o=mix(o,tip,ss(.55,.75,q['v']))
+            return dict(rgb=o,spec=np.clip(sp,.04,1),ink=.9,ao=.35 if lt else .8)
         return f
     def locp(s,col=None,tip=None,root=None,ts=(.72,1.)):
+        """a lock: rings where it is twisted, two dashes of shine along its back"""
         col=s.hair if col is None else col;lt=C(col).mean()>.5
         def f(q):
-            o=fill(len(q['u']),col)
-            if tip is not None: o=mix(o,tip,ss(ts[0],ts[1],q['v']))
-            b=o.copy();z=tri(q['v']*q['Lv']/.026+q['u']);o=o*np.where(z<.16,.76 if lt else .48,1)[:,None];o=mix(o,np.clip(b*1.75+.02,0,1),(tri(q['u']*4+q['v']*q['Lv']/.05)<.12)&(z>.3));return dict(rgb=o,spec=.16+.22*(z-.5),ao=.35 if lt else 1.)
+            o=fill(len(q['u']),col);u,v=q['u'],q['v']
+            if tip is not None: o=mix(o,tip,ss(ts[0]+.06,ts[1]-.12,v))
+            z=tri(v*q['Lv']/.036+u);long=q['Lv']>.13;o=o*np.where(z<.13,.70 if lt else .42,1)[:,None];sp=.5+np.maximum((.115 if long else .060)+.03*z-np.abs(v-.27),(.050 if long else -.1)+.03*z-np.abs(v-.58))/.12-.45*(z<.13);return dict(rgb=o,spec=np.clip(sp,.04,1),ao=.35 if lt else .8)
         return f
     def crown(s,knot=(0,.118,.075),rows=22,paint=None,off=.010,depth=.0045,line=None,nv=9): return s.cap(s.vis,line or s.line,knot,rows,paint or s.hairp(rows=rows),off,depth,nv)
     def scalp(s,rows=0,off=.008,paint=None,line=None,depth=.0,knot=(0,.150,.020)): return s.cap(s.vis,line or s.line,knot,rows or 12,paint or s.hairp(rows=rows),off,depth,8)
@@ -501,7 +504,7 @@ class Suit(Gear,Extras,Garb):
         """a plait: two rows of lobes set half a step apart"""
         c=curve(pts,60);L=np.linalg.norm(np.diff(c,axis=0),axis=1).sum();k=max(4,int(L/(r*2*step*.95)));n=k*2;c=curve(pts,n);t=np.linspace(0,1,n+1);rr=r*(1-taper*t);W=(s.hairw() if W is None else W);col=s.hair
         def pt(q):
-            v=q['v']*k;u=q['u'];side=np.where((u>.25)&(u<.75),.5,0);z=(v+side)%1;x=np.abs(((u*2)%1)-.5)*2;o=fill(len(v),col);w=(z-.35*x)%1;o=mix(o,mul(col,.42),w<.13);o=mix(o,mul(col,1.9),(np.abs(w-.45)<.08)&(x<.75));o=mix(o,mul(col,.62),(np.abs(w-.72)<.05));return dict(rgb=o,spec=.40+.2*np.sin(w*6.28),ink=.9)
+            v=q['v']*k;u=q['u'];side=np.where((u>.25)&(u<.75),.5,0);z=(v+side)%1;x=np.abs(((u*2)%1)-.5)*2;o=fill(len(v),col);w=(z-.35*x)%1;o=mix(o,mul(col,.38),w<.13);o=mix(o,mul(col,.62),(np.abs(w-.76)<.05));return dict(rgb=o,spec=np.clip(.5+(.15-np.abs(w-.45)-.10*x)/.10,.04,1)*(.55+.45*(tri(q['v']*2)>.35)),ink=.9)
         sh=lambda v,a:1+.17*np.where(np.cos(a)>=-1e-9,1,-1)*np.where((np.round(v*n).astype(int)%2)>0,1,-1)
         s.shared(key,i,m,lambda **kk:s.tube(c,rr,paint or pt,W,nu,'hair',caps=(0,tail*2),name='hairbraid',flat=flat,shape=sh,up=(1,0,0),dens=.8,low=low,**kk));cp=steel(cuff,mul(cuff,1.3),.002,wear=0)
         for q in cuffs: s.shared('bcuff%x'%cuff,0,1,lambda **kk:s._cuff(pts,q,r*(1-taper*q)*1.06,cp,W,l=r*1.3,**kk))
