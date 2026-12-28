@@ -133,14 +133,14 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
 #endif
 #ifdef KFACE
  vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
- if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=(ep-kGaze.xy)*vec2(1.17,.93);float r=length(c),w=fwidth(r)+.004,R=kIrisR;
-  // a drawn eye: cool white, the hard shadow of the lid, a tall iris dark above and burning below, two spots of light
-  float lid=ep.y+.10*abs(ep.x);vec3 e=mix(vec3(.97,.96,.95),vec3(.66,.66,.80),smoothstep(.17-w,.17+w,lid));
-  float kl=max(kIris.r,max(kIris.g,kIris.b));vec3 K=kIris/max(kl,.02);K=mix(vec3(dot(K,vec3(.33))),K,1.18)*mix(kl,.80,.45);
-  vec3 ir=mix(K*1.02,K*.40,smoothstep(-.02*R-w,.02*R+w,c.y+.10*R));ir=mix(ir,K*1.55+vec3(.10),smoothstep(w,-w,length(c-vec2(0.,-.62*R))-.40*R));
-  ir=mix(ir,K*.14,smoothstep(.84*R-w,.84*R+w,r));ir=mix(ir,vec3(.020,.012,.022),smoothstep(w,-w,length(c*vec2(1.12,.92))-.40*R));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
-  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.62,smoothstep(.17-w,.17+w,lid)*smoothstep(R+w,R-w,r));
-  e=mix(e,vec3(1.),smoothstep(w,-w,length((c-vec2(.34*R,.36*R))*vec2(1.05,.88))-.30*R));e=mix(e,vec3(1.),.92*smoothstep(w,-w,length(c-vec2(-.40*R,-.46*R))-.13*R));
+ if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=(ep-kGaze.xy)*vec2(1.20,.90);float r=length(c),w=fwidth(r)+.004,R=kIrisR;
+  // a sharp drawn eye: the iris hangs from the lid, dark above with a pointed edge, one thin slice of colour burning below, a tall pupil and a splinter of light instead of a round spot
+  float lid=ep.y-.02*abs(ep.x);vec3 e=mix(vec3(.97,.96,.95),vec3(.62,.62,.78),smoothstep(.07-w,.07+w,lid));
+  float kl=max(kIris.r,max(kIris.g,kIris.b));vec3 K=kIris/max(kl,.02);K=mix(vec3(dot(K,vec3(.33))),K,1.22)*mix(kl,.84,.50);
+  vec3 ir=mix(K*1.10,K*.34,smoothstep(-w,w,c.y+.16*R-.42*abs(c.x)));ir=mix(ir,K*1.65+vec3(.12),smoothstep(w,-w,abs(length(c-vec2(0.,.10*R))-.74*R)-.085*R)*smoothstep(-.22*R,-.42*R,c.y));
+  ir=mix(ir,K*.10,smoothstep(.83*R-w,.83*R+w,r));ir=mix(ir,vec3(.018,.010,.020),smoothstep(w,-w,length(c*vec2(1.55,.80))-.40*R));ir=mix(ir,kAura*1.6,kGaze.z*smoothstep(R,.2*R,r));
+  e=mix(e,ir,smoothstep(R+w,R-w,r));e*=mix(1.,.66,smoothstep(.07-w,.07+w,lid)*smoothstep(R+w,R-w,r));
+  vec2 h1=c-vec2(.50*R,.26*R),h2=c-vec2(-.44*R,-.36*R);e=mix(e,vec3(1.),smoothstep(w,-w,abs(h1.x-.45*h1.y)*1.7+abs(h1.y)*.80-.31*R));e=mix(e,vec3(1.),.9*smoothstep(w,-w,abs(h2.x-.45*h2.y)*1.8+abs(h2.y)-.15*R));
   #ifdef KFINE
   e*=vec3(.93,.97,1.06);
   #endif

@@ -148,10 +148,10 @@ def baptiste():
     M=c+X*h
     def mk(q):
         L=(q['P']-c)/h;x,y=L[:,0],L[:,1];b=np.abs(x);n=len(x);px=dict(px=q['px']/float(np.mean(h)));o=fill(n,0xa8743a);gr=tri(y*34+1.6*np.sin(b*38)+.5*np.sin(y*21));o=mix(o,0x8a5a2c,(gr<.24));o=mix(o,0xc08c4c,(gr>.82)*.8);D=0x4a2a16
-        ey=.002+.28*(b-.030);e=np.maximum(np.abs(y-ey)-.0085*np.sqrt(np.clip(1-((b-.043)/.025)**2,0,1)),np.abs(b-.043)-.025);o=mix(o,D,aaw(e-.0052,px))
+        u=np.clip((b-.016)/.058,0,1);ey=-.0035+.42*(b-.018);yu=ey+.0098*np.interp(u,[0,.12,.40,.62,.86,1],[0,.50,1.,.92,.50,0]);yl=ey-.0060*np.interp(u,[0,.30,.66,.88,1],[0,.55,1.,.62,0]);e=np.maximum(np.maximum(y-yu,yl-y)*.92,np.abs(b-.045)-.029);o=mix(o,D,aaw(np.maximum(np.maximum(y-yu-.0062*(.35+.65*u),yl-y-.0030*(.4+.6*u))*.92,np.abs(b-.047)-.034),px)) # cut with two strokes of the knife: a long slanted slit
         for pts,w in (([(.014,.028),(.040,.046),(.078,.044)],.0020),([(.020,.050),(.046,.066),(.070,.066)],.0016),([(.064,-.020),(.074,-.052),(.056,-.084)],.0020),([(.076,-.014),(.084,-.045)],.0014),([(.016,-.066),(.034,-.082),(.040,-.104)],.0018)): o=mix(o,D,aaw(stroke(b,y,pts,w,w*.4),px))
         rr=np.hypot(b-.058,y+.046);t=np.arctan2(y+.046,b-.058)/(2*np.pi);o=mix(o,D,aaw(np.where(rr<.015,np.abs(((rr/.0090-t)%1)-.5)*.0090-.0012,9.),px));rr=np.hypot(x,y-.036);o=mix(o,D,aaw(np.abs(rr-.0085)-.0013,px));o=mix(o,0x2fae9c,aaw(rr-.0050,px));o=mix(o,D,aaw(np.maximum(np.abs(y+.107)-.0026,b-.026),px));o=mix(o,0xe8dcc0,aaw(np.abs(b-.0835*np.interp(y,[-.14,-.1,-.05,.05],[.28,.60,.98,1.]))-.0011,px)*.55)
-        eye=aaw(e+.0010,px);o=mix(o,0x9afbe8,eye);o=mix(o,0x0f3a3a,aaw(np.maximum(np.abs(b-.040)-.0030,e+.001),px));return dict(rgb=o*(1-.35*eye)[:,None],mat=np.where(eye>.5,5,2),spec=.35)
+        eye=aaw(e+.0010,px);o=mix(o,0x9afbe8,eye);o=mix(o,0x0f3a3a,aaw(np.maximum(np.abs(b-.043)-.0024,e+.0008),px));return dict(rgb=o*(1-.35*eye)[:,None],mat=np.where(eye>.5,5,2),spec=.35)
     s.sheet(M,.010,mk,s.w1(head=1),np.zeros_like(M)+V(0,0,-1),'leather',name='mask',inner=True,dens=2.6,low=3)
     for sg in (1,-1): # shells tied beside the mask
         p=s.hd(sg*.100,.030,-.030);s.tube([p,p+V(sg*.012,-.05,-.006),p+V(sg*.010,-.125,-.010)],.0048,0 or fab(RP,folds=0,stitch=False),s.hairw(),5,name='cord',low=2);[s.tooth(p+V(sg*(.010+.003*k),-.075-.036*k,-.010),V(sg*.10,-1,-.05),.040,.0110,0xf0e6d0,s.hairw(),flat=.6,bend=.05) for k in range(3)]

@@ -6,10 +6,10 @@ const C=A.motionClips.C,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,sm=t=>{t=clamp(t
 // ---- expressions, as weights of the sculpted shapes
 const NAMES=['blink','squint','wide','brow_down','brow_up','jaw','grit','smile','sad'];
 const face=o=>NAMES.map(n=>o[n]||0);
-const FACE={neutral:face({}),focused:face({brow_down:.5,squint:.3}),effort:face({brow_down:.85,squint:.25,grit:.85}),shout:face({jaw:1,brow_down:1,wide:.3}),hurt:face({blink:.72,brow_up:.9,grit:1,sad:.3}),
+const FACE={neutral:face({}),focused:face({brow_down:.5,squint:.18}),effort:face({brow_down:.85,squint:.25,grit:.85}),shout:face({jaw:1,brow_down:1,wide:.3}),hurt:face({blink:.72,brow_up:.9,grit:1,sad:.3}),
  ultimate:face({brow_down:1,grit:1,wide:.4}),victory:face({smile:.85,squint:.4}),ko:face({blink:1,jaw:.32,sad:.3}),blink:face({blink:1}),tired:face({brow_up:.35,jaw:.24,sad:.25,squint:.2})};
 // what a face does when nothing happens: some of them never stop grinning
-const LADY={brow_down:-.30,squint:.12,smile:.10},TEMPER={leo:{smile:.62,squint:.10},kwame:{smile:.55},anya:{smile:.70,brow_down:-.45},rafael:{smile:.34},zaria:{smile:.30,squint:.15,brow_down:-.1},kalina:{brow_down:-.1,squint:.2},makoa:{brow_down:.25},jabari:{brow_down:.2}};
+const LADY={brow_down:-.08,smile:.10},TEMPER={leo:{smile:.62,squint:.10},kwame:{smile:.55},anya:{smile:.70,brow_down:-.20},rafael:{smile:.34},zaria:{smile:.30,squint:.15,brow_down:-.1},kalina:{brow_down:-.1,squint:.2},makoa:{brow_down:.25},jabari:{brow_down:.2}};
 function mood(f){
  if(f.expression)return f.expression;if(f.hp<=0)return 'ko';if(f.victory)return 'victory';if(f.hurt>0||f.guardBroken>0||f.kbTime>.2)return 'hurt';
  const u=f.ultimatePose;if(u)return u.age>.86&&u.age<1.7||u.burst&&u.age<1.6?'shout':'ultimate';

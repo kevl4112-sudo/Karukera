@@ -126,13 +126,13 @@ The finer light is switched on by the game (`A.fine` in `game.js`); SIKLÒN keep
 
 **Limits.** The sounds were checked by measuring (loudness, attack, a speech recogniser on the names), not by ear, and the Creole has not been checked by a speaker. Real phones, tablets and graphics chips were not measured.
 
-## 8. Version 1.1.0: drawn, not modelled
+## 8. Version 1.1: drawn, not modelled
 
 What was wrong: the fighters were well modelled and looked it. Soft half-tones, a round nose, round cheeks and small eyes say "statue"; an animation drawing says the same thing with a flat colour, one shadow with a hard edge and a line.
 
 **The face.**
 
-- Eyes are about half again as large, with a flat upper lid drawn as a thick lash, a tall iris that is dark above and bright below, two highlights and the hard shadow of the lid on a cool white.
+- Eyes are sharp, never round (1.1.1): a long narrow shape, slanted, with a point at both corners. One heavy brush stroke makes the upper lid, thin at the nose and thick outside, and runs out into a spike. The iris hangs under the lid, which cuts its top off; it is dark above and bright below, with a tall pupil and a splinter of light instead of a round spot. The lower line only grows towards the outer corner, and the brows are slanted wedges. The shape lives in `style`, `contours` and the lash strokes of `tools/forge3d/visage.py`, the iris in `dist/art/sculpted.js`.
 - The jaw is a V. The nose is a ridge and a small shadow under its tip, the mouth one ink line that opens only to speak or shout.
 - Skin is one colour. Shadows are shapes painted by hand under the nose, the lip and the chin. Women have three short strokes on the cheek, the heaviest fighters hard planes.
 - Heads are a fifth larger, so that a face can be read across the ring.
