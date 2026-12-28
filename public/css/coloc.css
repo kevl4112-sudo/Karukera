@@ -1,14 +1,24 @@
-#gifts{grid-template-columns:repeat(3,minmax(0,1fr))}#counts .no{background:#6a4be0}
-#headline{position:absolute;top:24cqh;left:50%;translate:-50% 0;max-width:88cqw;background:var(--red);color:#fff;font:400 5.6cqw/1.1 "Titan One","Arial Black",sans-serif;padding:1.6cqw 4cqw;border-radius:2.4cqw;border:.7cqw solid var(--cream);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1cqw 0 #1b133880}
-#headline.under{top:23cqh;font-size:3.6cqw;padding:.9cqw 3cqw;z-index:2}
-body:not(.live) #headline{top:20cqh}body:not(.live) #headline.under{top:19.2cqh}
-.live #bubble{top:25cqh}body:not(.live) #bubble{top:21.2cqh}#bubble{padding-top:4.6cqw}#bubble::after{left:24%}#bubble.mam::after{left:70%}
-#vote{position:absolute;top:29.5cqh;inset-inline:5cqw;background:#1b1338ee;border:.7cqw solid var(--cream);border-radius:4cqw;padding:2.4cqw 3cqw;display:grid;gap:1.6cqw}
-body:not(.live) #vote{top:26cqh}
-#vote p{margin:0;font:400 4.4cqw/1.2 "Titan One","Arial Black",sans-serif;display:flex;gap:1.2cqw;align-items:baseline}#vote p b{color:var(--sun);font-weight:400}#left{margin-left:auto;color:var(--sun);font-variant-numeric:tabular-nums}
-.cand{display:flex;align-items:center;gap:2cqw;--k:#ff5d73}.cand.two{--k:#12b8a8}
-.cand u{text-decoration:none;width:8cqw;height:8cqw;flex:none;display:grid;place-items:center;border-radius:2.4cqw;background:var(--k);font:400 5.4cqw/1 "Titan One","Arial Black",sans-serif}
-.cand span{position:relative;flex:1;height:7.4cqw;border-radius:2.4cqw;background:#ffffff24;overflow:hidden}.cand i{position:absolute;inset:0 auto 0 0;background:var(--k);transition:width .4s}
-.cand span b{position:relative;display:block;padding-left:3cqw;font:900 4cqw/7.4cqw Nunito,sans-serif;white-space:nowrap;text-shadow:0 0 1cqw #1b1338}.cand em{font:400 4.6cqw/1 "Titan One","Arial Black",sans-serif;min-width:9cqw;text-align:right}
-#stamp span{white-space:nowrap}#stamp{font-size:13.500cqw}#stamp span{font-size:5.4cqw;-webkit-text-stroke-width:1.8cqw}
-#stamp{top:67%}#banner{top:66%}
+/* Zone sûre : TikTok pose son propre chat sur le bas de l'image, tout l'essentiel reste donc au-dessus. */
+h1{font-size:9cqw}#sub{font-size:4.7cqw}#sub.go{color:var(--sun)}
+#low{bottom:14cqh}body:not(.live) #low{bottom:5cqh}
+#counts .no{background:#6a4be0;font-variant-numeric:tabular-nums}#counts .no.hurry{background:var(--red);animation:hurry .5s infinite alternate}@keyframes hurry{to{transform:scale(1.07)}}#counts b{font-size:5.8cqw}
+#gifts{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1.4cqw}#gifts button{flex-direction:row;text-align:left;gap:1.4cqw;padding:1.1cqw 1.6cqw}#gifts svg{width:8.4cqw;height:8.4cqw}#gifts span{flex:1}#gifts b{font-size:3.1cqw;line-height:1.08}#gifts i{color:var(--sun);font-weight:900}
+#low{display:flex;flex-direction:column}#gifts{order:-1}#info{margin:0}#clock{display:none}#toasts{position:absolute;top:calc(100% + 1.6cqw);left:0;margin:0}
+#headline{position:absolute;top:23.4cqh;left:50%;translate:-50% 0;max-width:88cqw;background:var(--red);color:#fff;font:400 5.4cqw/1.1 "Titan One","Arial Black",sans-serif;padding:1.4cqw 4cqw;border-radius:2.4cqw;border:.7cqw solid var(--cream);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1cqw 0 #1b133880}
+#headline.under{top:22.2cqh;font-size:3.5cqw;padding:.8cqw 3cqw;z-index:2}
+#bubble{padding:4cqw 3.4cqw 2.2cqw}#line{font-size:calc(var(--fs,6)*.86cqw)}
+.live #bubble{top:23.8cqh}body:not(.live) #bubble{top:20.2cqh}#bubble::after{left:24%}#bubble.mam::after{left:70%}
+body:not(.live) #headline{top:19.6cqh}body:not(.live) #headline.under{top:18.4cqh}
+#vote{position:absolute;top:23.4cqh;inset-inline:5cqw;background:#1b1338ee;border:.7cqw solid var(--cream);border-radius:4cqw;padding:2cqw 3cqw;display:grid;gap:1.3cqw}
+body:not(.live) #vote{top:19.6cqh}
+#vote p{margin:0;font:400 5cqw/1.2 "Titan One","Arial Black",sans-serif;display:flex;gap:2cqw;align-items:baseline}#vote p b{color:var(--sun);font-weight:400}#left{margin-left:auto;color:var(--sun);font-variant-numeric:tabular-nums}
+.cand{display:flex;align-items:center;gap:2cqw;--k:#f0435c}.cand.two{--k:#0fa597}
+.cand u{text-decoration:none;width:7.4cqw;height:7.4cqw;flex:none;display:grid;place-items:center;border-radius:2.4cqw;background:var(--k);font:400 5.4cqw/1 "Titan One","Arial Black",sans-serif}
+.cand span{position:relative;flex:1;height:6.8cqw;border-radius:2.4cqw;background:#ffffff24;overflow:hidden}.cand i{position:absolute;inset:0 auto 0 0;background:var(--k);transition:width .4s}
+.cand span b{position:relative;display:block;padding-left:3cqw;font:900 4cqw/6.8cqw Nunito,sans-serif;white-space:nowrap;text-shadow:0 0 1cqw #1b1338}.cand em{font:400 4.6cqw/1 "Titan One","Arial Black",sans-serif;min-width:9cqw;text-align:right}
+#tags>.c1,#tags>.c2{font:400 3.7cqw/1.2 "Titan One","Arial Black",sans-serif;color:#fff;border:.6cqw solid var(--cream);max-width:39cqw;overflow:hidden;text-overflow:ellipsis}#tags>.c1{background:#f0435c}#tags>.c2{background:#0b9184}
+#perch>div{position:absolute;transform:translate(-50%,1.1cqw)}#perch b{display:block;max-width:13.4cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#1b1338e6;color:#fff;border-radius:1.6cqw;padding:.5cqw 1.2cqw;font:900 2.7cqw/1.2 Nunito,sans-serif;text-align:center}
+#perch .gold b{color:var(--sun)}#perch .c1 b{background:#d92f49;color:#fff}#perch .c2 b{background:#0b8579;color:#fff}#perch .me b{outline:.6cqw solid var(--sun)}
+#perch span{position:absolute;bottom:calc(100% + 11.5cqw);left:50%;transform:translateX(var(--sx,-50%));background:var(--cream);color:var(--ink);font:900 3.2cqw/1.15 Nunito,sans-serif;border-radius:2.4cqw;padding:.9cqw 2cqw;white-space:nowrap;box-shadow:0 .6cqw 0 #1b133866}
+#stamp,#shout,#banner{top:57%}#stamp{font-size:11cqw}#stamp span{font-size:5.4cqw;-webkit-text-stroke-width:1.8cqw;white-space:nowrap}
+#shout{position:absolute;left:50%;translate:-50% -50%;text-align:center;font:400 8cqw/1 "Titan One","Arial Black",sans-serif;color:var(--sun);-webkit-text-stroke:2.2cqw var(--ink);paint-order:stroke fill;white-space:nowrap;z-index:3}#shout b{display:block;font-weight:400;color:#fff;font-size:6.4cqw;margin-bottom:.6cqw}

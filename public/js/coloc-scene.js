@@ -25,7 +25,7 @@ const FLOOR = { chambre: 'wood', salon: 'wood', confessionnal: 'red', bain: 'til
 export class ColocStage extends Stage {
   house() {
     this.scene.fog.near = 22; this.scene.fog.far = 60;
-    this.view = { x: 0, y: 3.15, d: 13.9 }; this.eye = { ...this.view }; this.lamps = {}; this.disco = 0; this.live = null;
+    this.view = { x: 0, y: 2.2, d: 16 }; this.eye = { ...this.view }; this.lamps = {}; this.disco = 0; this.live = null;
     const G = new THREE.Group(); this.scene.add(G); const stone = grain(vinyl('#d3c1a0', { roughness: 0.9, clearcoat: 0 }), 12, 0.01), pale = grain(vinyl('#e6d8bb', { roughness: 0.9, clearcoat: 0 }), 12, 0.008), D = -BACK + 0.12, zc = BACK / 2, top = B + 3 * H;
     // Coupe : planchers, murs, chaînes d'angle
     for (let i = 0; i <= 3; i++) { mesh(box(2 * W + 0.36, 0.12, D, 0.02), pale, G, [0, B + i * H - 0.06, zc]); mesh(box(2 * W + 0.46, 0.07, 0.07, 0.02), pale, G, [0, B + i * H - 0.035, 0.05]); }
@@ -84,12 +84,12 @@ export class ColocStage extends Stage {
     const gr = mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#1d2230' }), s, [0, -0.05, 0]); gr.rotation.x = -PI / 2; mesh(box(11, 0.17, 3, 0.03), grain(vinyl('#a9a7ab', { roughness: 0.75 }), 24, 0.006), s, [0, 0.04, -0.6]);
     const n = 24 * 14, P = new THREE.InstancedMesh(new RoundedBoxGeometry(0.29, 0.12, 0.2, 2, 0.045), new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.55, envMapIntensity: 1.6 }), n); for (let i = 0; i < n; i++) { const r = Math.floor(i / 24); O.position.set((i % 24 - 12 + (r % 2) * 0.5) * 0.305, -0.06 + rnd() * 0.013, 1.02 + r * 0.215); O.updateMatrix(); P.setMatrixAt(i, O.matrix); P.setColorAt(i, c.set(['#6d7486', '#7f8494', '#5d6579', '#8b8a93'][Math.floor(rnd() * 4)])); } P.receiveShadow = true; s.add(P);
   }
-  shot(room, close) { if (!room) { this.view = { x: 0, y: 3.15, d: 13.9 }; this.live = null; return; } const p = ROOM[room]; this.live = room; this.view = { x: p.x * 0.97, y: p.y + (close ? 1.02 : 1.12), d: close ? 6 : 7 }; }
+  shot(room, close) { if (!room) { this.view = { x: 0, y: 2.2, d: 16 }; this.live = null; return; } const p = ROOM[room]; this.live = room; this.view = { x: p.x * 0.97, y: p.y + (close ? 0.72 : 0.76), d: close ? 7.3 : 7.7 }; }
   update(dt) {
     const t = this.t += dt, e = this.eye, v = this.view; this.adapt(dt); this.particles(dt); this.disco = Math.max(0, this.disco - dt); this.shake = Math.max(0, this.shake - dt * 1.6);
     { const a = this.spk.attributes.color, n = a.count; for (let i = 0; i < n; i++) { const q = Math.max(0, Math.sin(t * (5 + i % 7) + i * 12.9)) ** 10 * 1.3; a.setXYZ(i, q, q * 0.95, q * 0.8); } a.needsUpdate = true; }
     this.bulbs.forEach((b, i) => b.material.color.copy(b.userData.c).multiplyScalar(0.8 + 0.25 * Math.sin(t * (this.disco ? 14 : 2) + i * 2)));
-    let i = 0; for (const [r, l] of Object.entries(this.lamps)) { l.intensity = damp(l.intensity, this.disco ? 3.4 : !this.live ? 1.7 : this.live === r ? 2.3 : 0.5, 5, dt); if (this.disco) l.color.setHSL((t * 0.7 + i * 0.17) % 1, 0.95, 0.6); else l.color.lerp(l.userData.c, 0.1); i++; }
+    let i = 0; for (const [r, l] of Object.entries(this.lamps)) { l.intensity = damp(l.intensity, this.disco ? 2.5 : !this.live ? 1.7 : this.live === r ? 2.3 : 0.5, 5, dt); if (this.disco) l.color.setHSL((t * 0.7 + i * 0.17) % 1, 0.95, 0.6); else l.color.lerp(l.userData.c, 0.1); i++; }
     this.key.color.set('#ffdcb0').lerp(new THREE.Color('#ff5a3c'), this.rage * 0.75);
     for (const k of ['x', 'y', 'd']) e[k] = damp(e[k], v[k], 3.4, dt); const h = this.shake * 0.1, z = 0.1;
     this.cam.position.set(e.x + Math.sin(t * 0.27) * 0.09 + Math.sin(t * 71) * h, e.y + 0.32 + Math.sin(t * 83) * h, z + e.d); this.cam.lookAt(e.x, e.y, z);

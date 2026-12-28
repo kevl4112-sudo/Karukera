@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createBrain } from './brain.js';
 import { cleanRequest, createDirector } from './director.js';
+import { createFunnel } from './funnel.js';
 import { connectTikTok } from './tiktok.js';
 import { isClean, tidy } from '../public/js/moderation.js';
 
@@ -76,7 +77,9 @@ wss.on('connection', (ws) => ws.send(JSON.stringify(hello())));
 server.listen(PORT, '127.0.0.1', () => {
   console.info(`\n  Mamie Ginette est réveillée.\n  Régie : http://localhost:${PORT}/\n  Écran du live : http://localhost:${PORT}/?live\n\n  La Coloc : http://localhost:${PORT}/coloc  (écran du live : /coloc?live)\n`);
   console.info(brain.enabled ? `  Réponses : Claude (${MODEL})` : '  Réponses : intégrées (aucune clé Claude)');
-  if (USER) connectTikTok({ username: USER, apiKey: process.env.EULER_API_KEY, emit: broadcast,
+  const funnel = createFunnel(), report = () => { if (funnel.stats().arrived) console.info(funnel.line()); };
+  if (USER) { setInterval(report, 300000).unref(); process.once('SIGINT', () => { report(); process.exit(0); }); }
+  if (USER) connectTikTok({ username: USER, apiKey: process.env.EULER_API_KEY, emit: (e) => { funnel.see(e); broadcast(e); },
     status: (s) => { last = s; broadcast(hello()); } });
   else console.info('  TikTok : mode démo (TIKTOK_USERNAME est vide)');
 });

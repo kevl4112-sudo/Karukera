@@ -12,6 +12,13 @@ export function flaw(raw) {
   if (!/^(je|j['’])\s*\p{L}/iu.test(t) || t.split(/[\s'’]+/).length < 3 || !isClean(t) || PRIVATE.test(plain(t))) return null;
   return t[0].toLowerCase() + t.slice(1);
 }
+/** « 1 », « team 2 », « 111 », « 2️⃣ » ou le prénom d'un des deux camps → 0, 1, ou null. */
+export function choice(text, names = []) {
+  const m = /^\W*(?:team|equipe|camp|vote|le|la)?\s*([12])\1*\W*$/.exec(plain(text)); if (m) return +m[1] - 1;
+  const t = plain(text), hit = names.map((n) => plain(n)).map((n) => t.length <= n.length + 14 && n.length > 2 && t.includes(n)); return hit[0] === hit[1] ? null : hit[0] ? 0 : hit[1] ? 1 : null;
+}
+/** Colocs maison : ils font vivre l'immeuble dès la première seconde et laissent leur chambre aux spectateurs. */
+export const NPC = [['pnj1', 'Gaspard', 'je laisse traîner mes chaussettes partout', 'escargot'], ['pnj2', 'Zoé', 'je chante faux sous la douche', 'fraise'], ['pnj3', 'Momo', 'je mange les restes des autres', 'requin'], ['pnj4', 'Colette', 'je parle à mon aspirateur', 'coq']].map(([id, name, f, costume]) => ({ id, name, flaw: f, costume, npc: true }));
 export const allowed = (t) => isClean(t) && !PRIVATE.test(plain(t));
 
 // {A} {B} : prénoms ; {a} {b} : défaut écrit par la personne ; {ordre} : message du chat

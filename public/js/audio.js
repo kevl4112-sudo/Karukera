@@ -37,6 +37,7 @@ const seq = (notes, gap, o) => notes.forEach((n, i) => tone(n, n, o.d ?? 0.25, {
 export const sfx = {
   pop: () => tone(380, 760, 0.1, { vol: 0.14 }), step: () => hiss(420, 0.06, { vol: 0.1 }),
   whoosh: () => hiss(500, 0.4, { vol: 0.5, f1: 2600, q: 1.4 }), bonk: () => { tone(210, 60, 0.28, { vol: 0.6, type: 'triangle' }); hiss(1900, 0.1, { vol: 0.55 }); }, fly: () => tone(520, 1500, 0.8, { vol: 0.1, type: 'triangle' }),
+  splat: () => { hiss(900, 0.22, { vol: 0.55, f1: 240 }); tone(170, 70, 0.16, { vol: 0.3, type: 'triangle' }); }, coo: () => { tone(330, 390, 0.12, { vol: 0.06 }); hiss(1500, 0.12, { vol: 0.08 }); },
   tick: () => tone(900, 880, 0.04, { vol: 0.07, type: 'square' }), win: () => seq([523, 659, 784, 1047, 1319], 0.085, { vol: 0.17, type: 'triangle' }), lose: () => seq([330, 294, 262, 175], 0.13, { vol: 0.15, type: 'sawtooth', d: 0.2 }),
   gift: () => seq([784, 988, 1175, 1568], 0.06, { vol: 0.13 }), door: () => { tone(150, 260, 0.32, { vol: 0.05, type: 'sawtooth' }); hiss(300, 0.15, { vol: 0.25 }); }, rage: () => { tone(70, 190, 1.1, { vol: 0.35, type: 'sawtooth' }); hiss(200, 1, { vol: 0.4, f1: 900 }); }, 
 };

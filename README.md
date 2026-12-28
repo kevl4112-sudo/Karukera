@@ -53,10 +53,17 @@ Les pseudos, les excuses et les réponses passent par un filtre (`public/js/mode
 
 Deuxième live du projet : `http://localhost:8080/coloc` (écran du live : `/coloc?live`).
 
-- **Emménager** : écrire « je suis… » ou « je… » suivi de son pire défaut. Sept places au maximum.
-- **Diriger** : une fois dans la coloc, chaque message de deux mots ou plus devient un ordre pour son personnage.
-- **Voter** : toutes les quatre scènes, taper 1 ou 2 pour sauver. Un vote par compte ; les cadeaux n'achètent jamais de voix.
-- **Cadeaux** : emménager en premier, immunité d'un jour, fête surprise. Seuils dans `public/coloc.json`.
-- **Mémoire** : colocs, alliances, embrouilles et souvenirs sont gardés d'un live à l'autre dans `data/coloc.json`. Supprimer ce fichier démarre une nouvelle saison. Rien n'est gardé en mode démo.
+Tout est pensé pour quelqu'un qui arrive par hasard et reste deux minutes.
+
+- **Arriver** : un pigeon à son nom se pose sur le fil. Le chat n'a rien à faire pour ça.
+- **Voter** : taper 1 ou 2, à chaque scène. Le pigeon change de camp, le perdant reçoit une tarte. Les votes gagnés de suite s'affichent à côté du pseudo.
+- **Offrir** : le cadeau agit tout de suite, avec le pseudo en grand : tarte, emménagement prioritaire (ou immunité si on habite déjà là), fête. Les cadeaux ne donnent jamais de voix.
+- **Emménager** : écrire « je suis… » ou « je… » suivi de son pire défaut, puis donner des ordres à son personnage.
+- **Expulsion** : le compte à rebours mène au vote final. Un cycle dure environ deux minutes.
+- **Colocs maison** : trois personnages, marqués « (IA) », font vivre l'immeuble dès le début et laissent leur chambre aux spectateurs.
+
+Les durées et les cadeaux se règlent dans `public/coloc.json`. La saison est gardée dans `data/coloc.json` ; supprimer ce fichier en démarre une nouvelle. Rien n'est gardé en mode démo.
+
+Pendant un vrai live, le terminal affiche toutes les cinq minutes, et à l'arrêt, la part des arrivées qui ont commenté ou offert un cadeau en moins de deux minutes.
 
 Avec une clé Claude, `server/director.js` écrit les scènes d'après les défauts et les souvenirs. Sans clé, ou si la réponse tarde, `public/js/coloc-local.js` prend le relais.

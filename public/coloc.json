@@ -1,15 +1,32 @@
 {
   "titre": "LA COLOC",
-  "sousTitre": "Écris « je suis… » + ton pire défaut",
+  "sousTitre": "Tape 1 ou 2 pour jouer",
   "likesPourColere": 400,
   "noteMinimum": 50,
   "places": 7,
-  "scenesParJour": 4,
-  "dureeVote": 20,
+  "dureeVote": 15,
   "fileMax": 60,
   "cadeaux": [
-    { "action": "devant",   "piecesMin": 1,  "exemple": "Rose",         "texte": "Emménage en premier" },
-    { "action": "immunite", "piecesMin": 5,  "exemple": "Finger Heart", "texte": "Immunité d'un jour" },
-    { "action": "fete",     "piecesMin": 20, "exemple": "Perfume",      "texte": "Fête surprise" }
-  ]
+    {
+      "action": "tarte",
+      "piecesMin": 1,
+      "exemple": "Rose",
+      "texte": "Tarte dans la figure"
+    },
+    {
+      "action": "emmenage",
+      "piecesMin": 5,
+      "exemple": "Finger Heart",
+      "texte": "Emménage maintenant"
+    },
+    {
+      "action": "fete",
+      "piecesMin": 20,
+      "exemple": "Perfume",
+      "texte": "Fête surprise"
+    }
+  ],
+  "dureeVerdict": 8,
+  "dureeJour": 85,
+  "pigeons": 7
 }

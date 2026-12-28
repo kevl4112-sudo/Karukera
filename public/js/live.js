@@ -24,7 +24,7 @@ async function boot({ Stage, Hud, Show, config, demoTick, submit }) {
   /* — Régie : tout est cliquable pour tester — */
   let test = 0;
   $('form').addEventListener('submit', (ev) => { ev.preventDefault(); const t = $('excuse').value.trim(); if (!t) return; const { ok, hint } = submit(show, t, $('who').value || 'Toi', ++test); $('hint').textContent = hint; if (ok) { $('excuse').value = ''; $('excuse').blur(); } });
-  if (!LIVE) { $('gifts').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const g = cfg.cadeaux.find((x) => x.action === b.dataset.action); show.event({ type: 'gift', id: show.me ?? `don${++test}`, name: $('who').value || 'Toi', gift: g.exemple, coins: g.piecesMin, count: 1 }); }); $('gl').addEventListener('pointerdown', () => show.event({ type: 'like', name: 'Toi', count: 10 })); }
+  if (!LIVE) { $('gifts').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const g = cfg.cadeaux.find((x) => x.action === b.dataset.action); show.event({ type: 'gift', id: show.me ?? `don${++test}`, name: $('who').value || 'Toi', gift: g.exemple, coins: g.piecesMin, count: 1, test: true }); }); $('gl').addEventListener('pointerdown', () => show.event({ type: 'like', name: 'Toi', count: 10 })); }
   const paint = () => { $('sound').setAttribute('aria-pressed', sound.on); $('sound').querySelector('span').textContent = sound.on ? 'Son activé' : 'Activer le son'; };
   $('sound').addEventListener('click', () => { sound.on ? mute() : (unlock(), sfx.win()); paint(); });
   if (LIVE) { unlock(); addEventListener('pointerdown', unlock); } window.speechSynthesis?.getVoices?.(); if (query.get('voix') === 'non') sound.voice = false;
