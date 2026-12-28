@@ -1,0 +1,15 @@
+{
+  "titre": "LA COLOC",
+  "sousTitre": "Écris « je suis… » + ton pire défaut",
+  "likesPourColere": 400,
+  "noteMinimum": 50,
+  "places": 7,
+  "scenesParJour": 4,
+  "dureeVote": 20,
+  "fileMax": 60,
+  "cadeaux": [
+    { "action": "devant",   "piecesMin": 1,  "exemple": "Rose",         "texte": "Emménage en premier" },
+    { "action": "immunite", "piecesMin": 5,  "exemple": "Finger Heart", "texte": "Immunité d'un jour" },
+    { "action": "fete",     "piecesMin": 20, "exemple": "Perfume",      "texte": "Fête surprise" }
+  ]
+}

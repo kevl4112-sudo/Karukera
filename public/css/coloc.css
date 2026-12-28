@@ -1,0 +1,14 @@
+#gifts{grid-template-columns:repeat(3,minmax(0,1fr))}#counts .no{background:#6a4be0}
+#headline{position:absolute;top:24cqh;left:50%;translate:-50% 0;max-width:88cqw;background:var(--red);color:#fff;font:400 5.6cqw/1.1 "Titan One","Arial Black",sans-serif;padding:1.6cqw 4cqw;border-radius:2.4cqw;border:.7cqw solid var(--cream);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1cqw 0 #1b133880}
+#headline.under{top:23cqh;font-size:3.6cqw;padding:.9cqw 3cqw;z-index:2}
+body:not(.live) #headline{top:20cqh}body:not(.live) #headline.under{top:19.2cqh}
+.live #bubble{top:25cqh}body:not(.live) #bubble{top:21.2cqh}#bubble{padding-top:4.6cqw}#bubble::after{left:24%}#bubble.mam::after{left:70%}
+#vote{position:absolute;top:29.5cqh;inset-inline:5cqw;background:#1b1338ee;border:.7cqw solid var(--cream);border-radius:4cqw;padding:2.4cqw 3cqw;display:grid;gap:1.6cqw}
+body:not(.live) #vote{top:26cqh}
+#vote p{margin:0;font:400 4.4cqw/1.2 "Titan One","Arial Black",sans-serif;display:flex;gap:1.2cqw;align-items:baseline}#vote p b{color:var(--sun);font-weight:400}#left{margin-left:auto;color:var(--sun);font-variant-numeric:tabular-nums}
+.cand{display:flex;align-items:center;gap:2cqw;--k:#ff5d73}.cand.two{--k:#12b8a8}
+.cand u{text-decoration:none;width:8cqw;height:8cqw;flex:none;display:grid;place-items:center;border-radius:2.4cqw;background:var(--k);font:400 5.4cqw/1 "Titan One","Arial Black",sans-serif}
+.cand span{position:relative;flex:1;height:7.4cqw;border-radius:2.4cqw;background:#ffffff24;overflow:hidden}.cand i{position:absolute;inset:0 auto 0 0;background:var(--k);transition:width .4s}
+.cand span b{position:relative;display:block;padding-left:3cqw;font:900 4cqw/7.4cqw Nunito,sans-serif;white-space:nowrap;text-shadow:0 0 1cqw #1b1338}.cand em{font:400 4.6cqw/1 "Titan One","Arial Black",sans-serif;min-width:9cqw;text-align:right}
+#stamp span{white-space:nowrap}#stamp{font-size:13.500cqw}#stamp span{font-size:5.4cqw;-webkit-text-stroke-width:1.8cqw}
+#stamp{top:67%}#banner{top:66%}

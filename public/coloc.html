@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Coloc Live</title>
+<meta name="claude:search" content="Télé-réalité IA interactive en 3D pour un live vertical : les spectateurs emménagent dans une colocation parisienne avec leur pire défaut, les personnages se disputent ou s’allient, et le chat vote pour sauver quelqu’un. Immeuble en coupe façon maison de poupée. Aussi : feuilleton automatique, live game, vote du chat.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/coloc.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="gl" aria-label="Un immeuble parisien ouvert en coupe, avec ses colocataires"></canvas>
+  <div id="load">Mamie met ses bigoudis…</div>
+  <div id="hud">
+    <header><h1 id="title">LA COLOC</h1><p id="sub">Écris « je suis… » + ton pire défaut</p></header>
+    <div id="counts">
+      <div class="no"><small>Jour</small><b id="out">1</b></div>
+      <div id="ragebox"><small>Likes : Mamie débarque</small><div><i id="rage"></i></div></div>
+      <div class="ok"><small>Colocs</small><b id="in">0</b></div>
+    </div>
+    <div id="bubble" hidden><p id="line" aria-live="polite"></p><div id="gauge" hidden><span><i id="fill"></i><em id="goal"></em></span><b id="pts"></b></div></div>
+    <div id="headline" hidden></div>
+    <div id="vote" hidden><p>Tape <b>1</b> ou <b>2</b> pour sauver <span id="left"></span></p><div class="cand"><u>1</u><span><i></i><b></b></span><em></em></div><div class="cand two"><u>2</u><span><i></i><b></b></span><em></em></div></div>
+    <div id="tags"></div><div id="hearts"></div>
+    <div id="stamp" hidden><b id="sw"></b><span id="ss"></span></div><div id="banner" hidden></div>
+    <div id="low"><div id="toasts"></div><p id="info"><span id="queue">Chambre à louer</span><span id="mode" data-s="wait">…</span><span>Personnage IA</span><time id="clock"></time></p><div id="gifts"></div></div>
+  </div>
+</main>
+<section id="desk" aria-label="Régie">
+  <form id="form">
+    <input id="who" maxlength="16" placeholder="Pseudo" aria-label="Pseudo" autocomplete="off">
+    <input id="excuse" maxlength="95" placeholder="je suis…" aria-label="Ton défaut, un vote ou un ordre" autocomplete="off">
+    <button>Envoyer</button>
+  </form>
+  <p id="hint">Touche un cadeau pour le tester, et la scène pour envoyer des likes.</p>
+  <button id="sound" type="button" aria-pressed="false"><span>Activer le son</span></button>
+</section>
+<script type="module" src="js/coloc-main.js"></script>
+</body>
+</html>

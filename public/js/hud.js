@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const icon = {
+  immunite: '<path d="M12 2.500 20.500 5.500v6c0 5-3.500 8.500-8.500 10.500-5-2-8.500-5.500-8.500-10.500v-6Z" fill="#12c2b2"/><path d="m8 12 3 3 5.500-6" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>',
+  fete: '<circle cx="12" cy="13.500" r="7.500" fill="#ff7ab8"/><path d="M12 1.500V6M5 11.500h14M5 16h14M9.500 6.500c-2 4-2 10 0 14M14.500 6.500c2 4 2 10 0 14" stroke="#fff" stroke-width="1.200" fill="none"/><path d="M3 4l1 2M20.500 3.500l-1 2" stroke="#ffd23f" stroke-width="2" stroke-linecap="round"/>',
   devant: '<path d="M12 3c4 0 6 3 6 6s-3 5-6 5-6-2-6-5 2-6 6-6Z" fill="#ff3d6e"/><path d="M12 6c2 0 3 1 3 3s-1 2-3 2-2-3 0-3" fill="none" stroke="#a80f3c" stroke-width="1.6"/><path d="M12 14v8M12 19c3 0 4-1 5-3" stroke="#28b463" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
   pancarte: '<rect x="1.5" y="5" width="21" height="14" rx="2" fill="#0f6b43"/><rect x="3.2" y="6.7" width="17.600" height="10.600" rx="1" fill="#1550b0" stroke="#fff"/><path d="M9 10h6M6 14h12" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>',
   colere: '<path d="M2 17c0-5 3-9 7-9 3 0 4 3 7 4s6 2 6 5v1.500H2Z" fill="#c8303c"/><path d="M2 17c0-5 3-9 7-9l2 1c-2 4-5 5-9 8Z" fill="#fdf1e4"/><path d="M13 11v7M17 13v5M10 15h11" stroke="#17233f" stroke-width="1.200"/><rect x="1.500" y="17.500" width="21" height="2.500" rx="1.200" fill="#7b4a2c"/>',

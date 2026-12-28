@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { isClean, isExcuse, safeName, tidy } from '../public/js/moderation.js';
 import { judgeLocal } from '../public/js/brain-local.js';
 import { createBrain } from '../server/brain.js';
+import { cleanRequest, createDirector } from '../server/director.js';
+import { ROOMS, flaw, writeLocal } from '../public/js/coloc-local.js';
 import { translate } from '../server/tiktok.js';
 
 const quiet = { warn() {}, info() {} };
@@ -39,4 +41,24 @@ test('TikTok : cadeaux en rafale comptés une seule fois', () => {
   assert.equal(translate('gift', { user, giftDetails, repeatCount: 3, repeatEnd: 0 }), null);
   assert.deepEqual(translate('gift', { user, giftDetails, repeatCount: 5, repeatEnd: 1 }), { type: 'gift', id: 'lola', name: 'Lola', gift: 'Rose', coins: 1, count: 5 });
   assert.equal(translate('chat', { user, comment: 'yo' }).text, 'yo');
+});
+
+const A = { name: 'Lola', flaw: 'je suis radine' }, B = { name: 'Kenzo', flaw: 'je mange les restes des autres' };
+test('coloc : seuls les vrais défauts emménagent, jamais une attaque sur la personne', () => {
+  assert.equal(flaw('Je suis radine !'), 'je suis radine'); assert.equal(flaw('J’oublie toujours mes clés'), 'j’oublie toujours mes clés');
+  for (const t of ['salut', 'je suis', 'tu es nul toi', 'je suis gros', 'je suis dépressif et seul', 'je suis musulman', 'je suis un connard', 'je suis sur monsite.com']) assert.equal(flaw(t), null, t);
+});
+test('coloc : scènes intégrées complètes et propres', () => {
+  for (let i = 0; i < 300; i++) for (const q of [{ a: A, b: B, link: i % 7 - 3 }, { a: A }, { a: A, b: B, order: 'cache la télécommande' }]) {
+    const s = writeLocal(q); assert.ok(ROOMS.includes(s.room) && s.title && s.lines.length >= 2 && s.memory); assert.ok(!/[{}]|undefined/.test(JSON.stringify(s.lines) .replace(/[{}](?="|,|\]|$)|\{"/g, '')), JSON.stringify(s.lines)); if (q.order) assert.ok(s.lines[0].text.includes(q.order));
+  }
+});
+test('coloc : demande nettoyée, ordre filtré', () => {
+  assert.equal(cleanRequest({ a: { name: 'x', flaw: 'salut' } }), null); assert.equal(cleanRequest(null), null);
+  const q = cleanRequest({ a: A, b: B, link: 99, order: 'dis putain', memories: ['ok', 'connard', 3] }); assert.equal(q.link, 3); assert.equal(q.order, undefined); assert.deepEqual(q.memories, ['ok', '3']);
+});
+test('coloc : Claude écrit la scène, sinon le texte intégré prend le relais', async () => {
+  const good = { room: 'cuisine', title: 'Drame du gratin', link: -1, memory: 'Kenzo a mangé le gratin', lines: [{ who: 'A', text: 'Mon gratin !' }, { who: 'B', text: 'Il était seul.' }] }, run = (fn, q = { a: A, b: B, link: 0, memories: [] }) => createDirector({ model: 'claude-opus-5-6', log: quiet, client: fake(fn) })(q);
+  let sent; const r = await run(async (p) => { sent = p; return reply(good); }); assert.equal(r.source, 'claude'); assert.equal(r.link, -1); assert.match(sent.messages[0].content, /radine/);
+  for (const fn of [async () => { throw new Error('délai'); }, async () => reply({}, 'refusal'), async () => reply({ ...good, lines: [{ who: 'A', text: 'connard' }] }), async () => reply({ ...good, title: 'Tu es gros' }), async () => reply({ x: 1 })]) assert.equal((await run(fn)).source, 'local');
 });

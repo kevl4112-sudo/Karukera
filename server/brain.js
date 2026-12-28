@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
+import { createClaude } from './claude.js';
 import { judgeLocal } from '../public/js/brain-local.js';
 import { isClean, tidy } from '../public/js/moderation.js';
 
@@ -27,21 +27,10 @@ const FORMAT = jsonSchemaOutputFormat({
 });
 
 export function createBrain({ model, threshold, log = console, client }) {
-  const enabled = Boolean(client || process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE);
-  // En direct, une réponse tardive ne sert plus à rien : pas de nouvel essai, on passe au cerveau local.
-  const api = client ?? (enabled ? new Anthropic({ timeout: 9000, maxRetries: 0 }) : null);
-  const system = SYSTEM.replace('{T}', String(threshold));
+  const claude = createClaude({ model, client }), system = SYSTEM.replace('{T}', String(threshold));
 
   async function ask(excuse) {
-    const params = {
-      model, max_tokens: 2000, system,
-      output_config: { effort: 'low', format: FORMAT },
-      messages: [{ role: 'user', content: `<excuse>${excuse.replace(/[<>]/g, '')}</excuse>` }],
-    };
-    if (!/haiku/.test(model)) { params.betas = ['server-side-fallback-2026-07-01']; params.fallbacks = 'default'; }
-    const res = await api.beta.messages.create(params);
-    if (res.stop_reason !== 'end_turn') throw new Error(`arrêt : ${res.stop_reason}`);
-    const out = JSON.parse(res.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));
+    const out = await claude.ask({ system, format: FORMAT, content: `<excuse>${excuse.replace(/[<>]/g, '')}</excuse>` });
     if (!Number.isFinite(out.score) || typeof out.reply !== 'string') throw new Error('réponse inattendue');
     const reply = tidy(out.reply, 150);
     if (!reply || !isClean(reply)) throw new Error('réplique filtrée');
@@ -50,9 +39,9 @@ export function createBrain({ model, threshold, log = console, client }) {
   }
 
   return {
-    enabled,
+    enabled: claude.enabled,
     async judge(excuse) {
-      if (api) {
+      if (claude.enabled) {
         try { return { ...(await ask(excuse)), source: 'claude' }; }
         catch (e) { log.warn(`[cerveau] ${e.message} → réplique intégrée`); }
       }

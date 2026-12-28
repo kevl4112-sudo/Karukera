@@ -48,3 +48,15 @@ Les pseudos, les excuses et les réponses passent par un filtre (`public/js/mode
 ## Code
 
 `server/` : liaison TikTok et réponses. `public/js/scene.js` : décor. `sculpt.js`, `characters.js`, `face.js` : personnages. `show.js` : déroulé du jeu. `audio.js` : son. Tests : `npm test`.
+
+# La Coloc — télé-réalité IA
+
+Deuxième live du projet : `http://localhost:8080/coloc` (écran du live : `/coloc?live`).
+
+- **Emménager** : écrire « je suis… » ou « je… » suivi de son pire défaut. Sept places au maximum.
+- **Diriger** : une fois dans la coloc, chaque message de deux mots ou plus devient un ordre pour son personnage.
+- **Voter** : toutes les quatre scènes, taper 1 ou 2 pour sauver. Un vote par compte ; les cadeaux n'achètent jamais de voix.
+- **Cadeaux** : emménager en premier, immunité d'un jour, fête surprise. Seuils dans `public/coloc.json`.
+- **Mémoire** : colocs, alliances, embrouilles et souvenirs sont gardés d'un live à l'autre dans `data/coloc.json`. Supprimer ce fichier démarre une nouvelle saison. Rien n'est gardé en mode démo.
+
+Avec une clé Claude, `server/director.js` écrit les scènes d'après les défauts et les souvenirs. Sans clé, ou si la réponse tarde, `public/js/coloc-local.js` prend le relais.

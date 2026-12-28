@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, vinyl, mesh, ball, box, canvasTexture, bake, seeded, damp, lerp } from './kit.js';
 import { grain } from './sculpt.js';
 
-const FONT = '"Titan One", "Arial Black", sans-serif';
+export const FONT = '"Titan One", "Arial Black", sans-serif';
 
 export class Stage {
   constructor(canvas, { mobile = false } = {}) {
@@ -153,12 +153,15 @@ export class Stage {
     this.key.color.set('#ffdcb0').lerp(new THREE.Color('#ff5a3c'), this.rage * 0.75); this.hemi.color.set('#7f97e8').lerp(new THREE.Color('#ff4a6a'), this.rage * 0.7); this.porch.intensity = 6 + Math.sin(t * 17) * 0.4;
     // Pigeons : quelques pas, quelques miettes, et ils sautent quand ça cogne
     for (const b of this.birds) { b.t += dt; const { g, h } = b, d = V().subVectors(b.to, g.position).setY(0), jump = this.shake > 0.3 ? Math.abs(Math.sin(b.t * 14)) * 0.22 * this.shake : 0; if (d.length() > 0.06) { g.position.addScaledVector(d.normalize(), dt * 0.36); g.rotation.y = damp(g.rotation.y, Math.atan2(d.x, d.z), 6, dt); h.position.z = 0.13 + Math.sin(b.t * 17) * 0.035; h.rotation.x = 0; } else { h.position.z = 0.13; h.rotation.x = Math.max(0, Math.sin(b.t * 3.1)) ** 6 * 1.3; if (Math.random() < dt * 0.25) b.to.set(lerp(b.box[0], b.box[1], Math.random()), 0, lerp(b.box[2], b.box[3], Math.random())); } g.position.y = jump; }
-    // Particules
-    const O = this._o ??= new THREE.Object3D(); this.cp.forEach((o, i) => { if (o.life > 0) { o.life -= dt; o.v.y -= 6 * dt; o.v.multiplyScalar(1 - 1.5 * dt); o.p.addScaledVector(o.v, dt); if (o.p.y < 0.03) { o.p.y = 0.03; o.v.set(0, 0, 0); } else { o.r.x += 8 * dt; o.r.y += 6 * dt; } if (o.life <= 0) o.p.y = -9; } O.position.copy(o.p); O.rotation.set(o.r.x, o.r.y, o.r.z); O.updateMatrix(); this.conf.setMatrixAt(i, O.matrix); }); this.conf.instanceMatrix.needsUpdate = true;
-    this.parts = this.parts.filter((p) => { p.t += dt; const u = p.t / p.d; if (u >= 1) { this.scene.remove(p.o); return false; } p.o.position.addScaledVector(p.v, dt); p.v.multiplyScalar(1 - 3 * dt); p.o.scale.setScalar(p.kind === 'star' ? Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) * 1.1 : 0.17 * (1 - u) * (0.5 + u * 2)); p.o.rotation.z += 7 * dt; return true; });
+    this.particles(dt);
     // Caméra : léger flottement, avancée sur les moments forts
     this.shake = Math.max(0, this.shake - dt * 1.6); this._z = damp(this._z ?? 0, this.zoom, 3, dt); this._f = damp(this._f ?? 0, this.focus, 3, dt); const h = this.shake * 0.13;
     this.cam.position.set(Math.sin(t * 0.23) * 0.2 + this._f * 0.35 + Math.sin(t * 71) * h, 2.75 + Math.sin(t * 0.31) * 0.05 + Math.sin(t * 83) * h, 11.5 - this._z * 1.1); this.cam.lookAt(this._f * 0.35, 2.36 - this._z * 0.05, 0);
+  }
+  /** Confettis, étoiles et nuages de poussière. */
+  particles(dt) {
+    const O = this._o ??= new THREE.Object3D(); this.cp.forEach((o, i) => { if (o.life > 0) { o.life -= dt; o.v.y -= 6 * dt; o.v.multiplyScalar(1 - 1.5 * dt); o.p.addScaledVector(o.v, dt); if (o.p.y < 0.03) { o.p.y = 0.03; o.v.set(0, 0, 0); } else { o.r.x += 8 * dt; o.r.y += 6 * dt; } if (o.life <= 0) o.p.y = -9; } O.position.copy(o.p); O.rotation.set(o.r.x, o.r.y, o.r.z); O.updateMatrix(); this.conf.setMatrixAt(i, O.matrix); }); this.conf.instanceMatrix.needsUpdate = true;
+    this.parts = this.parts.filter((p) => { p.t += dt; const u = p.t / p.d; if (u >= 1) { this.scene.remove(p.o); return false; } p.o.position.addScaledVector(p.v, dt); p.v.multiplyScalar(1 - 3 * dt); p.o.scale.setScalar(p.kind === 'star' ? Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) * 1.1 : 0.17 * (1 - u) * (0.5 + u * 2)); p.o.rotation.z += 7 * dt; return true; });
   }
   render(dt) { this.comp.render(dt); }
 }

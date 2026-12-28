@@ -51,13 +51,13 @@ function frenchVoice() {
 export const readTime = (text) => Math.min(6, 0.9 + text.length * 0.047);
 
 /** Fait parler un personnage. onLevel(0..1) anime la bouche. Résout quand c'est fini. */
-export function speak(text, { pitch = 1, real = false, onLevel = () => {} } = {}) {
+export function speak(text, { pitch = 1, real = false, timbre = 0.8, onLevel = () => {} } = {}) {
   const dur = readTime(text), t0 = performance.now(); let done = false, max = dur;
   return new Promise((resolve) => {
     const end = () => { if (done) return; done = true; onLevel(0); resolve(); };
     const voice = real && sound.on && sound.voice ? frenchVoice() : null;
     if (voice) {
-      const u = new SpeechSynthesisUtterance(text); Object.assign(u, { voice, lang: voice.lang, pitch: 0.8, rate: 1.08 }); max = dur * 2 + 3;
+      const u = new SpeechSynthesisUtterance(text); Object.assign(u, { voice, lang: voice.lang, pitch: timbre, rate: 1.08 }); max = dur * 2 + 3;
       u.onend = () => setTimeout(end, 250); u.onerror = () => { max = dur; }; speechSynthesis.cancel(); speechSynthesis.speak(u);
     }
     let last = -1;

@@ -8,8 +8,8 @@ import { isExcuse, safeName, tidy } from './moderation.js';
 const SPOT = V(-1.08, 0, 0.6), WAIT = [V(-1.72, 0, -0.65), V(-2.55, 0, -0.35)], HOME = V(0.92, 0, 0), DOOR = V(-0.42, 0.2, -2.3), STEP = V(-0.42, 0.07, -1.35);
 
 export class Show {
-  constructor(stage, hud, config, { judge } = {}) {
-    Object.assign(this, { stage, hud, cfg: config, judge });
+  constructor(stage, hud, config, { post } = {}) {
+    Object.assign(this, { stage, hud, cfg: config, judge: post && ((excuse) => post('/api/judge', { excuse })) });
     this.mam = new Mamie(); this.mam.group.position.copy(HOME); this.mam.group.rotation.y = -0.42; stage.scene.add(this.mam.group);
     this.queue = []; this.actors = new Set(); this.waiting = []; this.tasks = new Set(); this.pass = new Set(); this.seen = new Map(); this.done = { out: 0, in: 0 }; this.likes = 0; this.goal = config.likesPourColere; this.idle = 0; this.clock = 0; this.rageAsked = false; this.look = V(-0.4, 0, 0); this.loop();
   }
@@ -99,7 +99,7 @@ export class Show {
     const back = this.fly(to, HOME.clone().add(V(-0.75, 1.5, 0.75)), 0.55, 1.3).then(() => { m.savate.visible = true; m.bump(2); sfx.pop(); m.pose('idle'); }); await this.wait(0.85); sfx.lose(); await back; this.hud.bubble(null); await this.wait(0.3); this.drop(v); this.cur = null; this.reset(); await this.wait(0.3);
   }
   reset() { this.hot = false; this.stage.zoom = this.stage.focus = 0; this.mam.pose('idle'); this.mam.mood('neutral'); }
-  fly(a, b, d, arc, keep) { const s = makeSlipper(); s.scale.setScalar(1.35); this.stage.scene.add(s); return this.tween(d, (u) => { s.position.lerpVectors(a, b, u); s.position.y += Math.sin(Math.PI * u) * arc; s.rotation.set(u * 9, u * 5, u * 14); if (u >= 1) { this.stage.scene.remove(s); s.traverse((o) => { if (o.isMesh) o.material.dispose(); }); } }); }
+  fly(a, b, d, arc, keep) { const s = makeSlipper(); s.scale.setScalar(this.slip ?? 1.35); this.stage.scene.add(s); return this.tween(d, (u) => { s.position.lerpVectors(a, b, u); s.position.y += Math.sin(Math.PI * u) * arc; s.rotation.set(u * 9, u * 5, u * 14); if (u >= 1) { this.stage.scene.remove(s); s.traverse((o) => { if (o.isMesh) o.material.dispose(); }); } }); }
   async rage() {
     this.rageAsked = false; this.raging = true; const m = this.mam; m.pose('furious'); m.mood('furious'); sfx.rage(); this.stage.kick(1); this.hud.likes(0); this.hud.banner('PLUIE DE PANTOUFLES'); for (const w of this.waiting) { w.act = 'scared'; w.face.set('shock'); }
     const cry = this.say('mam', m, 'NON MAIS DITES DONC ! Vous avez réveillé tout l’immeuble !', { real: true, pitch: 0.75 }), all = [];
