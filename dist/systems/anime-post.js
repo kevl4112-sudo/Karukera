@@ -37,11 +37,11 @@ global.KarukeraPost=function(renderer,scene,camera,options={}){
  const spread=painted&&new T.ShaderMaterial({uniforms:{tColor:{value:null},direction:{value:new T.Vector2()}},vertexShader,depthTest:false,depthWrite:false,
   fragmentShader:'uniform sampler2D tColor;uniform vec2 direction;varying vec2 vUv;void main(){gl_FragColor=texture2D(tColor,vUv)*.227+(texture2D(tColor,vUv+direction*1.384)+texture2D(tColor,vUv-direction*1.384))*.316+(texture2D(tColor,vUv+direction*3.23)+texture2D(tColor,vUv-direction*3.23))*.07;}'});
  // Ink lines come from the second derivative of reciprocal depth: flat planes vanish, silhouettes and ridges stay.
- const composite=new T.ShaderMaterial({uniforms:{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},texel:{value:new T.Vector2()},near:{value:.1},far:{value:260},lineScale:{value:1},sun:{value:new T.Vector3(.5,1.2,0)},rays:{value:0},haze:{value:new T.Vector3(.80,.90,.98)},flash:{value:0},boost:{value:0},radial:{value:0},impact:{value:0},dim:{value:0},dimTint:{value:new T.Vector3(.42,.44,.62)},dimFar:{value:new T.Vector3(.12,.13,.24)},center:{value:new T.Vector2(.5,.5)},bloomStrength:{value:.85},ink:{value:new T.Color(0x14182a)},tContact:{value:null},tSoft:{value:null},contact:{value:0},fine:{value:new T.Vector2()}},defines:painted?{PAINTED:1}:{},vertexShader,depthTest:false,depthWrite:false,
+ const composite=new T.ShaderMaterial({uniforms:{tColor:{value:null},tDepth:{value:null},tBloom:{value:null},texel:{value:new T.Vector2()},near:{value:.1},far:{value:260},lineScale:{value:1},sun:{value:new T.Vector3(.5,1.2,0)},rays:{value:0},haze:{value:new T.Vector3(.80,.90,.98)},flash:{value:0},boost:{value:0},radial:{value:0},impact:{value:0},dim:{value:0},dimTint:{value:new T.Vector3(.42,.44,.62)},dimFar:{value:new T.Vector3(.12,.13,.24)},center:{value:new T.Vector2(.5,.5)},bloomStrength:{value:.85},ink:{value:new T.Color(0x14182a)},tContact:{value:null},tSoft:{value:null},contact:{value:0},fine:{value:new T.Vector2()},grade:{value:new T.Vector4(1,1,1,0)}},defines:painted?{PAINTED:1}:{},vertexShader,depthTest:false,depthWrite:false,
   fragmentShader:[
   'uniform sampler2D tColor,tDepth,tBloom;uniform vec3 sun,haze;uniform float rays;uniform vec2 texel;uniform float near,far,lineScale,flash,boost,bloomStrength,radial,impact,dim;uniform vec3 dimTint,dimFar;uniform vec2 center;uniform vec3 ink;varying vec2 vUv;',
   'float w(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;float l=2.*near*far/(far+near-z*(far-near));return 1./l;}',
-  '#ifdef PAINTED\nuniform sampler2D tContact,tSoft;uniform float contact;uniform vec2 fine;\n#endif',
+  '#ifdef PAINTED\nuniform sampler2D tContact,tSoft;uniform float contact;uniform vec2 fine;uniform vec4 grade;\n#endif',
   'float shoulder(float x){return x<.8?x:.8+.2*(1.-exp(-(x-.8)/.2));}',
   'void main(){',
   ' vec4 src=texture2D(tColor,vUv);vec3 col=src.rgb;vec2 o=texel*lineScale;',
@@ -60,7 +60,7 @@ global.KarukeraPost=function(renderer,scene,camera,options={}){
   // figures (and whatever burns before them) write a low alpha: the world is everything else
   '#ifdef PAINTED',
   ' float body=1.-smoothstep(.46,.86,src.a),world=1.-body;',
-  ' {float k=smoothstep(20.,62.,dist)*world*(1.-open);if(k>.01){vec4 s=texture2D(tSoft,vUv);col=mix(col,s.rgb/max(s.a,1e-4),k*.82*smoothstep(.0008,.004,s.a));}}',
+  ' {float k=smoothstep(38.,150.,dist)*world*(1.-open);if(k>.01){vec4 s=texture2D(tSoft,vUv);col=mix(col,s.rgb/max(s.a,1e-4),k*.62*smoothstep(.0008,.004,s.a));}}',
   ' if(contact>.5){vec2 g=fine*2.2;float a=(texture2D(tContact,vUv+fine).r+texture2D(tContact,vUv-fine).r+texture2D(tContact,vUv+vec2(fine.x,-fine.y)).r+texture2D(tContact,vUv+vec2(-fine.x,fine.y)).r+texture2D(tContact,vUv+vec2(g.x,0.)).r+texture2D(tContact,vUv-vec2(g.x,0.)).r+texture2D(tContact,vUv+vec2(0.,g.y)).r+texture2D(tContact,vUv-vec2(0.,g.y)).r)*.125;col*=mix(vec3(1.),vec3(.36,.33,.47),clamp(a*1.5,0.,1.)*(.30+.70*world));}',
   '#endif',
   ' float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,1.03+boost*.25);',
@@ -68,15 +68,23 @@ global.KarukeraPost=function(renderer,scene,camera,options={}){
   ' col*=mix(vec3(.90,.97,1.12),vec3(1.05,1.01,.93),smoothstep(.12,.72,luma));',
   '#ifdef PAINTED',
   // the world gives up some colour and contrast with distance; a figure keeps all of its own and a little more light
-  ' {float r=smoothstep(8.,80.,dist)*world*(1.-open),g=dot(col,vec3(.2126,.7152,.0722));col=mix(col,vec3(g),world*(1.-open)*.10+r*.12);col=mix(col,col*.76+vec3(.12,.13,.15),r*.34);col*=1.+.09*body;}',
+  ' {float r=smoothstep(14.,110.,dist)*world*(1.-open),g=dot(col,vec3(.2126,.7152,.0722));col=mix(col,vec3(g),world*(1.-open)*.10+r*.12);col=mix(col,col*.76+vec3(.12,.13,.15),r*.34);col*=1.+.09*body;}',
+  // a deeper print: the world is exposed lower than the figures, its brightest patches are held back and its loudest colours calmed; grade = world, figures, colour, hold
+  ' {float away=world*(1.-smoothstep(.95,1.7,max(src.r,max(src.g,src.b)))*.6);col*=mix(grade.y,grade.x,away);float g=dot(col,vec3(.2126,.7152,.0722)),h=max(col.r,max(col.g,col.b));col=mix(col,col/(1.+max(0.,h-.42)*.85),grade.w*away);float s=(h-min(col.r,min(col.g,col.b)))/max(h,.001);col=mix(vec3(g),col,mix(1.,mix(1.,grade.z,smoothstep(.25,.95,s)),away));col*=mix(vec3(1.),mix(vec3(.94,.98,1.06),vec3(1.05,1.,.92),smoothstep(.03,.4,g)),grade.w*away);}',
   '#endif',
   // sea air between here and there, warmer towards the sun; shafts where the sky shows through
   '#ifdef PAINTED',
-  ' float air=(1.-open)*smoothstep(16.,170.,dist)*.50*(1.-.62*body);',
+  ' float air=(1.-open)*smoothstep(28.,210.,dist)*.42*(1.-.62*body);',
   '#else',
   ' float air=(1.-open)*smoothstep(24.,far*.55,dist)*.52;',
   '#endif',
-  'vec2 sd=(vUv-sun.xy)*vec2(1.6,1.);float glow=sun.z*exp(-dot(sd,sd)*1.7);col=mix(col,mix(haze,vec3(1.,.90,.70),glow*.8),air);',
+  'vec2 sd=(vUv-sun.xy)*vec2(1.6,1.);float glow=sun.z*exp(-dot(sd,sd)*1.7);',
+  '#ifdef PAINTED',
+  // the air is printed as deep as the world it lies on
+  'col=mix(col,mix(haze,vec3(1.,.90,.70),glow*.8)*mix(1.,.74,grade.w),air);',
+  '#else',
+  'col=mix(col,mix(haze,vec3(1.,.90,.70),glow*.8),air);',
+  '#endif',
   ' if(rays>.01&&sun.z>.01){vec2 st=(sun.xy-vUv)/11.;float s=0.;vec2 q=vUv+st*fract(sin(dot(vUv,vec2(12.98,78.23)))*43758.5);for(int i=0;i<10;i++){float z=texture2D(tDepth,q).x;s+=step(.9985,z);q+=st;}col+=vec3(1.,.86,.60)*pow(s*.1,1.6)*glow*rays*.34;}',
   ' col+=vec3(1.,.82,.52)*glow*.07;',
   // the world steps back while something burns: only what shines by itself keeps its strength
@@ -112,7 +120,7 @@ global.KarukeraPost=function(renderer,scene,camera,options={}){
    if(painted){const d=targets.sceneRT.depthTexture,on=api.contact!==false;if(on){const q=contact.uniforms;q.tDepth.value=d;q.near.value=camera.near;q.far.value=camera.far;q.lens.value=camera.projectionMatrix.elements[5];q.aspect.value=camera.aspect;pass(contact,targets.ao);}
     const q=distant.uniforms;q.tColor.value=targets.sceneRT.texture;q.tDepth.value=d;q.near.value=camera.near;q.far.value=camera.far;pass(distant,targets.softA);spread.uniforms.tColor.value=targets.softA.texture;spread.uniforms.direction.value.set(1.15/targets.softA.width,0);pass(spread,targets.softB);spread.uniforms.tColor.value=targets.softB.texture;spread.uniforms.direction.value.set(0,1.15/targets.softA.height);pass(spread,targets.softA);
     const c=composite.uniforms;c.tContact.value=targets.ao.texture;c.tSoft.value=targets.softA.texture;c.contact.value=on?1:0;}
-   const u=composite.uniforms;u.tColor.value=targets.sceneRT.texture;u.tDepth.value=targets.sceneRT.depthTexture;u.tBloom.value=targets.bloomA.texture;if(api.sunDir){V.copy(camera.position).addScaledVector(api.sunDir,100).project(camera);D.set(0,0,-1).applyQuaternion(camera.quaternion);const f=D.dot(api.sunDir);u.sun.value.set(V.x*.5+.5,V.y*.5+.5,Math.max(0,Math.min(1,(f+.05)*2.2)));u.rays.value=api.rays===undefined?1:api.rays;}if(api.haze)u.haze.value.copy(api.haze);u.near.value=camera.near;u.far.value=camera.far;u.flash.value=api.flash;u.boost.value=api.boost;u.radial.value=Math.min(1.4,api.radial+api.speed);u.impact.value=api.impact>0?.88:0;u.dim.value=api.dim||0;if(api.dimFar)u.dimFar.value.copy(api.dimFar);u.center.value.set(api.cx,api.cy);
+   const u=composite.uniforms;u.tColor.value=targets.sceneRT.texture;u.tDepth.value=targets.sceneRT.depthTexture;u.tBloom.value=targets.bloomA.texture;if(api.sunDir){V.copy(camera.position).addScaledVector(api.sunDir,100).project(camera);D.set(0,0,-1).applyQuaternion(camera.quaternion);const f=D.dot(api.sunDir);u.sun.value.set(V.x*.5+.5,V.y*.5+.5,Math.max(0,Math.min(1,(f+.05)*2.2)));u.rays.value=api.rays===undefined?1:api.rays;}if(api.haze)u.haze.value.copy(api.haze);if(api.grade)u.grade.value.copy(api.grade);u.near.value=camera.near;u.far.value=camera.far;u.flash.value=api.flash;u.boost.value=api.boost;u.radial.value=Math.min(1.4,api.radial+api.speed);u.impact.value=api.impact>0?.88:0;u.dim.value=api.dim||0;if(api.dimFar)u.dimFar.value.copy(api.dimFar);u.center.value.set(api.cx,api.cy);
    pass(composite,null);renderer.toneMapping=tone;
   }catch(e){api.supported=false;api.enabled=false;renderer.setRenderTarget(null);renderer.render(scene,camera);}
  };

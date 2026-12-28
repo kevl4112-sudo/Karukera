@@ -99,7 +99,14 @@ def factory():
             x=r.random()*W;y=HZ-r.uniform(20,150);l=r.uniform(90,330);fill(i,[(x,y),(x+l,y+r.normal()*8),(x+l,y+7+k*2),(x,y+7+k*2)],hx(c))
         mist(i,HZ-120+k*40,HZ+30,0x4a3f6e,.42,30+k)
     return i
-S=dict(island=island,valley=valley,forest=forest,town=town,factory=factory)
+def arena():
+    """evening over the ring: blue above, rose below, long clouds lit from underneath"""
+    i=grad([(0,0x2f56b4),(.26,0x5c7ccb),(.48,0xa79bcc),(.64,0xe6a9a8),(.78,0xf7c092),(.88,0xfbdca6),(1,0xe8b8a0)]);n=noise2(620,46,71)*.60+noise2(210,24,72)*.28+noise2(60,12,73)*.12;Y=np.arange(H)[:,None]/HZ
+    for lo,c,a in((.53,0x8f93cc,.45),(.585,0xc9a3bd,.55),(.635,0xf0b7a4,.60)):m=np.clip((n-lo)/.022,0,1)*a*np.clip(1.2-np.abs(Y-.44)*1.6,0,1);i[:]=i*(1-m[...,None])+hx(c)*m[...,None]
+    streaks(i,54,74,0xffdcc0,.20,.70,.55);streaks(i,20,75,0x7680c6,.03,.36,.45)
+    for x,b,w,h,s in((330,560,760,120,31),(1240,600,560,90,32),(1880,540,660,110,33),(2660,590,820,130,34)):cloud(i,x,b,w,h,s,(0xffe2c4,0xf0b4a8,0xa995c0),.92)
+    ridge(i,HZ-6,140,7,81,0xb99bc0,0x9a86b8,0xf2c4ae,150);ridge(i,HZ+4,86,12,91,0x7f6f9c,0x685f92,0xe0ab9e,110,0x4c4676);return i
+S=dict(island=island,valley=valley,forest=forest,town=town,factory=factory,arena=arena)
 if __name__=='__main__':
     for n in(S if sys.argv[1]=='all' else [sys.argv[1]]):
         i=np.clip(S[n](),0,1);i=(cv2.GaussianBlur(i,(0,0),.6)[...,::-1]*255).astype(np.uint8);cv2.imwrite(OUT+f'sky_{n}.webp',i,[cv2.IMWRITE_WEBP_QUALITY,80]);print(n,os.path.getsize(OUT+f'sky_{n}.webp'))

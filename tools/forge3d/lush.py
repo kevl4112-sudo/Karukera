@@ -203,7 +203,24 @@ def net(S=512):
         for j in range(n*2+1):
             if (i+j)%2==0:cv2.circle(a,(int(i*S/n/2),int(j*S/n/2)),5,255,-1,cv2.LINE_AA)
     al=a.astype(np.float32)/255;return rgba(np.zeros((S,S,3))+hexc(0x5a4a34),al)
-F=dict(facade=(facade,1024,86),net=(net,256,82),rock=(rock,1024,82),rock_grey=(rock_grey,1024,82),grass=(grass,1024,80),dirt=(dirt,1024,80),stone=(stone,1024,82),bark=(bark,1024,82),plaster=(plaster,768,80),tiles=(tiles,512,84),plates=(plates_,768,82),planks=(planks,768,82),
+def wall():
+    """the round wall of the arena: 16 m by 13 m of old lime concrete, cast in panels. Rain streaks, pen cracks, tie holes, damp moss at the foot. Row 0 is the top."""
+    r=rngs(301);b=np.zeros((N,N));X=xx/N;Y=yy/N;e=np.full((N,N),9.);val=np.zeros((N,N));rows=[0,.30,.64,1.]
+    wx=X+(noise(70,90,seed=302)-.5)*.004;wy=Y+(noise(90,70,seed=303)-.5)*.004
+    for k in range(3):
+        n=4;c=np.linspace(0,1,n+1);o=(.125 if k%2 else 0.);m=(Y>=rows[k])&(Y<=rows[k+1]);u=(wx[m]+o)%1;i=np.minimum((u*n).astype(int),n-1);ex=np.minimum(u-c[i],c[i+1]-u);ey=np.minimum(np.abs(wy[m]-rows[k]),np.abs(rows[k+1]-wy[m]));ey=np.where((k==0)&(wy[m]<.12),9,ey) if k==0 else ey;e[m]=np.minimum(ex,ey);val[m]=r.random((3,n))[k][i]
+    f=warp(noise(190,140,seed=304),90,160,305)*.55+noise(60,44,seed=306)*.28+noise(20,16,seed=307)*.17
+    b=tones(np.clip(f*.72+val*.30,0,1),[0x877f78,0x989086,0xaaa194,0xbab09f,0xc9beaa],.07)
+    rain=noise(16,330,seed=308)*.7+noise(46,260,seed=309)*.3;b=shade(b,1-.24*step(rain,.54,.64)*step(noise(150,120,seed=310),.38,.62)*(1-.35*Y));b=shade(b,1-.16*step(rain,.66,.69)*(1-Y))
+    b=mix(b,0x9c6a4c,step(noise(20,360,seed=311),.66,.80)*step(noise(130,90,seed=312),.48,.72)*.26)
+    lip=np.clip(1-(e/.012),0,1);b=shade(b,1+.12*step(e,.004,.006)*(1-step(e,.009,.014)));j=1-step(e,.0016+.0014*noise(30,seed=313),.0034+.0022*noise(30,seed=313));b=mix(b,0x241d20,j*.86)
+    for y in(.10,.20,.40,.54,.74,.90):
+        for q in range(8):
+            cx=(q+.5)/8;d=np.hypot((np.abs(X-cx+.5)%1-.5),Y-y);b=mix(b,0x2c2426,(1-step(d,.0042,.0056))*.85);b=mix(b,0x5a4e4a,(1-step(np.abs(X-cx),.001,.004))*step(Y,y,y+.004)*(1-step(Y,y+.02,y+.07))*.5)
+    b=mix(b,0x241c1e,pen(15,314,210,2.7,1.3,.75,.20,.20)*.86);b=mix(b,0x241c1e,pen(26,315,70,2.0,.4,1.3,.26,.14)*.70);b=mix(b,0x5e544e,pen(330,316,17,1.7,.75,.14,.04)*.40);b=mix(b,0xefe6d2,pen(90,317,36,2.2,.02,.05,.02)*.42)
+    k=noise(26,20,seed=318)*.5+noise(110,80,seed=319)*.5;chip=step(k,.735,.745);b=mix(b,0x786a60,chip*.75);b=mix(b,0x241c1e,isoline(k,(.74,),.7)*.75)
+    q=(Y-.86)*2.4+noise(60,34,seed=320)*.44+noise(12,10,seed=321)*.14-.40;m=step(q,.10,.112);b=mix(b,0x1e2416,step(q,.080,.095)*(1-m)*.75);g=tones(noise(24,18,seed=322),[0x3c5a2c,0x4a6d34,0x5f8640,0x7a9f4e],.14);return b*(1-m[...,None]*.92)+g*m[...,None]*.92
+F=dict(facade=(facade,1024,86),net=(net,256,82),rock=(rock,1024,82),rock_grey=(rock_grey,1024,82),grass=(grass,1024,80),dirt=(dirt,1024,80),stone=(stone,1024,82),bark=(bark,1024,82),plaster=(plaster,768,80),tiles=(tiles,512,84),plates=(plates_,768,82),planks=(planks,768,82),wall=(wall,1024,82),
  leaf_green=(lambda:mass('g',[0x174a26,0x22682f,0x2f8238,0x46a042,0x6cc04c,0x9bdc58],0x0e2216,21),512,84),leaf_deep=(lambda:mass('d',[0x10372a,0x17513a,0x1f6a42,0x2f8550,0x4aa35c,0x74c46c],0x0a1c18,22),512,84),leaf_flame=(lambda:mass('f',[0x7a1a10,0xa52a14,0xcc3f1a,0xea5a22,0xff8232,0xffb14a],0x2a0a08,23,flower=0xffe07a),512,84),fern=(fern,512,84),blades=(blades,256,86))
 if __name__=='__main__':
     a=[x for x in sys.argv[1:] if not x.startswith('--')];out=a[0];only=a[1:]

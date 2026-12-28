@@ -62,6 +62,6 @@ A.buildFactory=function(scene,gradient){
  finish();const batch=A.batchScenery(root,78,solids.units);
  const places=[[p=>p.y>22,'LES HAUTES CHEMINÉES'],[p=>Math.hypot(p.x,p.z)<19,'LE PLATEAU'],[p=>p.z<-30,'LA GRANDE CHAUDIÈRE'],[p=>p.y>6,'LES TUYAUX'],[p=>p.x>22,'LES RAILS'],[p=>p.x<-24,'LES ENGRENAGES'],[p=>p.z>28,'LA COUR DES CANNES']];
  return {root,solids,H,batch,still:true,limits:{x:64,z:64},fog:[44,210],far:330,title:'L’USINE SOUS L’ORAGE',duel:[[0,12],[0,-3]],water:()=>false,
-  mood:{sun:[0xb4c6ff,1.7,[-28,50,30]],hemi:[0x7f90ee,0x503c68,1.18],fog:0x3c3570,haze:[.29,.26,.52],top:0x0c1030,low:0x2a2348,rays:0},
+  mood:{sun:[0xb4c6ff,1.7,[-28,50,30]],hemi:[0x7f90ee,0x503c68,1.18],fog:0x3c3570,haze:[.29,.26,.52],grade:[.86,1.05,.9,.8],top:0x0c1030,low:0x2a2348,rays:0},
   place:p=>{for(const [t,n] of places)if(t(p))return n;return 'L’USINE SOUS L’ORAGE';},spawns:[[[0,27],[-5,29],[5,29],[0,38]],[[0,-22],[5,-23],[-5,-23],[0,-27]]]};};
 })(window);

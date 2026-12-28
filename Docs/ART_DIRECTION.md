@@ -81,3 +81,30 @@ The complaint was fair: too fast, and in 4V4 nobody could tell what was going on
 **The finish** (`anime-post.js`, option `painted`): the distance is softer, paler and thinner in line, figures are a little lighter than the ground they stand on, and soft contact shadows sit where things meet. Flat walls, boards and roofs get brush work in the shader (`BRUSH` in `game.js`) instead of one flat colour.
 
 **Cost and limits.** The new passes make a frame about 30 % dearer in this software renderer. Contact shadows, the dearest part, are off on touch devices and are the first thing dropped when a device is slow. Real graphics chips and real phones were not measured. Big brawls on one spot are still busy, and a lens backed into a house shows the house cut open.
+
+## 6. The round ring, a deeper print, a clearer screen
+
+**Blows.** The slower pace of section 5 also slowed the regular combos, and that felt heavy. Blows, their lunge, their hit stop and the stagger they cause now run on real time; everything else keeps the slower pace. Measured through the real frame loop: a light blow every 0.408 s and a heavy one every 0.92 s, the same as before section 5.
+
+**The picture.** The world was too bright and too even: average brightness 135 to 142 against 78 to 119 in the reference pictures.
+
+- The world is exposed lower than the figures, its brightest patches are held back and its loudest colours calmed (`grade` in `anime-post.js`, one setting per arena).
+- The haze used to be laid over the darker world at full brightness and drowned the distance. It is now as deep as the world it lies on, and the blur of the distance starts farther out.
+- The ground is painted flat: two or three soft greens, bare earth with a crisp ragged edge, paving with fine joints. Grass is a few drawn blades instead of a carpet (`A.quietGround`, `A.tuft`).
+- Walls, roofs and boards mix their texture with a blurred copy of itself, so that they read as brush work from a few metres away.
+
+**L’Arène des Épreuves.** A place of examination needs four things: a wall one cannot leave, open ground, gates that promise an opponent, and eyes. Ours is Guadeloupean: lime concrete with rain streaks and pen cracks, the spiral of the first islanders in bronze and on the banners, madras tiles, straw hats and head scarves on the tiers, gwo-ka drums over the north gate, carved ancestors behind them. No sign, statue, name or place comes from an existing series.
+
+**The screen during a fight.** It follows the layout habits of arena fighters: who is where on the left, time on the right, yourself bottom left, techniques bottom right.
+
+| Place | What |
+| --- | --- |
+| Top left | A slanted plate per side with its points; under it a row per fighter: portrait, name, life line, seconds until the return |
+| Top right | The time on a swirl of ink |
+| Bottom left | Portrait in an ink flame, lime life bar, breath and energy |
+| Bottom right | One row of round emblems in ink rings, yellow dots for the charges left, the key underneath. On a touch screen they fan out round the strike button |
+| Middle | Sentences on a dry brush stroke; names in the colour of their side with the sign of their class |
+
+The emblems (`tools/forge3d/icons.js`) are bold signs that can be told apart at 40 pixels: one motif each, gold on blue for movement, violet for wards, green for healing, the colour of the element for strikes.
+
+**Cost and limits.** The ring draws about as much as the forest (410 calls, 670 000 triangles). Real graphics chips, phones, tablets and controllers were not measured.
