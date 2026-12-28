@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Manman Karu Live</title>
+<meta name="claude:search" content="Jeu interactif en 3D pour un live vertical : une grand-mère créole garde la porte de sa case la nuit et juge les excuses écrites dans le chat. On écrit une excuse, elle répond, note, ouvre la porte ou lance sa savate. Scène de nuit tropicale, style jouet en vinyle. Aussi : live game, overlay de stream, jeu de chat.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
+<link rel="stylesheet" href="css/hud.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="gl" aria-label="Manman Karu devant sa case, la nuit"></canvas>
+  <div id="load">Manman se réveille…</div>
+  <div id="hud">
+    <header><h1 id="title">MANMAN KARU</h1><p id="sub">Écris ton excuse pour rentrer</p></header>
+    <div id="counts">
+      <div class="no"><small>Dehors</small><b id="out">0</b></div>
+      <div id="ragebox"><small>Likes : pluie de savates</small><div><i id="rage"></i></div></div>
+      <div class="ok"><small>Rentrés</small><b id="in">0</b></div>
+    </div>
+    <div id="bubble" hidden><p id="line" aria-live="polite"></p><div id="gauge" hidden><span><i id="fill"></i><em id="goal"></em></span><b id="pts"></b></div></div>
+    <div id="tags"></div><div id="hearts"></div>
+    <div id="stamp" hidden><b id="sw"></b><span id="ss"></span></div><div id="banner" hidden></div>
+    <div id="low"><div id="toasts"></div><p id="info"><span id="queue">La cour est vide</span><span id="mode" data-s="wait">…</span><span>Personnage IA</span><time id="clock"></time></p><div id="gifts"></div></div>
+  </div>
+</main>
+<section id="desk" aria-label="Régie">
+  <form id="form">
+    <input id="who" maxlength="16" placeholder="Pseudo" aria-label="Pseudo" autocomplete="off">
+    <input id="excuse" maxlength="95" placeholder="Écris ton excuse…" aria-label="Ton excuse" autocomplete="off">
+    <button>Envoyer</button>
+  </form>
+  <p id="hint">Touche un cadeau pour le tester, et la scène pour envoyer des likes.</p>
+  <button id="sound" type="button" aria-pressed="false"><span>Activer le son</span></button>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

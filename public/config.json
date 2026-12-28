@@ -1,0 +1,14 @@
+{
+  "titre": "MANMAN KARU",
+  "sousTitre": "Écris ton excuse pour rentrer",
+  "likesPourColere": 500,
+  "noteMinimum": 60,
+  "fileMax": 40,
+  "delaiEntreExcusesMemeViewer": 45,
+  "cadeaux": [
+    { "action": "devant",  "piecesMin": 1,  "exemple": "Rose",         "texte": "Passe devant" },
+    { "action": "pancarte","piecesMin": 5,  "exemple": "Finger Heart", "texte": "Ton nom sur la case" },
+    { "action": "colere",  "piecesMin": 20, "exemple": "Perfume",      "texte": "Pluie de savates" },
+    { "action": "tatie",   "piecesMin": 30, "exemple": "Doughnut",     "texte": "Tatie ouvre la porte" }
+  ]
+}
