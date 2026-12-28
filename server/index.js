@@ -64,7 +64,7 @@ const hello = () => ({ type: 'status', ...last, username: USER, ai: brain.enable
 wss.on('connection', (ws) => ws.send(JSON.stringify(hello())));
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.info(`\n  Manman Karu est réveillée.\n  Régie : http://localhost:${PORT}/\n  Écran du live : http://localhost:${PORT}/?live\n`);
+  console.info(`\n  Mamie Ginette est réveillée.\n  Régie : http://localhost:${PORT}/\n  Écran du live : http://localhost:${PORT}/?live\n`);
   console.info(brain.enabled ? `  Réponses : Claude (${MODEL})` : '  Réponses : intégrées (aucune clé Claude)');
   if (USER) connectTikTok({ username: USER, apiKey: process.env.EULER_API_KEY, emit: broadcast,
     status: (s) => { last = s; broadcast(hello()); } });

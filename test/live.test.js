@@ -22,7 +22,7 @@ test('pseudos et textes nettoyés', () => {
   assert.equal(tidy('a\u202e\n b'), 'a b'); assert.equal([...tidy('x'.repeat(200), 50)].length, 50);
 });
 test('cerveau intégré : note et décision cohérentes', () => {
-  for (let i = 0; i < 200; i++) { const r = judgeLocal('J’ai ramené des accras chauds manman'); assert.equal(r.enter, r.score >= 60); assert.ok(r.reply.length <= 110 && isClean(r.reply)); }
+  for (let i = 0; i < 200; i++) { const r = judgeLocal('J’ai ramené des croissants chauds mamie'); assert.equal(r.enter, r.score >= 60); assert.ok(r.reply.length <= 110 && isClean(r.reply)); }
 });
 test('Claude : la décision vient de la note, pas du modèle', async () => {
   let sent; const b = createBrain({ model: 'claude-opus-5-6', threshold: 60, log: quiet, client: fake(async (p) => { sent = p; return reply({ score: 71, reply: 'Entre.', mood: 'soft' }); }) });

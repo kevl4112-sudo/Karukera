@@ -1,8 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const icon = {
   devant: '<path d="M12 3c4 0 6 3 6 6s-3 5-6 5-6-2-6-5 2-6 6-6Z" fill="#ff3d6e"/><path d="M12 6c2 0 3 1 3 3s-1 2-3 2-2-3 0-3" fill="none" stroke="#a80f3c" stroke-width="1.6"/><path d="M12 14v8M12 19c3 0 4-1 5-3" stroke="#28b463" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
-  pancarte: '<rect x="2" y="5" width="20" height="11" rx="2.5" fill="#a8623a"/><path d="M12 16v6" stroke="#7b4325" stroke-width="3"/><path d="M6 9h12M8 12.500h8" stroke="#ffe9b8" stroke-width="2" stroke-linecap="round"/>',
-  colere: '<path d="M8 3c4-2 8 1 8 5 0 3-2 4-1.500 7 .5 4-1.500 7-4 7s-4-3-3.500-7C7.500 11 5 5 8 3Z" fill="#16c5b5"/><path d="M11 6 8 12M11 6l4 6" stroke="#ffd23f" stroke-width="2.400" stroke-linecap="round"/>',
+  pancarte: '<rect x="1.5" y="5" width="21" height="14" rx="2" fill="#0f6b43"/><rect x="3.2" y="6.7" width="17.600" height="10.600" rx="1" fill="#1550b0" stroke="#fff"/><path d="M9 10h6M6 14h12" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>',
+  colere: '<path d="M2 17c0-5 3-9 7-9 3 0 4 3 7 4s6 2 6 5v1.500H2Z" fill="#c8303c"/><path d="M2 17c0-5 3-9 7-9l2 1c-2 4-5 5-9 8Z" fill="#fdf1e4"/><path d="M13 11v7M17 13v5M10 15h11" stroke="#17233f" stroke-width="1.200"/><rect x="1.500" y="17.500" width="21" height="2.500" rx="1.200" fill="#7b4a2c"/>',
   tatie: '<rect x="5" y="2.500" width="14" height="19" rx="2" fill="#ffd23f"/><path d="m5 2.500 9 3v18l-9-2Z" fill="#12a79d"/><circle cx="11.500" cy="13" r="1.300" fill="#ffe9b8"/>',
 };
 export class Hud {
@@ -16,7 +16,7 @@ export class Hud {
   gauge(v, ok) { const g = $('gauge'); clearInterval(this.gi); if (v === null || v === undefined) { g.hidden = true; return; } g.hidden = false; const bar = $('fill'); if (v === 'think') { g.className = 'think'; $('pts').textContent = '…'; this.gi = setInterval(() => { bar.style.width = 15 + Math.random() * 75 + '%'; }, 190); } else { g.className = ok ? 'ok' : 'no'; bar.style.width = v + '%'; $('pts').textContent = v; } this.last = g; }
   score({ out, in: n }) { for (const [id, v] of [['out', out], ['in', n]]) { const e = $(id); if (e.textContent !== String(v)) { e.textContent = v; this.pop(e.parentElement); } } }
   likes(u) { $('rage').style.width = Math.min(100, u * 100) + '%'; $('ragebox').classList.toggle('hot', u > 0.8); }
-  queue(n, name) { $('queue').textContent = n ? `Ensuite : ${name}${n > 1 ? ` +${n - 1}` : ''}` : 'La cour est vide'; }
+  queue(n, name) { $('queue').textContent = n ? `Ensuite : ${name}${n > 1 ? ` +${n - 1}` : ''}` : 'Personne dans la rue'; }
   stamp(word, score, ok) { const s = $('stamp'); s.hidden = false; s.className = ok ? 'ok' : 'no'; $('sw').textContent = word; $('ss').textContent = `${score}/100`; this.pop(s, 'slam'); clearTimeout(this.st); this.st = setTimeout(() => { s.hidden = true; }, 1700); }
   toast(text, kind) { const t = document.createElement('div'); t.className = kind; t.textContent = text; $('toasts').append(t); while ($('toasts').children.length > 2) $('toasts').firstChild.remove(); setTimeout(() => t.remove(), 4200); }
   banner(text) { const b = $('banner'); b.textContent = text; b.hidden = false; this.pop(b, 'slam'); setTimeout(() => { b.hidden = true; }, 2300); }

@@ -1,50 +1,50 @@
 // Cerveau de secours : juge une excuse sans aucun service externe.
 const TOPICS = [
-  { k: /bus|karulis|voiture|panne|essence|pneu|scooter|embouteillage|trafic|route|pont/, s: 48,
-    no: ["Le bus ? À cette heure-là ? Même le chauffeur dort, lui !", "Ta voiture est en panne, mais tes jambes marchent très bien."],
-    ok: ["La route, je connais. Rentre, et demain on part à cinq heures."] },
+  { k: /metro|rer\b|bus|tram|train|sncf|greve|uber|taxi|voiture|panne|essence|pneu|velo|trottinette|embouteillage|periph|route/, s: 48,
+    no: ["Le métro ? Il s'est arrêté à une heure. Il en est quatre !", "Une grève ? C'est moi qui vais faire grève de gentillesse.", "Ta voiture est en panne, mais tes jambes marchent très bien."],
+    ok: ["Les transports, ne m'en parle pas. Allez, monte."] },
   { k: /batterie|telephone|portable|tel\b|charge|reseau|appel|message/, s: 40,
-    no: ["Plus de batterie ? Je t'ai vu en ligne à deux heures !", "Le téléphone est mort ? Le mien a noté tous tes appels manqués."],
-    ok: ["Bon. Mais tu m'achètes un chargeur demain matin."] },
-  { k: /travail|boulot|patron|heures sup|reunion|service|chef/, s: 62,
-    no: ["Quel travail finit à quatre heures avec du sable dans les cheveux ?", "Appelle ton patron tout de suite, je veux l'entendre."],
-    ok: ["Tu travailles, au moins un dans la famille. Allez, rentre manger."] },
-  { k: /revis|examen|devoir|ecole|lycee|bibliotheque|cours|fac\b/, s: 46,
-    no: ["Réviser ? Récite-moi la table de sept, là, maintenant.", "La bibliothèque ferme à dix-huit heures, mon petit."],
-    ok: ["Si tu as quinze de moyenne je ferme les yeux. Rentre."] },
-  { k: /accra|bokit|manger|gateau|poulet|colombo|dombre|sorbet|pain|ramene|apporte|courses/, s: 74,
-    no: ["Et ils sont où, les accras ? Je vois tes mains vides !", "Tu as mangé dehors alors que j'ai cuisiné ? Mésyé !"],
-    ok: ["Des accras chauds ? Il fallait commencer par là ! Entre.", "Donne le bokit. Toi, tu peux passer aussi."] },
-  { k: /chat|chien|coq|crabe|iguane|racoon|oiseau|poule|tortue|animal/, s: 66,
-    no: ["Laisse les bêtes en dehors de tes histoires.", "Le coq m'a tout raconté. Et ce n'est pas ta version."],
-    ok: ["Tu as sauvé une bête ? Tu as bon cœur. Essuie tes pieds."] },
-  { k: /pluie|cyclone|orage|inond|vent|soufriere|volcan|seisme|sargasse/, s: 52,
-    no: ["La pluie ? Tu es plus sec que mon linge !", "La Soufrière dort. Comme toi tu devrais dormir."],
+    no: ["Plus de batterie ? Je t'ai vu en ligne à deux heures !", "De mon temps, on n'avait pas de téléphone et on rentrait à l'heure."],
+    ok: ["Bon. Mais demain, tu m'apprends à faire des vocaux."] },
+  { k: /travail|boulot|patron|heures sup|reunion|service|chef|bureau/, s: 62,
+    no: ["Quel bureau ferme à quatre heures avec des confettis dans les cheveux ?", "Appelle ton patron tout de suite, je veux l'entendre."],
+    ok: ["Tu travailles trop, mon petit. Il reste du gratin, monte."] },
+  { k: /revis|examen|devoir|ecole|lycee|bibliotheque|cours|fac\b|bac\b|partiel/, s: 46,
+    no: ["Réviser ? Récite-moi la table de sept, là, maintenant.", "La bibliothèque ferme à dix-neuf heures, mon petit."],
+    ok: ["Si tu as quinze de moyenne, je ferme les yeux. Monte."] },
+  { k: /croissant|baguette|pain|fromage|raclette|kebab|tacos|manger|gateau|chocolat|galette|crepe|ramene|apporte|courses/, s: 74,
+    no: ["Et ils sont où, les croissants ? Je vois tes mains vides !", "Tu as mangé dehors alors que j'ai fait un pot-au-feu ?"],
+    ok: ["Des croissants chauds ? Il fallait commencer par là ! Entre.", "Donne le fromage. Toi, tu peux passer aussi."] },
+  { k: /chat|chien|coq|pigeon|escargot|rat\b|oiseau|poule|tortue|herisson|animal/, s: 66,
+    no: ["Laisse les bêtes en dehors de tes histoires.", "Le pigeon m'a tout raconté. Et ce n'est pas ta version."],
+    ok: ["Tu as aidé une bête ? Tu as bon cœur. Essuie tes pieds."] },
+  { k: /pluie|neige|orage|inond|vent|tempete|canicule|froid|verglas/, s: 52,
+    no: ["La pluie ? Tu es plus sec que mes biscottes !", "Il neige ? En baskets ? Prends-moi pour une touriste !"],
     ok: ["Avec ce temps, je ne laisse personne dehors. Vite, entre."] },
   { k: /copain|copine|ami|pote|cousin|cousine|frere|soeur|voisin/, s: 45,
-    no: ["Toujours les amis ! Et si ton ami saute du pont ?", "Ton cousin ? Il est là, il dort depuis neuf heures."],
-    ok: ["Si c'était pour aider la famille, je ne dis rien. Rentre."] },
-  { k: /fete|soiree|zouk|danse|boite|anniversaire|plage|concert|carnaval|lewoz/, s: 38,
-    no: ["Tu as dansé ? Très bien. Maintenant danse avec ma savate.", "La fête est finie, mon grand. La mienne commence."],
-    ok: ["Au moins tu dis la vérité. Rentre sans faire de bruit."] },
+    no: ["Toujours les copains ! Et si ton copain saute du pont Neuf ?", "Ton cousin ? Il est là-haut, il dort depuis neuf heures."],
+    ok: ["Si c'était pour aider la famille, je ne dis rien. Monte."] },
+  { k: /fete|soiree|danse|boite|anniversaire|bar\b|concert|match|foot|karaoke|festival/, s: 38,
+    no: ["Tu as dansé ? Très bien. Maintenant danse avec ma pantoufle.", "La fête est finie, mon grand. La mienne commence."],
+    ok: ["Au moins, tu dis la vérité. Monte sans faire grincer l'escalier."] },
   { k: /amour|amoureu|belle|magnifique|jolie|meilleure|reine|adore|t.aime/, s: 72,
-    no: ["Les compliments, ça ne fait pas la vaisselle.", "Garde ton miel. J'ai déjà des abeilles."],
-    ok: ["Tu sais parler, toi. Allez, viens faire un bisou.", "La meilleure ? Répète plus fort, que la voisine entende. Entre."] },
+    no: ["Les compliments, ça ne fait pas la vaisselle.", "Garde ton miel. J'en ai déjà trois pots."],
+    ok: ["Tu sais parler, toi. Allez, viens faire un bisou.", "La plus belle ? Répète plus fort, que la voisine entende. Entre."] },
   { k: /pardon|desole|excuse|promis|promet|plus jamais|jure/, s: 64,
     no: ["Tu as déjà promis hier. Et avant-hier.", "Pardon, pardon… Le pardon dort, comme tout le monde."],
-    ok: ["Bon. Demain, c'est toi qui balaies la cour. Rentre."] },
-  { k: /extraterrestre|alien|ovni|fantome|zombie|soukougnan|dorlis|pirate|dragon|requin|espion|president/, s: 70,
-    no: ["Un soukougnan ? Le seul monstre ici, c'est moi à quatre heures.", "Très belle histoire. Va la raconter au portail."],
+    ok: ["Bon. Demain, c'est toi qui descends les poubelles. Monte."] },
+  { k: /extraterrestre|alien|ovni|fantome|zombie|vampire|pirate|dragon|requin|espion|president|tour eiffel|louvre/, s: 70,
+    no: ["Un fantôme ? Le seul monstre ici, c'est moi à quatre heures.", "Très belle histoire. Va la raconter au digicode."],
     ok: ["Quelle imagination ! Rien que pour ça, tu rentres."] },
 ];
 const ANY_NO = [
   "Tu me prends pour une touriste ? Dehors !", "J'ai élevé six enfants. Celle-là, je l'ai déjà entendue.",
-  "Même le coq n'y croit pas, et il n'est pas malin.", "Tchip ! Recommence depuis le début, ailleurs.",
-  "Ton excuse est comme mon frigo : presque vide.", "La porte est fermée. Mon oreille aussi.",
+  "Même le pigeon n'y croit pas, et il n'est pas malin.", "Taratata ! Recommence depuis le début, ailleurs.",
+  "Ton excuse a plus de trous que mon gruyère.", "Le digicode a changé. Ma patience aussi.",
 ];
 const ANY_OK = [
-  "Bon… ça se tient. Enlève tes chaussures et rentre.", "Je n'ai rien compris, mais tu as l'air sincère. Entre.",
-  "Allez, passe. Et pas un bruit dans le couloir !", "Pour cette fois. La savate reste à côté de moi.",
+  "Bon… ça se tient. Enlève tes chaussures et monte.", "Je n'ai rien compris, mais tu as l'air sincère. Entre.",
+  "Allez, passe. Et pas un bruit dans l'escalier !", "Pour cette fois. La pantoufle reste à côté de moi.",
 ];
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -64,7 +64,7 @@ export function judgeLocal(excuse, { threshold = 60, rnd = Math.random } = {}) {
   let score = topic ? topic.s : 44;
   const words = t.split(/\s+/).length;
   score += Math.min(14, Math.max(-10, (words - 6) * 1.6));
-  if (/manman|maman|s.il te plait|stp|svp|merci/.test(t)) score += 9;
+  if (/mamie|mamy|maman|s.il te plait|stp|svp|merci/.test(t)) score += 9;
   if (/parce que|car |alors|du coup|donc/.test(t)) score += 5;
   if (/ta gueule|ferme|ouvre la porte/.test(t)) score -= 30;
   score = Math.round(Math.max(3, Math.min(98, score + (rnd() - 0.5) * 30)));
@@ -74,7 +74,7 @@ export function judgeLocal(excuse, { threshold = 60, rnd = Math.random } = {}) {
 }
 
 export const TAUNTS = [
-  "Il y a quelqu'un ? J'entends des pas dans la cour…", "Personne n'ose ? Écrivez votre excuse, je vous attends.",
-  "La savate chauffe. Qui est le premier ?", "Quatre heures du matin et toujours pas de nouvelles. Mésyé !",
-  "Je vous vois derrière le bananier. Parlez dans le chat !", "Mon café est prêt. Vos mensonges aussi, j'imagine.",
+  "Il y a quelqu'un ? J'entends des pas sur les pavés…", "Personne n'ose ? Écrivez votre excuse, je vous attends.",
+  "La pantoufle chauffe. Qui est le premier ?", "Quatre heures du matin et toujours pas de nouvelles. Bravo !",
+  "Je vous vois derrière la colonne. Parlez dans le chat !", "Ma tisane est prête. Vos mensonges aussi, j'imagine.",
 ];

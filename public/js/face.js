@@ -1,8 +1,13 @@
 // Visage expressif posé sur une tête ellipsoïdale.
 import * as THREE from 'three';
-import { V, vinyl, mesh, ball, Tube, damp, clamp, lerp } from './kit.js';
+import { V, vinyl, mesh, ball, Tube, damp, clamp, lerp, canvasTexture, seeded } from './kit.js';
 
-const N = 15;
+export const jawW = (y, mouthY) => { const t = clamp((mouthY + 0.03 - y) / 0.12); return t * t * (3 - 2 * t); };
+export const JAW = [-0.085, -0.02];
+/** Iris peint : pupille, fibres, cercle sombre, blanc de l'œil légèrement rosé. */
+const irises = new Map(), iris = (color) => irises.get(color) ?? irises.set(color, canvasTexture(512, 256, (g, w, h) => { const rnd = seeded(color); g.fillStyle = '#fbf6ee'; g.fillRect(0, 0, w, h); const R = h * 0.76; g.fillStyle = color; g.fillRect(0, 0, w, R); for (let i = 0; i < 420; i++) { g.globalAlpha = 0.28; g.strokeStyle = i % 3 ? '#fff2cf' : '#0b0f14'; g.lineWidth = 1 + rnd() * 2; const x = rnd() * w; g.beginPath(); g.moveTo(x, h * 0.36); g.lineTo(x + (rnd() - 0.5) * 9, R * (0.62 + rnd() * 0.36)); g.stroke(); } g.globalAlpha = 1; let l = g.createLinearGradient(0, R * 0.72, 0, h * 0.86); l.addColorStop(0, 'rgba(15,18,24,0)'); l.addColorStop(0.55, 'rgba(15,18,24,.85)'); l.addColorStop(1, 'rgba(251,246,238,1)'); g.fillStyle = l; g.fillRect(0, R * 0.72, w, h); l = g.createLinearGradient(0, h * 0.34, 0, h * 0.42); l.addColorStop(0, '#07080a'); l.addColorStop(1, 'rgba(7,8,10,0)'); g.fillStyle = '#07080a'; g.fillRect(0, 0, w, h * 0.34); g.fillStyle = l; g.fillRect(0, h * 0.34, w, h * 0.1); })).get(color);
+
+const N = 19;
 const flat = (color, roughness = 0.6) => new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide });
 
 export const MOODS = {
@@ -20,25 +25,19 @@ export const MOODS = {
 };
 
 export class Face {
-  constructor(head, { r, skin, brow, eye = 0.17, gap = 0.21, eyeY = 0.08, mouthY = -0.27, mouthW = 0.2, lip, iris = '#3b2114', browR = 0.035, lash = false }) {
-    Object.assign(this, { r, eye, mouthY, mouthW, eyeY, browR });
-    this.mood = MOODS.neutral; this.talk = 0; this.gaze = V(); this.cur = { ...MOODS.neutral, open: 0 };
-    this.blinkAt = 1 + Math.random() * 3; this.t = 0;
-    const white = vinyl('#fffdf6', { roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
-    const dark = vinyl('#120a08', { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 });
-    const lidM = vinyl(new THREE.Color(skin).multiplyScalar(0.86));
-    const lidG = new THREE.SphereGeometry(1.07, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-    this.white = white; this.eyes = [-1, 1].map((s) => {
-      const g = new THREE.Group(); g.position.copy(this.at(s * gap, eyeY, -eye * 0.42)); head.add(g); g.scale.setScalar(eye);
-      mesh(ball(), white, g, null, [1, 1.1, 1]);
-      const look = new THREE.Group(); g.add(look);
-      mesh(ball(), vinyl(iris, { roughness: 0.2, clearcoat: 1 }), look, [0, 0, 0.78], [0.5, 0.54, 0.3]);
-      mesh(ball(), dark, look, [0, 0, 0.88], [0.34, 0.37, 0.25]);
-      const glint = mesh(ball(), new THREE.MeshBasicMaterial({ color: '#fff' }), look, [-0.13, 0.17, 1.1], 0.09); glint.castShadow = false;
-      const lid = mesh(lidG, lidM, g, null, [1, 1.1, 1]);
-      if (lash) { const l = mesh(new THREE.TorusGeometry(1.08, 0.05, 8, 24, Math.PI), dark, lid); l.rotation.x = Math.PI / 2; }
-      const b = new Tube(8, 8, vinyl(brow, { roughness: 0.8, clearcoat: 0 }), head);
-      return { g, look, lid, b, s, gap };
+  constructor(head, { field, skin, lidColor, brow, eye = 0.17, gap = 0.21, eyeY = 0.08, eyeZ, mouthY = -0.27, mouthW = 0.2, lip, eyeColor = '#4a7ea8', browR = 0.035, browUp = 1.5, lash = false, irisSize = 0.66, skull, lidBias = 0 }) {
+    Object.assign(this, { field, eye, mouthY, mouthW, eyeY, browR, browUp, skull, lidBias });
+    this.mood = MOODS.neutral; this.talk = 0; this.gaze = V(); this.cur = { ...MOODS.neutral, open: 0 }; this.blinkAt = 1 + Math.random() * 3; this.t = 0;
+    const white = this.white = vinyl('#fbf6ee', { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0 }), ink = vinyl('#1d1412', { roughness: 0.4 });
+    const lidM = vinyl(lidColor ?? new THREE.Color(skin).multiplyScalar(0.9), { roughness: 0.55, clearcoat: 0.12 }), rimM = vinyl(new THREE.Color(lidColor ?? skin).lerp(new THREE.Color('#b5524a'), 0.35));
+    const half = new THREE.SphereGeometry(1.075, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), capG = new THREE.SphereGeometry(1.006, 48, 20, 0, Math.PI * 2, 0, irisSize); capG.rotateX(Math.PI / 2);
+    const irisM = new THREE.MeshPhysicalMaterial({ map: iris(eyeColor), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }), edge = new THREE.TorusGeometry(1.075, 0.045, 10, 48);
+    this.eyes = [-1, 1].map((s) => {
+      const g = new THREE.Group(); g.position.set(s * gap, eyeY, eyeZ ?? field(gap, eyeY) - eye * 0.35); g.rotation.y = s * 0.12; head.add(g); g.scale.setScalar(eye); mesh(ball(), white, g);
+      const look = new THREE.Group(); g.add(look); mesh(capG, irisM, look).castShadow = false;
+      const glint = mesh(ball(), new THREE.MeshBasicMaterial({ color: '#fff' }), g, [-0.2, 0.34, 0.93], [0.1, 0.12, 0.03]); glint.castShadow = false; const g2 = mesh(ball(), glint.material, g, [0.24, -0.2, 0.96], 0.045); g2.castShadow = false;
+      const mk = (flip) => { const L = new THREE.Group(); g.add(L); const m = mesh(half, lidM, L); if (flip) m.rotation.x = Math.PI; const e = mesh(edge, rimM, L); e.rotation.x = Math.PI / 2; if (lash && !flip) { const l = mesh(new THREE.TorusGeometry(1.12, 0.05, 8, 30, Math.PI), ink, L, [0, -0.01, 0]); l.rotation.x = Math.PI / 2; } return L; };
+      return { g, look, lid: mk(false), low: mk(true), b: new Tube(12, 10, vinyl(brow, { roughness: 0.9, clearcoat: 0 }), head), s, gap };
     });
     // Bouche : fond, dents, langue, lèvres.
     const strip = (mat) => {
@@ -54,26 +53,23 @@ export class Face {
     this.lips = new Tube(N * 2 - 2, 8, vinyl(lip ?? new THREE.Color(skin).multiplyScalar(0.62)), head, true);
     this.update(0.001);
   }
-  /** Point à la surface de la tête, décalé de e vers l'avant. */
-  at(x, y, e = 0) {
-    const { r } = this, k = 1 - (x / r[0]) ** 2 - (y / r[1]) ** 2;
-    return V(x, y, r[2] * Math.sqrt(Math.max(0.02, k)) + e);
-  }
+  /** Point à la surface de la peau, mâchoire comprise, décalé de e vers l'avant. */
+  at(x, y, e = 0) { const o = this.cur.open, w = jawW(y, this.mouthY) * o; return V(x, y, this.field(x, y - JAW[0] * w) + JAW[1] * w + e); }
   set(name) { this.mood = MOODS[name] ?? MOODS.neutral; }
   update(dt) {
     this.t += dt; const c = this.cur, m = this.mood;
     for (const k of ['by', 'ba', 'lid', 'smile']) c[k] = damp(c[k], m[k], 11, dt);
     c.open = damp(c.open, Math.max(m.rest * (this.talk > 0.02 ? 0.4 : 1), this.talk), 24, dt);
     this.blinkAt -= dt; if (this.blinkAt < -0.13) this.blinkAt = 1.4 + Math.random() * 3.6;
-    const lid = this.blinkAt < 0 ? 1.05 : c.lid;
-    for (const { look, lid: L, b, s, gap } of this.eyes) {
+    const lid = this.blinkAt < 0 ? 1.05 : Math.min(0.9, c.lid + this.lidBias);
+    for (const { look, lid: L, low, b, s, gap } of this.eyes) {
       look.rotation.set(-this.gaze.y, this.gaze.x, 0);
-      L.rotation.set(lerp(-0.95, 0.62, clamp(lid, -0.1, 1.05)), 0, -s * c.ba * 0.35 * (c.ba > 0 ? 1 : 0.6));
-      const half = this.eye * 1.02, top = this.eyeY + this.eye * 1.38 + c.by;
-      for (let i = 0; i < 8; i++) {
-        const u = i / 7 * 2 - 1; // de l'intérieur (-1) vers l'extérieur (1)
-        const x = s * (gap + u * half), y = top + u * c.ba * half + (1 - u * u) * 0.035;
-        b.pts[i].copy(this.at(x, y, 0.035));
+      L.rotation.set(lerp(-0.98, 0.5, clamp(lid, -0.1, 1.05)), 0, -s * c.ba * 0.4 * (c.ba > 0 ? 1 : 0.6)); low.rotation.x = 0.78 - Math.max(0, c.smile) * 0.3 - Math.max(0, c.ba) * 0.28 - (this.blinkAt < 0 ? 0.2 : 0);
+      const half = this.eye * 1.02, top = this.eyeY + this.eye * this.browUp + c.by;
+      for (let i = 0; i < 12; i++) {
+        const u = i / 11 * 2 - 1; // de l'intérieur (-1) vers l'extérieur (1)
+        const x = s * (gap + u * half), y = top + u * c.ba * half + (1 - u * u) * 0.04;
+        b.pts[i].copy(this.at(x, y, 0.018));
       }
       b.commit((t) => this.browR * (0.45 + 0.75 * Math.sin(Math.PI * (0.12 + 0.76 * t))));
     }
@@ -95,6 +91,7 @@ export class Face {
     const P = this.lips.pts;
     for (let i = 0; i < N; i++) P[i].copy(this.at(...up[i], 0.012));
     for (let i = 1; i < N - 1; i++) P[N - 1 + i].copy(this.at(...lo[N - 1 - i], 0.012));
-    this.lips.commit(0.019 * (this.mouthW / 0.2));
+    this.lips.commit((t) => { const k = Math.abs(Math.sin(t * Math.PI * 2)); return this.mouthW * (0.035 + 0.075 * k * (t > 0.5 ? 1.15 : 0.85)); });
+    if (this.skull) { this.skull.morphTargetInfluences[0] = c.open; this.skull.morphTargetInfluences[1] = clamp(c.smile, -0.7, 1.1); }
   }
 }

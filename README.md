@@ -1,6 +1,6 @@
-# Manman Karu — live TikTok interactif
+# Mamie Ginette — live TikTok interactif
 
-Il est quatre heures du matin et Manman Karu garde la porte de sa case. Les spectateurs écrivent leur excuse dans le chat. Elle répond, donne une note, puis ouvre la porte ou lance sa savate.
+Paris, quatre heures du matin. Mamie Ginette, en peignoir et bigoudis, garde la porte de son immeuble. Les spectateurs écrivent leur excuse dans le chat. Elle répond, donne une note, puis ouvre la porte ou lance sa pantoufle.
 
 Tout est en 3D temps réel (Three.js). Personnages, décor, sons et musique sont générés par le code : aucune image ni aucun son à acheter.
 
@@ -14,7 +14,7 @@ Il faut un ordinateur avec [Node.js](https://nodejs.org) 20.12 ou plus récent, 
 4. Ouvrir la régie, <http://localhost:8080/>, pour tester sans être en direct.
 5. Dans **TikTok LIVE Studio** ou **OBS**, choisir une scène verticale **1080 × 1920**, puis au choix :
    - **voix française** : ouvrir <http://localhost:8080/?live> dans **Microsoft Edge**, cliquer une fois dans la page, et capturer la fenêtre avec le son du bureau ;
-   - **source navigateur** : ajouter `http://localhost:8080/?live` en 1080 × 1920. Le son marche, mais Manman « parle » souvent en syllabes de dessin animé, car ces sources ont rarement une voix française.
+   - **source navigateur** : ajouter `http://localhost:8080/?live` en 1080 × 1920. Le son marche, mais Mamie « parle » souvent en syllabes de dessin animé, car ces sources ont rarement une voix française.
 6. Lancer le live TikTok. Le jeu se connecte tout seul au chat et réessaie en cas de coupure.
 
 Sans `TIKTOK_USERNAME`, de faux spectateurs jouent et la pastille affiche « Démo ». Ils n'apparaissent jamais dans un vrai live.
@@ -24,11 +24,11 @@ Sans `TIKTOK_USERNAME`, de faux spectateurs jouent et la pastille affiche « Dé
 | Action | Effet |
 |---|---|
 | Écrire une excuse (3 mots ou plus) | Entre dans la file avec son personnage |
-| Likes | Remplissent la jauge : pluie de savates |
+| Likes | Remplissent la jauge : pluie de pantoufles |
 | 1 pièce (Rose) | Passe devant |
-| 5 pièces (Finger Heart) | Son nom sur la pancarte |
-| 20 pièces (Perfume) | Pluie de savates immédiate |
-| 30 pièces (Doughnut) | Tatie ouvre la porte |
+| 5 pièces (Finger Heart) | Son nom sur la plaque de rue |
+| 20 pièces (Perfume) | Pluie de pantoufles immédiate |
+| 30 pièces (Doughnut) | Papi ouvre la porte |
 
 C'est la valeur totale en pièces qui compte : cinq roses d'un coup valent un Finger Heart. Seuils, textes, note minimale et objectif de likes se règlent dans `public/config.json`. Vérifie les prix des cadeaux dans ton application, ils changent selon les pays.
 
@@ -47,4 +47,4 @@ Les pseudos, les excuses et les réponses passent par un filtre (`public/js/mode
 
 ## Code
 
-`server/` : liaison TikTok et réponses. `public/js/scene.js` : décor. `characters.js`, `face.js` : personnages. `show.js` : déroulé du jeu. `audio.js` : son. Tests : `npm test`.
+`server/` : liaison TikTok et réponses. `public/js/scene.js` : décor. `sculpt.js`, `characters.js`, `face.js` : personnages. `show.js` : déroulé du jeu. `audio.js` : son. Tests : `npm test`.

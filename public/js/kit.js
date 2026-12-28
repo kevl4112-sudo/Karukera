@@ -36,7 +36,7 @@ export function mesh(geo, mat, parent, pos, scale) {
 }
 
 const cache = new Map();
-const once = (key, make) => cache.get(key) ?? cache.set(key, make()).get(key);
+const once = (key, make) => { if (!cache.has(key)) { const g = make(); g.userData.shared = true; cache.set(key, g); } return cache.get(key); };
 export const ball = () => once('ball', () => new THREE.SphereGeometry(1, 40, 28));
 export const box = (w, h, d, r = 0.05) => once(`b${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 3, r));
 
@@ -45,8 +45,8 @@ export function bake(root, moving = []) {
   root.updateMatrixWorld(true); const skip = new Set(moving), sets = new Map(), inv = root.matrixWorld.clone().invert();
   const walk = (o) => {
     if (skip.has(o)) return; [...o.children].forEach(walk); const m = o.material;
-    if (!o.isMesh || o.isInstancedMesh || !m.isMeshPhysicalMaterial || m.map || m.transparent) return;
-    const key = [m.color.getHex(), m.roughness, m.metalness, m.clearcoat, m.side].join(), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    if (!o.isMesh || o.isInstancedMesh || !m.isMeshPhysicalMaterial || m.map || m.vertexColors || m.transparent) return;
+    const key = [m.color.getHex(), m.customProgramCacheKey(), m.roughness, m.metalness, m.clearcoat, m.side].join(), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
     g.clearGroups(); g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (!sets.has(key)) sets.set(key, { m, list: [] }); sets.get(key).list.push(g); o.removeFromParent();
   };
@@ -63,18 +63,16 @@ export function canvasTexture(w, h, draw, repeat) {
   return t;
 }
 
-/** Tissu madras : carreaux superposés. */
-export function madras(repeat, base = '#f7b52c') {
-  return canvasTexture(256, 256, (g, w) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, w);
-    const bands = [[0, 46, '#d7263d'], [58, 10, '#fff3d6'], [84, 34, '#f2701d'], [130, 8, '#11645a'], [150, 40, '#c81d4e'], [204, 12, '#1c7c6c'], [226, 10, '#fff3d6']];
-    for (const [p, s, c] of bands) {
-      g.fillStyle = c; g.globalAlpha = 0.66; g.fillRect(p, 0, s, w); g.fillRect(0, p, w, s);
-    }
-    g.globalAlpha = 0.07; g.fillStyle = '#000';
-    for (let i = 0; i < w; i += 4) { g.fillRect(i, 0, 1, w); g.fillRect(0, i, w, 1); }
-    g.globalAlpha = 1;
+/** Peignoir matelassé : imprimé à petites fleurs et relief en losanges. */
+export function quilt(repeat, base = '#d9628f') {
+  const map = canvasTexture(512, 512, (g, w) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, w); const rnd = seeded('fleurs');
+    for (let i = 0; i < 34; i++) { const x = rnd() * w, y = rnd() * w, r = 8 + rnd() * 9, a = rnd() * 6; for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) {
+      g.fillStyle = '#5f9f78'; g.beginPath(); g.ellipse(x + ox + r * 1.5, y + oy + r, r * 0.9, r * 0.35, a, 0, 7); g.fill(); g.fillStyle = ['#fff3ea', '#ffd1dc', '#ffe08a'][i % 3];
+      for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + ox + Math.cos(a + k * 1.257) * r * 0.62, y + oy + Math.sin(a + k * 1.257) * r * 0.62, r * 0.5, 0, 7); g.fill(); } g.fillStyle = '#c9364f'; g.beginPath(); g.arc(x + ox, y + oy, r * 0.32, 0, 7); g.fill(); } }
   }, repeat);
+  const bumpMap = canvasTexture(256, 256, (g, w) => { const im = g.createImageData(w, w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const u = (i + j) / w * 4 % 1, v = (i - j + w * 2) / w * 4 % 1, h = Math.pow(Math.sin(Math.PI * u) * Math.sin(Math.PI * v), 0.42) * 255, k = (i + j * w) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = h; im.data[k + 3] = 255; } g.putImageData(im, 0, 0); }, repeat);
+  return { map, bumpMap, bumpScale: 5 };
 }
 
 /** Tube souple recalculé à chaque image : bras, jambes, bouche. */
@@ -118,26 +116,20 @@ export class Tube {
   }
 }
 
-/** Membre en caoutchouc : épaule → coude → main. */
+/** Membre souple : épaule → coude → poignet. La main suit l'avant-bras. */
 export class Limb {
-  constructor({ mat, parent, length, r0, r1, tip }) {
-    this.tube = new Tube(12, 12, mat, parent); this.len = length; this.r0 = r0; this.r1 = r1;
-    this.root = mesh(ball(), mat, parent, null, r0 * 1.02);
-    this.tip = tip; parent.add(tip);
+  constructor({ mat, parent, length, r0, r1, tip, side = 1, fold = 0 }) {
+    this.tube = new Tube(20, 18, mat, parent); Object.assign(this, { len: length, r0, r1, side, fold });
+    this.root = mesh(ball(), mat, parent, null, r0 * 1.02); this.tip = tip; parent.add(tip); this.m = new THREE.Matrix4();
   }
-  solve(a, b, pole) {
-    const d = V().subVectors(b, a), D = Math.min(d.length(), this.len * 0.99);
-    const h = Math.sqrt(Math.max(0, (this.len / 2) ** 2 - (D / 2) ** 2));
-    const dir = d.normalize(), p = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
-    const end = a.clone().addScaledVector(dir, D);
-    const c = a.clone().lerp(end, 0.5).addScaledVector(p, h * 1.55);
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11, u = 1 - t;
-      this.tube.pts[i].set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(c, 2 * u * t).addScaledVector(end, t * t);
-    }
-    this.tube.commit((t) => lerp(this.r0, this.r1, t));
+  /** up : direction du pouce ; swing : cassure du poignet. */
+  solve(a, b, pole, up, swing = 0) {
+    const d = V().subVectors(b, a), D = Math.min(d.length(), this.len * 0.99), h = Math.sqrt(Math.max(0, (this.len / 2) ** 2 - (D / 2) ** 2));
+    const dir = d.normalize(), p = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), end = a.clone().addScaledVector(dir, D), c = a.clone().lerp(end, 0.5).addScaledVector(p, h * 1.5);
+    for (let i = 0; i < 20; i++) { const t = i / 19, u = 1 - t; this.tube.pts[i].set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(c, 2 * u * t).addScaledVector(end, t * t); }
+    this.tube.commit((t) => lerp(this.r0, this.r1, t) * (1 + this.fold * Math.sin(t * 34) * Math.sin(Math.PI * t)));
     this.root.position.copy(a); this.tip.position.copy(end);
-    return V().subVectors(end, c).normalize();
+    if (up) { const y = V().subVectors(end, c).normalize(), x = up.clone().addScaledVector(y, -up.dot(y)).normalize(), z = V().crossVectors(x, y); this.tip.quaternion.setFromRotationMatrix(this.m.makeBasis(x, y, z)); this.tip.rotateZ(swing); }
   }
 }
 

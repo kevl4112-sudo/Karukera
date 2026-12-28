@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Live TikTok interactif : Manman Karu garde la porte, le chat écrit ses excuses.",
+  "description": "Live TikTok interactif : Mamie Ginette garde la porte, le chat écrit ses excuses.",
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test test/*.test.js"

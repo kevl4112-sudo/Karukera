@@ -1,4 +1,4 @@
-// Son entièrement synthétisé : ambiance, percussions ka, effets, voix.
+// Son entièrement synthétisé : ambiance, valse musette, effets, voix.
 let ctx, out, music, noise;
 export const sound = { on: false, voice: true };
 
@@ -25,22 +25,20 @@ function hiss(f, d, { vol = 0.2, at = 0, q = 1, to = out, f1 } = {}) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(to); s.start(t, Math.random() * 0.4); s.stop(t + d + 0.02);
 }
 let next = 0, step = 0;
-const LOW = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0], HIGH = [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1];
+// Valse musette : basse, accords et accordéon (deux anches légèrement désaccordées).
+const CH = [[110, 262, 330], [110, 262, 330], [147, 294, 349], [147, 294, 349], [165, 247, 415], [165, 247, 415], [110, 262, 330], [110, 262, 330]], TUNE = [659, 0, 587, 523, 0, 494, 587, 0, 523, 440, 0, 0, 494, 523, 587, 659, 0, 494, 523, 0, 587, 440, 0, 0];
+const reed = (f, d, vol, at) => { for (const k of [0.996, 1.004]) tone(f * k, f * k, d, { type: 'sawtooth', vol: vol / 2, at, to: music }); };
 function schedule() {
   if (!sound.on || ctx.state !== 'running') { next = ctx.currentTime + 0.1; return; }
   if (next < ctx.currentTime - 0.5) next = ctx.currentTime + 0.05;
-  while (next < ctx.currentTime + 0.3) {
-    const i = step++ % 16; if (LOW[i]) tone(118, 62, 0.28, { vol: 0.3, at: next, to: music }); if (HIGH[i]) { tone(290, 210, 0.09, { vol: 0.1, at: next, to: music }); hiss(1500, 0.05, { vol: 0.06, at: next, to: music }); } hiss(6500, 0.035, { vol: i % 2 ? 0.012 : 0.03, at: next, to: music });
-    if (Math.random() < 0.05) { const f = 2050 + Math.random() * 250; tone(f, f, 0.07, { vol: 0.018, at: next, to: music }); tone(f * 1.38, f * 1.45, 0.16, { vol: 0.022, at: next + 0.09, to: music }); }
-    next += 0.148;
-  }
+  while (next < ctx.currentTime + 0.3) { const i = step++ % 48, c = CH[Math.floor(i / 3) % 8], b = i % 3; if (!b) tone(c[0], c[0], 0.3, { type: 'triangle', vol: 0.16, at: next, to: music }); else { reed(c[1], 0.13, 0.03, next); reed(c[2], 0.13, 0.03, next); hiss(5200, 0.03, { vol: 0.015, at: next, to: music }); } const n = TUNE[i % 24]; if (n && i < 42) reed(n, 0.42, 0.045, next); next += 0.31; }
 }
 const seq = (notes, gap, o) => notes.forEach((n, i) => tone(n, n, o.d ?? 0.25, { ...o, at: ctx ? ctx.currentTime + i * gap : 0 }));
 export const sfx = {
   pop: () => tone(380, 760, 0.1, { vol: 0.14 }), step: () => hiss(420, 0.06, { vol: 0.1 }),
   whoosh: () => hiss(500, 0.4, { vol: 0.5, f1: 2600, q: 1.4 }), bonk: () => { tone(210, 60, 0.28, { vol: 0.6, type: 'triangle' }); hiss(1900, 0.1, { vol: 0.55 }); }, fly: () => tone(520, 1500, 0.8, { vol: 0.1, type: 'triangle' }),
   tick: () => tone(900, 880, 0.04, { vol: 0.07, type: 'square' }), win: () => seq([523, 659, 784, 1047, 1319], 0.085, { vol: 0.17, type: 'triangle' }), lose: () => seq([330, 294, 262, 175], 0.13, { vol: 0.15, type: 'sawtooth', d: 0.2 }),
-  gift: () => seq([784, 988, 1175, 1568], 0.06, { vol: 0.13 }), door: () => { tone(150, 260, 0.32, { vol: 0.05, type: 'sawtooth' }); hiss(300, 0.15, { vol: 0.25 }); }, rage: () => { tone(70, 190, 1.1, { vol: 0.35, type: 'sawtooth' }); hiss(200, 1, { vol: 0.4, f1: 900 }); }, crow: () => { [[520, 760, 0], [820, 800, 0.17], [780, 1150, 0.33], [1120, 560, 0.62]].forEach(([a, b, d]) => tone(a, b, d === 0.62 ? 0.7 : 0.16, { vol: 0.07, type: 'sawtooth', at: ctx ? ctx.currentTime + d : 0 })); },
+  gift: () => seq([784, 988, 1175, 1568], 0.06, { vol: 0.13 }), door: () => { tone(150, 260, 0.32, { vol: 0.05, type: 'sawtooth' }); hiss(300, 0.15, { vol: 0.25 }); }, rage: () => { tone(70, 190, 1.1, { vol: 0.35, type: 'sawtooth' }); hiss(200, 1, { vol: 0.4, f1: 900 }); }, 
 };
 
 /** Meilleure voix française disponible sur la machine (Edge propose les plus naturelles). */
