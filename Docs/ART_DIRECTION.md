@@ -108,3 +108,20 @@ The complaint was fair: too fast, and in 4V4 nobody could tell what was going on
 The emblems (`tools/forge3d/icons.js`) are bold signs that can be told apart at 40 pixels: one motif each, gold on blue for movement, violet for wards, green for healing, the colour of the element for strikes.
 
 **Cost and limits.** The ring draws about as much as the forest (410 calls, 670 000 triangles). Real graphics chips, phones, tablets and controllers were not measured.
+
+## 7. Eight buttons, twenty-four voices, a cleaner light
+
+**The thumbs.** A phone showed seventeen round buttons, all the same size and many of them needed at the same moment. Now there are eight, in one fan round the thumb: a big one to strike, two small ones to jump and dodge, four techniques on an arc, one round button at the tip for the spirit and then the ultimate. What was a button of its own became the second use of another: guard is a held dodge, escape is a dodge under blows, the heavy blow and the launcher are part of the held combo, pursuit is a strike from far away. The game picks the nearest rival, a tap on a fighter picks another. Keyboard and controller keep every key.
+
+**The ears.** Every sound was synthesized while playing and nobody spoke. Now each fighter calls out the names of their techniques; the look of a technique, its name and its sound start together. Two rules keep eight fighters intelligible: one mouth says one thing at a time and never more than three mouths speak, and the names called by the player always pass.
+
+**The figures.** What was wrong: the painted contact shadows were guessed from nearby points and left purple stains and dots on cloth; faces stood against the sun and went flat; metal, leather, hair and cloth answered the light in the same way.
+
+- Blender traces the contact shadows and the light of the sky for each fighter, and the forge paints them into the skin (`tools/forge3d/rays.py`).
+- The key light leans towards the camera, a little on cloth and more on skin, so no face is lost against the sun. Skin has a warm half-tone before the shadow; cloth has two steps with pencil strokes at the edge.
+- Metal, leather and hair look their shine up on three balls rendered in Blender (`matcap.py`): steel has a horizon, locks have a ring of light.
+- Faces got a light on the cheekbone, the ridge of the nose and the lower lip, and a hollow under the cheek. Locks bend instead of breaking at an angle, with the same number of triangles.
+
+The finer light is switched on by the game (`A.fine` in `game.js`); SIKLÒN keeps the older one.
+
+**Limits.** The sounds were checked by measuring (loudness, attack, a speech recogniser on the names), not by ear, and the Creole has not been checked by a speaker. Real phones, tablets and graphics chips were not measured.

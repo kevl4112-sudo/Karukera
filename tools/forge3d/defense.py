@@ -82,7 +82,7 @@ def darius():
     s.pouch(1.45,1.130,.040,.062,.028,0x6a4e38,out=.050,W=s.w1(hips=.4,legA=.6))
     # ---- the torn cloak
     def tear(q,o): o=mix(o,DG,(tri(q['s']*6.3+.35*np.sin(q['t']*9+q['s']*14)+.3)<.14+.10*np.sin(q['t']*11+q['s']*23))*.7);d=q['Lv']-q['t'];o=mix(o,0x5a9a3a,ss(.16,.02,d+.05*np.sin(q['s']*40))*.75);o=mix(o,mul(G,1.25),(tri(q['s']*7+.3*np.sin(q['t']*6))<.10)*.5);return crest(o,q,'butterfly',0xf0c22c,(0,1.360),.135)
-    ck=fab(G,trim=None,folds=1.3,seed=8,over=tear,stitch=False);s.cape(ck,lambda t:.545+.10*np.cos(t*5+.5)-.05*np.cos(t-np.pi),lambda y:2.62-1.05*ss(1.64,1.32,y),1.768,.44,.030,8,ragged=.060,off=.034,lining=fab(DG,folds=.8),seed=3,nu=48,nv=13,mid=1.55)
+    ck=fab(G,trim=None,folds=1.3,seed=8,over=tear,stitch=False);s.cape(ck,lambda t:.545+.10*np.cos(t*5+.5)-.05*np.cos(t-np.pi),lambda y:2.62-1.05*ss(1.64,1.32,y),1.768,.44,.030,8,ragged=.060,off=.047,lining=fab(DG,folds=.8),seed=3,nu=48,nv=13,mid=1.55)
     s.scarf(fab(ck and G,folds=1.3,stitch=False,seed=9,over=lambda q,o:mix(o,DG,(noise(q['P'],11,4)>.62)*.7)),.122,.046,1.776,2,.036)
     p,D=s.at(-.24,1.700,.080);R_=[s.at(a_,h_,.078)[0] for a_,h_ in ((.95,1.738),(.62,1.712),(.25,1.690),(-.10,1.690),(-.45,1.708),(-.90,1.738))];s.rope(R_,.0095,RP,s.w1(chest=1),20,name='cloakrope');s.plaque(p+V(0,.004,-.008),D,.034,.034,steel(0xe6dcc8,0xfff6e8,.005,wear=0,art=lambda q_,o:carve(q_,o,'butterfly',0x5a4a3a)),s.w1(chest=1),thick=.010,bw=.005)
     s.place['cordB']=('chest',p+V(.01,-.02,-.01));s.cordtail(p+V(.012,-.028,-.004),(0,0,-1),.080,.0080,RP,'cordB',.004,mul(RP,.7),.075)

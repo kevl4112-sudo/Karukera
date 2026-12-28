@@ -21,7 +21,7 @@ global.KarukeraInterface=function(G){
   const mine=$('squadyou'),foes=$('squadfoe');empty(mine);empty(foes);[G.heroIdx,...G.squad.slice(0,3)].forEach(i=>H[i]&&put(mine,chip(H[i])));[G.rivalIdx,...G.squad.slice(3)].forEach(i=>H[i]&&put(foes,chip(H[i])));
   const me=H[G.heroIdx]||h;if(shown===me)return;shown=me;const kit=me.kit||tech.kitOf(G.player),body=art.bodyOf?art.bodyOf(me):'';if(doc.body.dataset)doc.body.dataset.cls=clsOf(me);
   slots.forEach((b,i)=>{const k=kit[i];b.title=`${k.n}: ${k.d}. ${k.cost} d’énergie`;art6(b.querySelector('.art'),me,i);b.querySelector('strong').textContent=k.n;b.querySelector('span').textContent=k.d;});
-  art6($('summonbutton').querySelector('.art'),me,4);art6($('ultimatebutton').querySelector('.art'),me,5);if(me.summon)$('summonbutton').title=me.summon.n+', ton esprit : '+(me.summon.d||'frappe une fois et repart');if(me.ult)$('ultimatebutton').title=me.ult.n+', ton ultime : '+(me.ult.d||'');
+  art6($('summonbutton').querySelector('.art'),me,4);art6($('ultimatebutton').querySelector('.art'),me,5);{const alt=$('ultimatebutton').querySelector('.alt');if(alt)art6(alt,me,4);}if(me.summon)$('summonbutton').title=me.summon.n+', ton esprit : '+(me.summon.d||'frappe une fois et repart');if(me.ult)$('ultimatebutton').title=me.ult.n+', ton ultime : '+(me.ult.d||'');
   $('standart').src=body;$('standart').alt=me.name;for(const id of ['resultart'])if($(id).style)$(id).style.backgroundImage=body?`url(${body})`:'';
   // the cut-in shows the same size of head at the same place, whatever a fighter carries above it
   $('sheetrole').textContent=(CLASS[clsOf(me)]&&CLASS[clsOf(me)].n)||'';$('sheetname').textContent=me.name;$('sheettitle').textContent=me.title||'';const list=$('sheetkit');empty(list);

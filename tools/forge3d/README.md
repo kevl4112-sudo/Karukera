@@ -2,13 +2,15 @@
 
 Offline scripts that model, paint and rig KARUKERA's fighters and spirits, paint the ground textures and render the menu pictures. The game does not need them at run time.
 
-Needs `pip install numpy scipy numba opencv-python-headless xatlas fast-simplification`, and Playwright with Chromium for the two `.js` tools.
+Needs `pip install numpy scipy numba scikit-image pillow opencv-python-headless xatlas fast-simplification`, `bpy` (Blender as a Python module) for the light, and Playwright with Chromium for the two `.js` tools.
 
 **Fighters**
 
 - `python3 bake.py <id …>` writes `dist/art/models/<id>.js`. `FAST=1` gives a small texture in a few seconds.
 - `mesh.py`: grids with thickness, texture sheet, painting, three detail levels, file format 3. `body.py`, `suit.py`, `extras.py`: anatomy and the shared wardrobe (tops, coats, skirts, armour, hair, straps, jewellery). `visage.py`: the living face and its proportions (`style()` sets the family look). `gear.py`: weapons and other carried things.
 - One recipe per fighter: `hero_toussaint.py`, `founders.py`, `attack.py`, `defense.py`, `ranged.py`, `heal.py`.
+- `rays.py`: Blender's Cycles traces the contact shadows and the light of the sky on each fighter; `mesh.py` paints them into the skin. About a minute per fighter. Without `bpy` the forge falls back on an estimate that is quicker and dirtier (`FORGE_NOBPY=1` forces it).
+- `matcap.py`: three balls rendered in Cycles, metal, leather and hair, that the figure shader looks its shines up on (`dist/art/maps/matcap.webp`).
 - `glb.py`: out to Blender and back, see `Docs/fighter-modelling-spec.md`.
 
 **Menu pictures**, from the running game on `http://localhost:8765`

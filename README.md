@@ -12,7 +12,7 @@ Open the play URL, pick a mode (**1V1** or **4V4**), an arena and one of twenty-
 | Jump / double jump / wall jump | Space | A |
 | Sprint | Hold Shift | Click L3 (stays on while the stick is held) |
 | Wall run | Sprint into a wall, or jump beside one | Same |
-| Light / heavy launcher | J or LMB / K or RMB | X / Y |
+| Light / heavy launcher | J or LMB (hold: the whole combo; far from the target: fly to it) / K or RMB | X / Y |
 | Guard / timed parry | Q | LB |
 | Dodge | Ctrl | B |
 | Lock target | Tab | R3 |
@@ -74,7 +74,17 @@ The presentation now follows the look of the supplied gameplay clips — bright 
 - **Movement:** momentum, skids, somersaults, evasive flips, hard landings, strikes that glide into range, knockback, wall slams and aerial spikes.
 - **Animation:** a guard stance per hero, distance-driven strides, strafing, a second light combo, simulated madras scarves and light trails on striking limbs.
 - **Camera:** `dist/systems/camera-director.js` gives each state its own framing, punches in on impacts and stages the ultimate and the K.O. Reduced-motion settings calm it down.
-- **Touch:** floating analog joystick (`dist/systems/touch.js`); push to the rim to sprint. The pause menu can force it on or off.
+- **Touch:** floating analog joystick (`dist/systems/touch.js`); push to the rim to sprint. The pause menu can force it on or off. Eight buttons in one fan, each doing what the moment calls for:
+
+| Button | Tap | Hold |
+| --- | --- | --- |
+| **COUP** (big) | Strike; far from your target you fly to it and strike | The whole combo, launcher included |
+| **ESQUIVE** | Dodge; under blows you break out of them | Guard |
+| **SAUT** | Jump, twice for a double jump | |
+| Four techniques | Cast; pressed during a blow, it leaves right after | |
+| **The round one at the tip** | Your spirit, and your ultimate as soon as it is full | |
+
+  The nearest rival is targeted by itself. Tap another rival to choose them.
 
 ## Current milestone
 
@@ -85,6 +95,15 @@ The presentation now follows the look of the supplied gameplay clips — bright 
 - Exact movement/camera obstruction queries and substepped gameplay time.
 
 See [video milestone details, file inventory and remaining work](Docs/VIDEO_MILESTONE.md). Prior milestone notes are preserved in [UPGRADE.md](Docs/UPGRADE.md).
+
+## Sound and voices
+
+`dist/systems/sound.js` plays everything; the older synthesizer (`systems/audio.js`) stays as the fallback and for SIKLÒN.
+
+- **Voices:** every fighter calls out the names of their four techniques, their spirit and their ultimate in Creole, grunts, cries when hit, and has an opening and a victory line. An announcer opens and closes the fight. Never more than three mouths at once, and the player always has room. *Pause → Voix* turns them off.
+- **Effects:** 93 short sounds: blows by weight, blades, steps by ground, one gathering, one cast and one burst per element, one call per spirit, crowd, interface.
+- **Music:** gwo-ka drums at 148 beats a minute with a second layer that comes in when the fight gets tight, and a slower piece in the menu. *Pause → Musique* turns it off.
+- Everything is made by `tools/sound` ([how](tools/sound/README.md)) and packed into 14 MP3 files, 4.7 MB. Only the voices of the fighters on the field are loaded.
 
 ## Verification
 

@@ -42,6 +42,27 @@ def _spread(fn,items):
     """the charts are painted side by side in forked workers"""
     global _job;import multiprocessing as mp;_job=fn;cv2.setNumThreads(1)
     with mp.get_context('fork').Pool(int(os.environ.get('FORGE_JOBS',4))) as p: yield from p.imap_unordered(_run,items,1)
+def supple(C,r):
+    """the same number of rows, but a rounder path and more of them where it turns: a lock bends, it does not break"""
+    from scipy.interpolate import PchipInterpolator,CubicSpline
+    m=len(C);l=np.linalg.norm(np.diff(C,axis=0),axis=1)
+    if l.min()<1e-5: return C,r
+    a=np.r_[0,np.cumsum(l)];n=24*m;u=np.linspace(0,a[-1],n);Q=CubicSpline(a,C)(u);w=max(r.max()*1.1,a[-1]/m*.55)/(a[-1]/n);e=2*C[0]-C[1];pad=int(3*w)+1;X=np.vstack([2*Q[0]-Q[1:pad+1][::-1],Q,2*Q[-1]-Q[-pad-1:-1][::-1]]);Q=nd.gaussian_filter1d(X,w,axis=0)[pad:-pad] if pad<n else Q
+    d=np.linalg.norm(np.diff(Q,axis=0),axis=1);T=np.diff(Q,axis=0)/(d[:,None]+1e-12);turn=np.r_[0,np.arccos(np.clip((T[1:]*T[:-1]).sum(1),-1,1))];turn=nd.gaussian_filter1d(turn,n/m*.5);k=np.r_[0,np.cumsum(d/d.sum()+1.4*turn/max(turn.sum(),1.2))];k/=k[-1];at=np.interp(np.linspace(0,1,m),k,np.arange(n))
+    return np.stack([np.interp(at,np.arange(n),Q[:,i]) for i in range(3)],1),PchipInterpolator(a,r)(u[np.clip(np.round(at).astype(int),0,n-1)])
+def _unbury(s,R,f):
+    """a spot that lies inside another part has seen no light at all; it takes the light of its surroundings, or it would show as a black stain when the limb moves"""
+    near,sky=R['near'],R['sky']
+    for c in s.charts:
+        x,y,w,h,t=c['rect'];w,h=(h,w) if t else (w,h);S=(slice(max(0,(y-2)//f),(y+h+2)//f+1),slice(max(0,(x-2)//f),(x+w+2)//f+1));n,k=near[S],sky[S];bad=cv2.dilate((n>.93).astype(np.uint8),np.ones((3,3),np.uint8))>0
+        if not bad.any(): continue
+        if bad.mean()>.985: n[:]=np.minimum(n,.75);k[:]=np.maximum(k,.2);continue
+        left=bad.copy();g=(~bad).astype(F);N_,K_=n*g,k*g
+        for sg in (1.5,3,6,12,24,48):
+            m=cv2.GaussianBlur(g,(0,0),sg);q=left&(m>.04)
+            if q.any(): n[q]=np.minimum(.62,(cv2.GaussianBlur(N_,(0,0),sg)/np.maximum(m,1e-4))[q]);k[q]=(cv2.GaussianBlur(K_,(0,0),sg)/np.maximum(m,1e-4))[q];left&=~q
+            if not left.any(): break
+        n[left]=.6;k[left]=.25
 class Forge3:
     def __init__(s,fig):
         s.fig=fig;s.J=fig.J;s.charts=[];s.parts=[];s.place={};s.face=None;s.meta={};s.solid=[]
@@ -93,7 +114,7 @@ class Forge3:
         E1=np.array(e);return E1,np.cross(T,E1),T
     def tube(s,C,r,paint,W,nu=8,mat='cloth',flat=1.,up=(0,0,-1),caps=(0,0),shape=None,twist=0.,**k):
         """a tube along the points C; r per row, `flat` squeezes it, caps close the ends with a dome"""
-        C=np.asarray(C,float);m=len(C);r=np.broadcast_to(np.asarray(r,float),(m,)).copy();E1,E2,T=s.frames(C,up)
+        C=np.asarray(C,float);m=len(C);r=np.broadcast_to(np.asarray(r,float),(m,)).copy();C,r=supple(C,r) if mat=='hair' and m>4 else (C,r);E1,E2,T=s.frames(C,up)
         if caps[0]: C=np.vstack([C[0]-T[0]*r[0]*caps[0],C[0]-T[0]*r[0]*caps[0]*.72,C]);r=np.hstack([r[0]*.02,r[0]*.70,r]);E1=np.vstack([E1[:1],E1[:1],E1]);E2=np.vstack([E2[:1],E2[:1],E2])
         if caps[1]: C=np.vstack([C,C[-1]+T[-1]*r[-1]*caps[1]*.72,C[-1]+T[-1]*r[-1]*caps[1]]);r=np.hstack([r,r[-1]*.70,r[-1]*.02]);E1=np.vstack([E1,E1[-1:],E1[-1:]]);E2=np.vstack([E2,E2[-1:],E2[-1:]])
         a=np.linspace(0,2*np.pi,nu+1);M=len(C);R=r[:,None]*np.ones(nu+1)
@@ -158,14 +179,23 @@ class Forge3:
             P=p['P'];pts.append(P.reshape(-1,3))
             for a,b in ((.5,.5),(.25,.75),(.75,.25)): Q=P[:-1]*(1-a)+P[1:]*a;pts.append((Q[:,:-1]*(1-b)+Q[:,1:]*b).reshape(-1,3))
         pts+=s.solid;tree=cKDTree(np.vstack(pts));img=np.zeros((size,size,3),F);msk=np.zeros((size,size,4),F);msk[...,0]=.5;msk[...,3]=1
+        import rays;R=rays.bake(s,size//2) if rays.ready() else None # clean contact shadows and a painted volume, traced by Blender
+        if R: _unbury(s,R,size//(size//2))
+        if R: near,sky=[cv2.resize(cv2.GaussianBlur(R[n],(0,0),b),(size,size),interpolation=cv2.INTER_LINEAR) for n,b in (('near',.8),('sky',1.1))]
+        def lit(i,a_,H,W): # the traced light under the rows of one chart
+            x,y,w,h,t=s.charts[i]['rect'];c=lambda A:(A[y-3:y-3+W,x-3+a_:x-3+a_+H].T if t else A[y-3+a_:y-3+a_+H,x-3:x-3+W]);return c(near).ravel(),c(sky).ravel()
         def one(job):
             i,a0,b0=job;c=s.charts[i];x,y,w,h,turn=c['rect'];a_=max(0,a0-8);b_=min(h+6,b0+8);q=s.texels(c,a_,b_);H,W=q['shape'];st=2 if min(H,W)>16 else 1;sub=np.zeros((H,W),bool);sub[::st,::st]=1;ix=np.where(sub.ravel())[0];P=q['P'][ix];N=q['N'][ix];ao=np.zeros(len(ix))
-            for r,wt in ((.018,.40),(.045,.35),(.10,.25)): d,_=tree.query(P+N*r,workers=1,distance_upper_bound=r);ao+=wt*np.clip((r-np.minimum(d,r))/r,0,1)
-            ao=cv2.GaussianBlur(ao.reshape(sub[::st,::st].shape).astype(F),(0,0),1.2);ao=cv2.resize(ao,(W,H),interpolation=cv2.INTER_LINEAR).ravel() if st>1 else ao.ravel();q['ao']=ao
+            for r,wt in () if R else ((.018,.40),(.045,.35),(.10,.25)): d,_=tree.query(P+N*r,workers=1,distance_upper_bound=r);ao+=wt*np.clip((r-np.minimum(d,r))/r,0,1)
+            ao=cv2.GaussianBlur(ao.reshape(sub[::st,::st].shape).astype(F),(0,0),1.2);ao=cv2.resize(ao,(W,H),interpolation=cv2.INTER_LINEAR).ravel() if st>1 else ao.ravel()
+            if R: ao,sk_=lit(i,a_,H,W);ao=.05+.80*ss(.22,1.,ao);q['sky']=sk_
+            q['ao']=ao
             r=c['paint'](q) if c['paint'] else fill(H*W,0x808080);r=r if isinstance(r,dict) else dict(rgb=r);col=r['rgb'];gl=(r.get('mat',np.full(H*W,c['mat']))==5)
             ao=ao*r.get('ao',1.)
             # contact shadows: a clear step, warm on skin, blue on everything else
             sk=(r.get('mat',np.full(H*W,c['mat']))==0);tint=np.where(sk[:,None],[.80,.60,.56],[.66,.62,.78]);deep=np.where(sk[:,None],[.60,.38,.36],[.40,.36,.52]);a1=ss(.20,.34,ao)*(~gl);a2=ss(.46,.66,ao)*(~gl);col=col*(1+(tint-1)*a1[:,None]);col=col*(1+(deep/tint-1)*a2[:,None])
+            if R: # what the open sky leaves: warm and full where the form turns up, cooler and deeper where it turns under
+                mt=np.broadcast_to(r.get('mat',np.full(H*W,c['mat'])),(H*W,));g=np.where(sk,ss(.16,.84,sk_),ss(.05,.74,sk_));lo=np.select([sk[:,None],(mt==4)[:,None],(mt==3)[:,None]],[np.array([[.76,.62,.60]]),np.array([[.70,.68,.82]]),np.array([[.72,.72,.84]])],np.array([[.68,.67,.84]]));hi=np.where(sk[:,None],[1.24,1.17,1.08],[1.12,1.10,1.05]);k=g[:,None];col=np.where(gl[:,None],col,col*(lo+(hi-lo)*k))
             M=np.stack([np.clip(.5+np.broadcast_to(r.get('bias',0.),(H*W,))-.25*ss(.3,.8,ao),0,1),np.broadcast_to(r.get('spec',0.),(H*W,)),r.get('mat',np.full(H*W,c['mat']))/5.,.30+.70*np.broadcast_to(r.get('ink',c['ink']),(H*W,))],1)
             I=np.clip(col,0,1).reshape(H,W,3).astype(F)[a0-a_:b0-a_];M=M.reshape(H,W,4).astype(F)[a0-a_:b0-a_]
             if turn: I=I.transpose(1,0,2);M=M.transpose(1,0,2)

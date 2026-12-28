@@ -231,15 +231,19 @@ def face_paint(o,hair,beard=(),scars=(),lip=None,blush=(.62,.27,.22),stubble=0.,
             col=ln(col,stroke(X,y,[(up[2][0],up[2][1]+.0056),(up[6][0],up[6][1]+.0060),(up[-3][0],up[-3][1]+.0066),(up[-1][0]+.0050,up[-1][1]+.0040)],.00075,.0002),.95,.34)
             col=ln(col,stroke(X,y,[(lo[1][0]-.001,lo[1][1]-.0045),(lo[6][0],lo[6][1]-.0056),(lo[10][0],lo[10][1]-.0052)],.0006,.0001),.42*wrinkle,.45)
             col=mix(col,sk*V(.55,.36,.36),A(poly_sd(X,y,lo+[(a,b-.0015) for a,b in lo[::-1]]))*.8)
+            # the light a painter leaves on a cheekbone, and the hollow under it
+            col=mix(col,np.clip(sk*V(1.24,1.20,1.14),0,1),A(poly_sd(X,y,[(.0335,-.0140),(.0480,-.0085),(.0640,-.0060),(.0620,-.0135),(.0480,-.0205),(.0370,-.0225)],24))*.55)
+            col=mix(col,sk*S,A(poly_sd(X,y,[(.0480,-.0400),(.0700,-.0270),(.0800,-.0240),(.0740,-.0480),(.0600,-.0700),(.0540,-.0580)],24))*(.12 if o['fem'] else .30+.22*big))
             # nostril and wing
             col=ln(col,stroke(X,y,[(.0036,-.0464),(.0072,-.0477),(.0104,-.0456)],.00125+.0004*big,.0003),.92,.28);col=ln(col,stroke(X,y,[(o['nose'][1]+.0034,-.0385),(o['nose'][1]+.0050,-.0425),(o['nose'][1]+.0034,-.0462)],.0006,.0002),.35+.45*big,.42)
             if wrinkle>.5: col=ln(col,stroke(X,y,[(.0195,-.0440),(.0268,-.0560),(.0300,-.0660)],.0006,.0001),.55*wrinkle,.50)
             if wrinkle>.8: col=ln(col,stroke(X,y-dy,[(.0046,.0240),(.0034,.0175),(.0052,.0110)],.0007,.0002),.75,.42)
         col=mix(col,sk*S,A(poly_sd(x,y,[(-.0125,-.0468),(-.0050,-.0498),(0,-.0515),(.0050,-.0498),(.0125,-.0468),(.0060,-.0560),(-.0060,-.0560)],30))*.60)
+        col=mix(col,np.clip(sk*V(1.30,1.24,1.16),0,1),A(stroke(x,y,[(-.0008,.0060),(-.0010,-.0120),(-.0006,-.0290)],.0017+.0005*big,.0004))*.55);col=mix(col,np.clip(sk*V(1.45,1.36,1.26),0,1),A(np.hypot((x+.0010)/1.25,y+.0385)-.0029)*.62)
         # lips
-        l=vis.ml(np.clip(x,-mw,mw));u=np.clip(1-(x/mw)**2,0,1);lipc=C(lip) if lip is not None else sk*V(.80,.60,.60);top=l+.0068*u**.55-.0016*np.exp(-(x/.0042)**2);bot=l-.0088*u**.62
+        l=vis.ml(np.clip(x,-mw,mw));u=np.clip(1-(x/mw)**2,0,1);lipc=C(lip) if lip is not None else sk*V(.90,.58,.60);top=l+.0068*u**.55-.0016*np.exp(-(x/.0042)**2);bot=l-.0088*u**.62
         # the mouth is cut open on the sheet: use the unrolled height so both lips keep their paint
-        yy=y;col=mix(col,lipc*.88,A(np.maximum(yy-top,l-yy-.0008))*(ax<mw)*.92);col=mix(col,lipc*1.06,A(np.maximum(bot-yy,yy-l))*(ax<mw)*(XY[:,1]-my>-.0098)*.80);col=mix(col,np.clip(lipc*1.42,0,1),A(stroke(x,y,[(-.0075,my-.0040),(0,my-.0044),(.0085,my-.0038)],.0011,.0003))*.5)
+        yy=y;col=mix(col,lipc*.88,A(np.maximum(yy-top,l-yy-.0008))*(ax<mw)*.92);col=mix(col,lipc*1.06,A(np.maximum(bot-yy,yy-l))*(ax<mw)*(XY[:,1]-my>-.0098)*.80);col=mix(col,np.clip(lipc*1.62+.03,0,1),A(stroke(x,y,[(-.0075,my-.0040),(0,my-.0044),(.0085,my-.0038)],.0011,.0003))*.5)
         col=ln(col,np.abs(yy-l)-.0010*(1-.4*(x/mw)**2)+9*(ax>mw*1.04),1,.13);col=ln(col,stroke(x,y,[(-.0110,my-.0126),(0,my-.0136),(.0110,my-.0126)],.0009,.0002),.65*(not o['fem']),.48)
         for m in beard: col=m(vis,x,y,z,ax,col,A,C(hair),sk)
         ym=y-dy*.85*ss(-.062,-.036,y)*ss(.062,.036,y) # marks were drawn round the old eye line

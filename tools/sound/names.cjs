@@ -1,0 +1,3 @@
+// node names.cjs <out.json> : the names every fighter calls out, read from the running game's own tables
+const fs=require('fs'),path=require('path'),T=path.join(__dirname,'../../tests');const src=fs.readFileSync(path.join(T,'gameplay.cjs'),'utf8');const head=src.slice(0,src.indexOf("// node tests/gameplay.cjs 2/4")).replace(/__dirname/g,JSON.stringify(T));
+const g=new Function('require','process',head+';return g;')(require,process);const o={};for(const h of g.art.HEROES)o[h.id]=[...h.kit.map(k=>k.n),h.summon.n,h.ult.n];fs.writeFileSync(process.argv[2],JSON.stringify(o));

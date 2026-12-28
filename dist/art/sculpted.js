@@ -100,21 +100,36 @@ function heroMaterial(map){
  return m;
 }
 // ---- format 3: one shader, five materials. The mask atlas carries shadow bias and occlusion (r), painted sheen (g), the material (b), ink weight (a).
-function livingMaterial(d,face){
+// A game that sets A.fine={cap:texture} gets the finer light: a warm half-tone on skin, two steps on cloth with pencil strokes at the edge of the
+// shadow, and shines looked up on three balls rendered in Blender (tools/forge3d/matcap.py): metal, leather, hair.
+function livingMaterial(d,face){const fine=A.fine;
  const m=new T.MeshToonMaterial({map:d.map,gradientMap:celRamp()});m.defines.FIGURE='';const U=m.userData.u={kMask:{value:d.mask},kEye:{value:new T.Vector4(9,9,1,1)},kGaze:{value:new T.Vector4(0,0,0,0)},kIris:{value:new T.Color(0x6b3f1f)},kAura:{value:new T.Color(0xffffff)},kIrisR:{value:.34},kLine:{value:.35},kTeam:{value:new T.Vector4(0,0,0,0)},beat:A.beat};
- m.customProgramCacheKey=()=>'karukera-living'+(face?'-face':'');
+ m.customProgramCacheKey=()=>'karukera-living'+(face?'-face':'')+(fine?'-fine':'');if(fine)U.kCap={value:fine.cap};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-  s.fragmentShader=(face?'#define KFACE\n':'')+`uniform sampler2D kMask;uniform vec4 kEye,kGaze;uniform vec3 kIris,kAura;uniform vec4 kTeam;uniform float kIrisR,kLine,beat;float kMat=1.,kBias=0.,kEyeOn=0.;vec4 kM=vec4(.5,0.,.2,1.);
+  s.fragmentShader=(face?'#define KFACE\n':'')+(fine?'#define KFINE\nuniform sampler2D kCap;float kHatch=0.;vec3 kV=vec3(0.,0.,1.);\n':'')+`uniform sampler2D kMask;uniform vec4 kEye,kGaze;uniform vec3 kIris,kAura;uniform vec4 kTeam;uniform float kIrisR,kLine,beat;float kMat=1.,kBias=0.,kEyeOn=0.;vec4 kM=vec4(.5,0.,.2,1.);
 `+s.fragmentShader
   .replace('#include <gradientmap_pars_fragment>',`
+#ifdef KFINE
+vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,normalize(l+kV*(kMat<.5?.62:.34)))+kBias+kHatch;                    // the key light leans towards whoever is looking, so no face is lost against the sun
+ if(kMat<.5)return mix(mix(vec3(.50,.31,.30),vec3(.98,.69,.57),smoothstep(-.13,.03,d)),vec3(1.06,1.04,1.02),smoothstep(.09,.25,d));
+ if(kMat<1.5)return mix(mix(vec3(.30,.31,.49),vec3(.76,.76,.87),smoothstep(-.02,.01,d)),vec3(1.05,1.04,1.02),smoothstep(.22,.26,d));
+ if(kMat<2.5)return mix(mix(vec3(.31,.23,.31),vec3(.74,.70,.72),smoothstep(-.02,.02,d)),vec3(1.02),smoothstep(.26,.30,d));
+ if(kMat<3.5)return mix(vec3(.36,.37,.50),vec3(.92,.92,.95),smoothstep(-.02,.02,d));
+ return mix(mix(vec3(.30,.28,.44),vec3(.74,.73,.82),smoothstep(-.02,.03,d)),vec3(1.08),smoothstep(.30,.36,d));}
+#else
 vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
  if(kMat<.5)return mix(vec3(.47,.29,.27),vec3(1.),smoothstep(-.05,.11,d));            // skin: soft edge, blood under the shadow
  if(kMat<1.5)return mix(vec3(.27,.28,.44),vec3(1.),smoothstep(-.012,.028,d));           // cloth: one crisp step into blue
  if(kMat<2.5)return mix(vec3(.30,.22,.30),vec3(.90),smoothstep(-.02,.03,d))+vec3(.34,.30,.24)*smoothstep(.60,.64,d);
  if(kMat<3.5)return mix(vec3(.22,.23,.34),vec3(.66,.67,.72),smoothstep(-.012,.012,d))+vec3(.36,.35,.31)*smoothstep(.56,.585,d);
- return mix(vec3(.26,.24,.38),vec3(.95),smoothstep(.0,.05,d));}`)
+ return mix(vec3(.26,.24,.38),vec3(.95),smoothstep(.0,.05,d));}
+#endif`)
   .replace('#include <map_fragment>',`#include <map_fragment>
 kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffuseColor.a=opacity;
+#ifdef KFINE
+ kV=normalize(vViewPosition);
+ {float hq=(vMapUv.x+vMapUv.y*.72)*230.,hw=fwidth(hq);kHatch=(abs(fract(hq)-.5)-.25)*(kMat<.5?.16:.42)*clamp(1.35-hw*2.2,0.,1.);}
+#endif
 #ifdef KFACE
  vec2 ep=(vMapUv-kEye.xy)/kEye.zw;ep.y=-ep.y;
  if(max(abs(ep.x),abs(ep.y))<1.){kEyeOn=1.;kMat=0.;kBias=.5;vec2 c=ep-kGaze.xy;float r=length(c),w=fwidth(r)+.004,R=kIrisR;
@@ -129,22 +144,39 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  vec3 V0=normalize(vViewPosition);float fr=1.-max(0.,dot(normal,V0)),far=clamp(1.-(vViewPosition.z-9.)/26.,.25,1.);
  #if NUM_DIR_LIGHTS>0
  vec3 L0=directionalLights[0].direction;float ndl=dot(normal,L0);
+ #ifdef KFINE
+ {vec3 cx=normalize(vec3(V0.z,0.,-V0.x)),cy=cross(V0,cx),cap=texture2D(kCap,vec2(dot(cx,normal),dot(cy,normal))*.49+.5).rgb;vec3 K0=normalize(L0+V0*.62);float lit=smoothstep(-.12,.12,dot(normal,K0));
+  if(kMat<.5)outgoingLight+=(diffuseColor.rgb*.55+vec3(.055,.035,.02))*smoothstep(.925,.965,dot(normal,normalize(K0+V0)))*lit*(1.-kEyeOn);
+  else if(kMat<1.5)outgoingLight+=diffuseColor.rgb*vec3(.20,.19,.22)*smoothstep(.45,.85,fr);
+  else if(kMat<2.5)outgoingLight+=(diffuseColor.rgb*.8+vec3(.07,.06,.05))*smoothstep(.40,.50,cap.g)*(.35+.65*lit);
+  else if(kMat<3.5){float c=cap.r+(kM.g-.45)*.16;outgoingLight=outgoingLight*(.55+1.55*c)+(diffuseColor.rgb*.75+vec3(.16,.155,.14))*smoothstep(.50,.58,c)*(.4+.6*lit);}
+  else if(kMat<4.5){float c=cap.b*(.50+1.05*kM.g)*mix(.30,1.,smoothstep(.0,.07,kM.g));outgoingLight+=(diffuseColor.rgb*1.5+vec3(.085,.078,.115))*(smoothstep(.13,.22,c)*.55+smoothstep(.34,.42,c)*.7)*(.35+.65*lit);}}
+ #else
  if(kMat>2.5&&kMat<3.5){ // steel answers the sky above and the ground below in hard bands
   vec3 rf=reflect(-V0,normal);float up=dot(rf,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float g=kM.g*.35;outgoingLight*=1.+.34*smoothstep(.30,.34,up+g)*smoothstep(.62,.58,up+g)-.22*smoothstep(-.12,-.16,up);outgoingLight+=diffuseColor.rgb*vec3(.16,.13,.10)*smoothstep(-.45,-.50,up)+vec3(.20,.20,.19)*smoothstep(.84,.87,up+g)*smoothstep(-.1,.0,ndl);}
  if(kMat>3.5&&kMat<4.5){ // a band of light across the locks, broken by the painted strands
   vec3 dp1=dFdx(-vViewPosition),dp2=dFdy(-vViewPosition);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);vec3 H=normalize(L0+V0*1.4);float h=dot(normal,H);float band=smoothstep(.80,.835,h+(kM.g-.5)*.22)*smoothstep(.985,.95,h+(kM.g-.5)*.10);outgoingLight+=(diffuseColor.rgb*1.2+vec3(.055,.05,.075))*band*step(.02,kM.g)*smoothstep(-.05,.1,ndl);}
+ #endif
  float rim=smoothstep(.70,.76,fr)*smoothstep(.02,.26,ndl)*far*(1.-kEyeOn);
  #ifdef KFACE
  rim*=.55;
  #endif
  outgoingLight+=rim*(diffuseColor.rgb*vec3(.95,.86,.70)+vec3(.075,.068,.055));
  #endif
+#ifdef KFINE
+ outgoingLight=outgoingLight*1.12+diffuseColor.rgb*(kMat<.5?vec3(.19,.13,.12):vec3(.12,.13,.20));
+#else
  outgoingLight=outgoingLight*1.06+diffuseColor.rgb*(kMat<.5?vec3(.13,.09,.09):vec3(.09,.10,.17));
+#endif
  // cloth, skin and hair stay below the point where light spills over; metal may flash a little, only magic glows
  {float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)),k0=.78,k1=kMat>2.5&&kMat<3.5?.42:.24;if(mx>k0)outgoingLight*=(k0+k1*(1.-exp(-(mx-k0)/k1)))/mx;}
  if(kMat>4.5&&kEyeOn<.5)outgoingLight=diffuseColor.rgb*(1.75+.45*beat);
  outgoingLight+=kAura*kGaze.z*kEyeOn*.5;
+#ifdef KFINE
+ outgoingLight+=kTeam.rgb*kTeam.w*.75*smoothstep(.68,.92,fr)*(1.-kEyeOn);
+#else
  outgoingLight+=kTeam.rgb*kTeam.w*smoothstep(.46,.86,fr)*(1.-kEyeOn);                                          // a side's colour along the edge, where a game asks for it
+#endif
  #include <opaque_fragment>
  #ifdef KFACE
  gl_FragColor.a=0.;
