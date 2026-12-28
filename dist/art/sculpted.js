@@ -101,10 +101,10 @@ function heroMaterial(map){
 }
 // ---- format 3: one shader, five materials. The mask atlas carries shadow bias and occlusion (r), painted sheen (g), the material (b), ink weight (a).
 function livingMaterial(d,face){
- const m=new T.MeshToonMaterial({map:d.map,gradientMap:celRamp()}),U=m.userData.u={kMask:{value:d.mask},kEye:{value:new T.Vector4(9,9,1,1)},kGaze:{value:new T.Vector4(0,0,0,0)},kIris:{value:new T.Color(0x6b3f1f)},kAura:{value:new T.Color(0xffffff)},kIrisR:{value:.34},kLine:{value:.35},beat:A.beat};
+ const m=new T.MeshToonMaterial({map:d.map,gradientMap:celRamp()});m.defines.FIGURE='';const U=m.userData.u={kMask:{value:d.mask},kEye:{value:new T.Vector4(9,9,1,1)},kGaze:{value:new T.Vector4(0,0,0,0)},kIris:{value:new T.Color(0x6b3f1f)},kAura:{value:new T.Color(0xffffff)},kIrisR:{value:.34},kLine:{value:.35},kTeam:{value:new T.Vector4(0,0,0,0)},beat:A.beat};
  m.customProgramCacheKey=()=>'karukera-living'+(face?'-face':'');
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-  s.fragmentShader=(face?'#define KFACE\n':'')+`uniform sampler2D kMask;uniform vec4 kEye,kGaze;uniform vec3 kIris,kAura;uniform float kIrisR,kLine,beat;float kMat=1.,kBias=0.,kEyeOn=0.;vec4 kM=vec4(.5,0.,.2,1.);
+  s.fragmentShader=(face?'#define KFACE\n':'')+`uniform sampler2D kMask;uniform vec4 kEye,kGaze;uniform vec3 kIris,kAura;uniform vec4 kTeam;uniform float kIrisR,kLine,beat;float kMat=1.,kBias=0.,kEyeOn=0.;vec4 kM=vec4(.5,0.,.2,1.);
 `+s.fragmentShader
   .replace('#include <gradientmap_pars_fragment>',`
 vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)+kBias;
@@ -144,6 +144,7 @@ kM=texture2D(kMask,vMapUv,-1.);kMat=floor(kM.b*5.+.5);kBias=(kM.r-.5)*1.5;diffus
  {float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)),k0=.78,k1=kMat>2.5&&kMat<3.5?.42:.24;if(mx>k0)outgoingLight*=(k0+k1*(1.-exp(-(mx-k0)/k1)))/mx;}
  if(kMat>4.5&&kEyeOn<.5)outgoingLight=diffuseColor.rgb*(1.75+.45*beat);
  outgoingLight+=kAura*kGaze.z*kEyeOn*.5;
+ outgoingLight+=kTeam.rgb*kTeam.w*smoothstep(.46,.86,fr)*(1.-kEyeOn);                                          // a side's colour along the edge, where a game asks for it
  #include <opaque_fragment>
  #ifdef KFACE
  gl_FragColor.a=0.;
@@ -187,7 +188,7 @@ A.makeSculpted=function(scene,hero,heroIndex,enemy){
  const pair=k=>[bones[k+'B'],bones[k+'A']],len=b=>b.position.length(),halves=[];for(const s of 'BA')halves.push([bones['shM_'+s],bones['arm'+s]],[bones['elM_'+s],bones['elbow'+s]],[bones['hiM_'+s],bones['leg'+s]],[bones['knM_'+s],bones['knee'+s]]);
  return {hero,heroIndex,sculpted:true,root,bones,halves,rig:bones.rig,hips:bones.hips,spine:bones.spine,chest:bones.chest,neck:bones.neck,headPivot:bones.head,torso:body,head:bones.head,cloth:material,bodymat:material,clavs:pair('clav'),arms:pair('arm'),elbows:pair('elbow'),hands:pair('hand'),fingers:pair('fing'),legs:pair('leg'),knees:pair('knee'),feet:pair('foot'),toes:pair('toe'),flaps:pair('flap'),sash:bones.sash,locs:[bones.hair0,bones.hair1,bones.hair2],cloak:bones.cape0?[bones.cape0,bones.cape1]:null,shadow,marker,body,ink,skeleton,arsenal:A.equip?A.equip(hero,bones,J,root,d.m.gear):null,
   face,inks:faceInk?[ink,faceInk]:null,skinMat,levels:d.v3?d.levels:null,morphs:d.face?d.face.morphs:null,fine:d.v3?{tw:pair('tw'),tha:pair('tha'),thb:pair('thb'),ixa:pair('ixa'),ixb:pair('ixb'),fgb:pair('fgb')}:null,tails:d.v3?bones:null,used:d.v3?d.used:null,detail:-1,
-  setDetail(near){if(d.v3){const k=near===true?0:near===false?1:near|0;if(this.detail===k)return;this.detail=k;this.near=k===0;body.geometry=ink.geometry=d.levels[k];ink.visible=k<2;material.userData.u.kLine.value=k<2?.35:1;if(face){face.geometry=faceInk.geometry=k>1?d.face.low:d.face.geometry;faceInk.visible=k<1;}if(this.arsenal)this.arsenal.near(k===0);return;}if(near===2)near=false;else if(typeof near==='number')near=near===0;if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(this.arsenal)this.arsenal.near(near);},near:true,
+  setDetail(near){if(d.v3){const k=near===true?0:near===false?1:near|0;if(this.detail===k)return;this.detail=k;this.near=k===0;body.geometry=ink.geometry=d.levels[k];ink.visible=k<2;material.userData.u.kLine.value=k<2?.35:A.farLine||1;if(face){face.geometry=faceInk.geometry=k>1?d.face.low:d.face.geometry;faceInk.visible=k<1;}if(this.arsenal)this.arsenal.near(k===0);return;}if(near===2)near=false;else if(typeof near==='number')near=near===0;if(this.near===near)return;this.near=near;body.geometry=near?full:small;ink.visible=near;ink.geometry=body.geometry;if(this.arsenal)this.arsenal.near(near);},near:true,
   dims:{hip:hipY,chest:chestY,shoulder:(J.shoulderA[1]+J.shoulderB[1])/2,upper:len(bones.elbowA),fore:len(bones.handA),thigh:len(bones.kneeA),shin:len(bones.footA),ankle:J.ankleA[1],curl:-1},collisionHeight:2.34*(hero.scale?Math.min(1.1,hero.scale[1]):1)};
 };
 

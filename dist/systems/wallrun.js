@@ -13,7 +13,7 @@ function stick(p,s,n){if(n.x)p.x=s.x+n.x*(s.w/2+GAP);else p.z=s.z+n.z*(s.d/2+GAP
 function begin(f,hit){f.wallRun={solid:hit.solid,normal:hit.normal,time:0,idle:0,carry:Math.max(0,Math.min(7,f.vy||0)),dir:new T.Vector3(0,1,0),speed:0};f.wall=1;f.wallNormal=hit.normal;f.wallSide=Math.sign(f.root.position.x-hit.solid.x)||1;f.vy=0;f.ground=false;f.jumps=1;stick(f.root.position,hit.solid,hit.normal);}
 // dir: wished horizontal direction in world space. Pushing into the wall climbs, pulling away descends.
 // Returns 'run' | 'top' | 'edge' | 'floor'.
-function step(f,dir,dt,moveXZ,floorAt,speed=12){
+function step(f,dir,dt,moveXZ,floorAt,speed=10.5){
  const w=f.wallRun,p=f.root.position,n=w.normal,s=w.solid,into=-(dir.x*n.x+dir.z*n.z),along=new T.Vector3(dir.x+n.x*into,0,dir.z+n.z*into),moving=dir.lengthSq()>.01;
  w.time+=dt;w.idle=moving?0:w.idle+dt;w.carry*=Math.exp(-dt*3.5);
  const rise=(Math.abs(into)>.18?into*speed*.82:0)+w.carry-(w.idle>.8?4:0),fx=along.x*speed,fz=along.z*speed;

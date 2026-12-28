@@ -55,3 +55,29 @@ Six reference photos set the direction. What was taken is the staging, never a d
 | Huge sound words with a white edge | BIM! VLAN! BADAM! in dark red |
 
 **Rules of the interface.** Dark ink holds the text, gold marks what is chosen or ready, one brush colour per class, blue for allies and red for rivals. Pictures grow from the first technique to the ultimate. The menu always shows the arena you are about to fight in.
+
+## 5. Calm enough to read: eight fighters on one screen
+
+The complaint was fair: too fast, and in 4V4 nobody could tell what was going on. Measured on a simulated 90-second match with a fighting player, before and after (four arenas, two random seeds):
+
+| | Before | After |
+| --- | --- | --- |
+| K.O. per minute | 9 to 20 | 3 to 9 |
+| AI techniques per minute | 48 to 61 | 20 to 23 |
+| AI ultimates per minute | 15 to 29 | 1 to 2 |
+| Average speed of the player | 10 to 13 m/s | 4 to 6 m/s |
+| Effects alive at once | 65 to 89 | 24 to 37 |
+
+**Rules for a crowd.**
+
+- Colour says the side: blue outline and floor ring for allies, red for rivals, cream for you. The fighter's own colours stay inside the line.
+- Loudness follows relevance: your fight at full strength, a fight that does not concern you at a fraction of the light, smoke, shake and size.
+- One great moment at a time. Spirits and ultimates queue, techniques keep a gap, two attackers per body.
+- A strike announces itself: a filling disc on the floor, a “!” over the head, an arrow when it comes from outside the picture.
+- Nothing that floats over a head may cover the score, the player's bars or the buttons.
+- Whatever stands between the lens and the player dissolves.
+- The lens never sits on top of the player: with the back to a wall it keeps about three metres and looks through the wall. Before, a cornered player was hidden or out of the picture for 4 to 6 % of a match on three of four arenas; now 0 % in the same runs.
+
+**The finish** (`anime-post.js`, option `painted`): the distance is softer, paler and thinner in line, figures are a little lighter than the ground they stand on, and soft contact shadows sit where things meet. Flat walls, boards and roofs get brush work in the shader (`BRUSH` in `game.js`) instead of one flat colour.
+
+**Cost and limits.** The new passes make a frame about 30 % dearer in this software renderer. Contact shadows, the dearest part, are off on touch devices and are the first thing dropped when a device is slow. Real graphics chips and real phones were not measured. Big brawls on one spot are still busy, and a lens backed into a house shows the house cut open.

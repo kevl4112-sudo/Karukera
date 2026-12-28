@@ -5,11 +5,11 @@
 global.KarukeraCamera=function(camera,solids){
  const focus=new T.Vector3(),pos=new T.Vector3(),want=new T.Vector3(),pivot=new T.Vector3(),v=new T.Vector3();
  const s={focus:new T.Vector3(),flip:1,staged:false,dist:5.6,fov:60,side:.5,lift:.4,tilt:0,roll:0,clear:9,yaw:0,punch:0,punchV:0,lens:0,lensV:0,trauma:0,time:0,shot:'',ready:false,aim:0,climb:0,wide:0,heat:0};const A1=new T.Vector3(),A2=new T.Vector3(),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
- const api={state:s,
+ const api={state:s,soft:1,
   snap(){s.ready=false;s.punch=s.punchV=s.lens=s.lensV=s.trauma=0;s.shot='';},
   // power 0..1.5. The lens dives toward the hit, then springs past neutral and settles.
-  hit(power){const w=power>=1?1.35:1;s.punchV+=power*15*w;s.lensV-=power*150*w;s.trauma=Math.min(1,s.trauma+power*.55);},
-  kick(fov){s.lensV+=fov*9;},shake(n){s.trauma=Math.min(1,Math.max(s.trauma,n));},
+  hit(power){power*=api.soft;const w=power>=1?1.35:1;s.punchV+=power*15*w;s.lensV-=power*150*w;s.trauma=Math.min(1,s.trauma+power*.55);},
+  kick(fov){s.lensV+=fov*9*api.soft;},shake(n){n*=api.soft;s.trauma=Math.min(1,Math.max(s.trauma,n));},
   // staged shots of the ultimate: eyes, hands, the spirit rising behind its caller. The side with room is chosen once per shot.
   stage(dt,c){const p=c.player,u=p.ultimatePose,a=u.age,P=p.root.position,shot=a<.27?'eyes':a<.48?'hands':'rise',fresh=s.shot!==shot;let at,d,fov,az,el,roll;
    if(shot==='eyes'){at=p.head?p.head.getWorldPosition(A1):A1.set(P.x,P.y+1.6,P.z);at.y+=.13;const k=a/.27;d=1.28-k*.34;fov=30;az=.34-k*.16;el=-.02;roll=-.06+k*.03;}
@@ -51,6 +51,8 @@ global.KarukeraCamera=function(camera,solids){
       // Two-shot: both fighters stay readable, the player never hides the rival.
       {const push=Math.min((len>9?.2:.32)*len,1.55)/Math.max(len,.01);want.x+=v.x*push*(1-steep*.72);want.z+=v.z*push*(1-steep*.72);want.y+=v.y*(len>20?.12:len>9?.2:.32)*(1-steep*.72);}if(elev<0){side+=steep*1.5;dist+=steep*1.2;}dist+=clamp((len-2.5)*.1,0,1.5)+Math.min(2.6,Math.abs(v.y)*.2);side+=clamp(1.15-len*.06,.15,.8);const h=clamp((5-len)/2.5,0,1)*s.heat;dist-=h*.35;tilt-=h*.07;bias=(.42+h*.26)*clamp((8-len)/4.5,0,1);}}
    }
+   // in a crowd the camera stands further back and higher, moves less, and gives way when several foes close in
+   if(c.team&&shot===''&&c.started&&!p.ultimatePose){dist=dist*.7+2.75+Math.min(3,c.crowd||0)*.45;fov=fov*.55+28;lift+=.42;tilt+=.055;speed*=.8;}
    if(p.updraft>0&&!c.locked){ // rising in a narrow shaft: look along it, where there is room
     let best=-1;for(const o of [0,.7,-.7,1.3,-1.3]){const a=c.yaw+o,h=motion.firstHit(focus,v.set(focus.x+Math.sin(a)*6,focus.y+.6,focus.z+Math.cos(a)*6),solids,{x:.24,y:.24,z:.24}),r=(h===null?1:h)-Math.abs(o)*.12;if(r>best){best=r;bias=o;}}}
    s.yaw+=(bias-s.yaw)*(s.ready?ease(dt,3.5):1);yaw+=s.yaw*(shot===''?1:0);
@@ -61,9 +63,13 @@ global.KarukeraCamera=function(camera,solids){
    // Springs for impact zoom and lens.
    s.punchV+=(-s.punch*190-s.punchV*17)*Math.min(dt,.03);s.punch+=s.punchV*Math.min(dt,.03);s.lensV+=(-s.lens*170-s.lensV*15)*Math.min(dt,.03);s.lens+=s.lensV*Math.min(dt,.03);
    const blocked=motion.firstHit(pivot,focus,solids,{x:.12,y:.12,z:.12});if(blocked!==null)focus.copy(pivot);
-   const angle=clamp(c.pitch+.06+s.tilt,c.locked?-.34:-.55,1.22),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
+   // something low between the lens and the player: look over it
+   {let rise=0,best=-1;if(shot===''&&c.started&&!p.wallRun){const a0=c.pitch+.06+s.tilt;for(const r of [0,.24,.48,.72]){const a=Math.min(1.2,a0+r),f=Math.cos(a)*s.dist;pos.set(focus.x+Math.sin(yaw)*f+Math.cos(yaw)*s.side,focus.y+Math.sin(a)*s.dist+s.lift,focus.z+Math.cos(yaw)*f-Math.sin(yaw)*s.side);v.set(P.x,P.y+1,P.z);const h=motion.firstHit(v,pos,solids,{x:.1,y:.1,z:.1}),k=h===null?2:h-r*.1;if(k>best){best=k;rise=r;}if(h===null)break;}}s.over=(s.over||0)+(rise-(s.over||0))*(hard?1:ease(dt,rise>(s.over||0)?5:2));}
+   const angle=clamp(c.pitch+.06+s.tilt+s.over,c.locked?-.34:-.55,1.22),len=Math.max(1.8,s.dist-clamp(s.punch,-.6,2.2)),flat=Math.cos(angle)*len;
    pos.set(focus.x+Math.sin(yaw)*flat+Math.cos(yaw)*s.side,focus.y+Math.sin(angle)*len+s.lift,focus.z+Math.cos(yaw)*flat-Math.sin(yaw)*s.side);
    const full=pos.distanceTo(focus),hit=motion.firstHit(focus,pos,solids,{x:.24,y:.24,z:.24});let room=hit===null?full:Math.max(.35,full*hit-.08);
+   // backed against a wall: never on top of the player. The lens keeps a body's length of air and what it stands in dissolves (see lensy in game.js)
+   if(c.started&&(shot===''||shot==='spirit'))room=Math.max(room,Math.min(full,3.1));
    // Pull in at once when something blocks the view, ease back out afterwards.
    if(hard)s.clear=room;else s.clear=room<s.clear?room:s.clear+(room-s.clear)*ease(dt,5);
    if(s.clear<full){pos.sub(focus).multiplyScalar(s.clear/full).add(focus);}if(pos.y<.3)pos.y=.3;if(focus.y>-2&&pos.y<P.y+.28&&p.ground&&angle<.1)pos.y=P.y+.28;

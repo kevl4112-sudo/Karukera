@@ -212,7 +212,7 @@ A.batchScenery=function(scene,chunk=0,units=null){const mid=new T.Vector3();
   g.dispose();remove.push(o);sourceMeshes++;
  });
  for(const o of remove)if(o.parent)o.parent.remove(o);
- for(const b of buckets.values()){
+ for(const b of buckets.values()){if(A.batchLook&&!b.lines)A.batchLook(b.material);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.positions,3));
   if(b.normals.length)g.setAttribute('normal',new T.Float32BufferAttribute(b.normals,3));
   if(b.uvs.length)g.setAttribute('uv',new T.Float32BufferAttribute(b.uvs,2));
