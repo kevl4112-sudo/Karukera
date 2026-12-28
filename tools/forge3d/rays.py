@@ -23,7 +23,7 @@ def bake(s,size=1024,samples=40):
         import hashlib;h=hashlib.sha1(f'{size} {samples}'.encode())
         for p in s.parts: h.update(np.round(p['P'],4).astype('f4').tobytes());h.update(s.atlas(p['cid'],p['uv']).astype('f4').tobytes())
         f=os.path.join(keep,h.hexdigest()[:20]+'.npz')
-        if os.path.exists(f): d=np.load(f);return {k:d[k].copy() for k in ('near','sky')}
+        if os.path.exists(f): d=np.load(f);return {k:d[k].astype('f4') for k in ('near','sky')}
     R=_trace(s,size,samples)
     if keep: os.makedirs(keep,exist_ok=True);np.savez_compressed(f,**{k:v.astype('f2') for k,v in R.items()})
     return {k:np.asarray(v,'f4').copy() for k,v in R.items()}

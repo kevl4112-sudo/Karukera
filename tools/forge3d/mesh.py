@@ -56,7 +56,7 @@ def _unbury(s,R,f):
     for c in s.charts:
         x,y,w,h,t=c['rect'];w,h=(h,w) if t else (w,h);S=(slice(max(0,(y-2)//f),(y+h+2)//f+1),slice(max(0,(x-2)//f),(x+w+2)//f+1));n,k=near[S],sky[S];bad=cv2.dilate((n>.93).astype(np.uint8),np.ones((3,3),np.uint8))>0
         if not bad.any(): continue
-        if bad.mean()>.985: n[:]=np.minimum(n,.75);k[:]=np.maximum(k,.2);continue
+        if bad.mean()>.7: n[bad]=.18;k[bad]=.5;continue # teeth behind closed lips, a leg under a robe: when it does show, it shows in the open
         left=bad.copy();g=(~bad).astype(F);N_,K_=n*g,k*g
         for sg in (1.5,3,6,12,24,48):
             m=cv2.GaussianBlur(g,(0,0),sg);q=left&(m>.04)
